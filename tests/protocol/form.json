@@ -109,7 +109,8 @@
                         "image/webp"
                     ],
                     "image": true,
-                    "max": 12582912
+                    "max": 12582912,
+                    "cut": true
                 }
             ]
         }

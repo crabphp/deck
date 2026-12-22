@@ -102,13 +102,22 @@ $turn = 0;
 $save = static function (array $changed) use ($entry, $press, &$turn): array {
     // Each save writes something else than the one before, or there would be nothing to write.
     $values = [...$entry, 'about' => 'About ' . ++$turn];
-    return ['PATCH', '/admin/api/r/catalogue/1', json_encode(['values' => $values, 'changed' => $changed, 'once' => $press()], JSON_THROW_ON_ERROR)];
+    return ['PATCH', '/admin/api/r/catalogue/1', json_encode([
+        'values' => $values,
+        'changed' => $changed,
+        'opened' => ['releases' => $entry['releases']],
+        'once' => $press(),
+    ], JSON_THROW_ON_ERROR)];
 };
 $ticket = json_decode($ask('GET', '/admin/api/r/tickets'), true)['rows'][0]['key'];
 $measured = [
     'A route of the application alone' => ['GET', '/'],
     'The menu' => ['GET', '/admin/api/panel'],
-    'A page' => ['GET', '/admin/api/p/welcome'],
+    'A page of 13 parts, without them' => ['GET', '/admin/api/p/growth'],
+    '  its numbers, their report kept' => ['GET', '/admin/api/part?page=growth&id=0'],
+    '  a chart of 6 series on 60 days' => ['GET', '/admin/api/part?page=growth&id=3&filter[days]=60'],
+    '  a table of 15 rows' => ['GET', '/admin/api/part?page=growth&id=7'],
+    '  a list' => ['GET', '/admin/api/part?page=growth&id=12'],
     'A form' => ['GET', '/admin/api/r/news/new'],
     'A live change' => ['POST', '/admin/api/live', $change],
     'Players: 2,000, 25 shown, counted' => ['GET', '/admin/api/r/players'],

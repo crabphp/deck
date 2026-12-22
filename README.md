@@ -2,7 +2,7 @@
 
 An admin panel for the [Crab framework](https://github.com/crabphp/framework): resources, actions, forms and reports, written in PHP alone. The interface is a React application that ships built, so whoever installs Deck needs no Node.
 
-Being built: lists, pages, actions and forms are there, reports are not. How it feels to write is in [docs/design.md](docs/design.md), and how it is built in [docs/plan.md](docs/plan.md).
+Being built: lists, pages, actions, forms and reports are there. How it feels to write is in [docs/design.md](docs/design.md), and how it is built in [docs/plan.md](docs/plan.md). Whoever comes from Filament finds what is written how in [docs/from-filament.md](docs/from-filament.md).
 
 ## Try the demo
 
@@ -27,6 +27,9 @@ Sign in as `admin`, who may do everything, or as `support`, who sees players and
 
 4. For uploads larger than about 900 KB, raise `server.max_body`. A field that takes more than the server does is told when it starts.
 5. For actions that are `queued()`, add `QueuePlugin`, and run `php cua queue:install`.
+
+6. With `SchedulePlugin` before `DeckPlugin`, `deck:clean` runs every hour: it clears away files that were sent and never saved, and sessions and actions that are over. Without it, run it by your own clock.
+7. `'zone' => 'Asia/Ho_Chi_Minh'` in `config/deck.php` is the zone dates are shown and written in. They are kept in the application's own.
 
 A resource needs nothing but `public string $model`. The demo has one of that kind, `Saves`, and others that say more.
 
@@ -59,8 +62,49 @@ public static function ban(): Action
 - `Upload` keeps a file on a disk and its path in the property, or hands it to a class of yours with `store()`. There, `File::keep()` copies it, and takes the copy away again when the rest cannot be saved.
 - Each change dispatches a `Crab\Deck\Changed`: who, what, which row, and what was filled in. Listen for it to keep a log.
 
+### Pages and reports
+
+```php
+final class Growth extends Page
+{
+    public string $mark = 'chart-line-data-01';
+
+    public function filters(): array
+    {
+        return [SelectFilter::make('window')->options(['7' => '7 days', '30' => '30 days'])->default('30')];
+    }
+
+    public function content(): array
+    {
+        return [
+            Stats::make('Money', fn (Data $filters, GrowthReport $growth): array => [
+                Stat::make('New', $growth->new($filters->window))->against($growth->before($filters->window), 'the days before'),
+                Stat::make('Earned a month', $growth->monthly())->unit('USD'),
+            ])->anchor('money')->wide(),
+            Chart::line('Earned', fn (Data $filters, GrowthReport $growth): array => $growth->byDay($filters->window))->unit('USD'),
+            Table::make('Top games')->rows(fn (GrowthReport $growth): array => $growth->games())->columns(Text::make('title')),
+            Related::make('newest', Players::class)->label('Newest players')->every(60),
+        ];
+    }
+}
+```
+
+- The first class given to `DeckPlugin` is where people arrive.
+- Numbers, charts and tables are each asked for on their own, when they come near being seen. A slow or broken one holds up no other. A value with `state()` and a `Note` are written with the page, so they should be quick.
+- `every(60)` asks again while someone looks, `anchor('money')` is what `#money` leads to, and `visible()` leaves a part out.
+- Keep a costly report in the cache, as [demo/app/GrowthReport.php](demo/app/GrowthReport.php) does: several parts ask for it at the same moment.
+- `Stats` and `Chart` stand in an infolist too, where their closures are given the row.
+
+### Icons
+
+Any icon of Hugeicons' free set, by its name at [hugeicons.com/icons](https://hugeicons.com/icons): `mark('user-group')`, `icon(['pro' => 'star'])`. A name that is none stops the server from starting and offers the closest. They are in `resources/icons`, written once from the package `@hugeicons/core-free-icons` 4.5.1 by `tools/write-icons.mjs`, under the MIT licence, © 2025 Hugeicons ([resources/icons/LICENSE.md](resources/icons/LICENSE.md)).
+
+### Markdown
+
+`Text::make('body')->markdown()` and the look of a `MarkdownEditor` are written by one writer. With `league/commonmark` in the application it is that, with GitHub's additions. Tags in the text stay text, and links lead only to the web, to a mail or to a screen of the panel.
+
 ## Working on it
 
 `composer format:check`, `composer lint`, `composer protocol:check` and `composer test`; in `ui/`, `npm ci`, `npm run check` and `npm run build`. The build in `resources/dist` is committed. `composer protocol` writes the interface's types from the PHP.
 
-The tests of lists also run on MySQL when `CRAB_TEST_MYSQL_DSN` names a database that may be emptied, such as `mysql:host=127.0.0.1;port=3399;dbname=crab_test`, as `CRAB_TEST_MYSQL_USER` (`root`) and `CRAB_TEST_MYSQL_PASSWORD` (none). `php tools/measure-requests.php` says how long each answer takes, and how much of it is the database.
+The tests of lists also run on MySQL when `CRAB_TEST_MYSQL_DSN` names a database that may be emptied, such as `mysql:host=127.0.0.1;port=3399;dbname=crab_test`, as `CRAB_TEST_MYSQL_USER` (`root`) and `CRAB_TEST_MYSQL_PASSWORD` (none). `php tools/measure-requests.php` says how long each answer takes, and how much of it is the database; `tools/measure-large.php` which queries are slow on large tables, and why.

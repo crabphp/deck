@@ -49,7 +49,8 @@
                             "value": "psx",
                             "label": "PlayStation"
                         }
-                    ]
+                    ],
+                    "inline": true
                 },
                 {
                     "is": "markdown",
@@ -64,6 +65,7 @@
         {
             "is": "section",
             "title": "Releases",
+            "text": "One for each version that was sold. Two cannot have one SHA-1.",
             "in": [
                 {
                     "is": "repeater",
@@ -120,7 +122,11 @@
                         "image/avif"
                     ],
                     "image": true,
-                    "max": 5242880
+                    "max": 5242880,
+                    "cut": {
+                        "width": 3,
+                        "height": 4
+                    }
                 }
             ]
         },

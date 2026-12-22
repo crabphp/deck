@@ -24,6 +24,7 @@ use Crab\Deck\Table\Table;
 use Crab\Deck\Table\YesNoFilter;
 use Demo\Actions\FindBoxart;
 use Demo\Models\Game;
+use Demo\Models\Player;
 
 final class Games extends Resource
 {
@@ -52,7 +53,14 @@ final class Games extends Resource
                     ->toggleable(shown: false),
                 Image::make('boxart')->toggleable(),
             )
-            ->filters(SelectFilter::make('system'), YesNoFilter::make('played_at')->label('Played'))
+            ->filters(
+                SelectFilter::make('system'),
+                SelectFilter::make('player.name')
+                    ->label('Player')
+                    // Several have one name.
+                    ->optionLabel(self::player(...), 'name', 'email'),
+                YesNoFilter::make('played_at')->label('Played'),
+            )
             ->defaultSort('created_at', 'desc')
             ->actions(
                 LinkAction::make('download')
@@ -80,14 +88,22 @@ final class Games extends Resource
         return $form->schema(Section::make()->schema(
             TextInput::make('title')->required()->max(255),
             Select::make('system')->required()->placeholder('Choose one'),
-            // By their addresses, as several players have one name.
-            Select::make('player.email')->required()->placeholder('Whose is it?'),
+            // Several have one name.
+            Select::make('player.name')
+                ->optionLabel(self::player(...), 'name', 'email')
+                ->required()
+                ->placeholder('Whose is it?'),
             TextInput::make('sha1')
                 ->label('SHA-1')
                 ->required()
                 ->regex('^[0-9a-f]{40}$', 'must be 40 letters a to f and digits'),
             TextInput::make('size')->label('Size in bytes')->required()->min(1),
         ));
+    }
+
+    private static function player(Player $player): string
+    {
+        return "{$player->name} ({$player->email})";
     }
 
     public function infolist(Infolist $infolist): Infolist

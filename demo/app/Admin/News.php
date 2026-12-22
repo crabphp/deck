@@ -20,7 +20,6 @@ use Crab\Deck\Layout\Aside;
 use Crab\Deck\Layout\Section;
 use Crab\Deck\Person;
 use Crab\Deck\Resource;
-use Crab\Deck\Show\Code;
 use Crab\Deck\Show\Icon;
 use Crab\Deck\Show\Image;
 use Crab\Deck\Show\Text;
@@ -97,7 +96,7 @@ final class News extends Resource
                     ->placeholder('No cover'),
                 Text::make('title')->big(),
                 Text::make('summary')->placeholder('Not written yet'),
-                Code::make('body')->label('Text')->placeholder('Not written yet'),
+                Text::make('body')->label('Text')->markdown()->placeholder('Not written yet'),
             ),
             Aside::make('Publishing')->schema(
                 Text::make('kind')->badge(['release' => 'green', 'event' => 'blue']),
@@ -158,6 +157,7 @@ final class News extends Resource
                 ->images()
                 ->kinds('image/jpeg', 'image/png', 'image/webp')
                 ->max('12 MB')
+                ->cut()
                 ->store(StoreCover::class)
                 ->current(static fn(Post $post, StoreCover $covers): ?string => $covers->urlOf($post))),
         );
