@@ -29,7 +29,7 @@
 - By hand in Chromium, as `admin` and `support`: ban and unban, reply and close, a post with live fields and a cover, a catalogue entry with releases, a game made and deleted, boxart for 25 games.
 - What goes wrong: a row changed in another tab, a text file called `.png`, a file too large, two equal releases, a double press, a lost connection, a session that ended with a form or a dialog open, saving while the slug or a file was still on its way.
 - axe on twelve screens, light at 1280 px and dark at 390 px: nothing found. On the list a searching select opens it reports one thing, that it can be scrolled and holds nothing to focus; the arrow keys move in it.
-- Firefox, with example data: lists, menus, dialogs, a form.
+- Firefox: lists, menus, dialogs, a cover, a preview, a queued action, deleting in a list inside a page.
 
 ## Found by using it, and mended
 
