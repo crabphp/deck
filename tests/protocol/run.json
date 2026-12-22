@@ -1,0 +1,14 @@
+{
+    "title": "Find boxart",
+    "total": 50,
+    "done": 31,
+    "failures": 1,
+    "failed": [
+        {
+            "key": "8",
+            "title": "Pixel Farm",
+            "message": "No boxart was found."
+        }
+    ],
+    "ended": false
+}

@@ -350,6 +350,7 @@ final class TableTest extends PanelTestCase
                         ['text' => 'First <b>'],
                         ['text' => '2'],
                     ],
+                    'can' => [],
                 ],
                 [
                     'key' => '1',

@@ -67,6 +67,9 @@
         }
     ],
     "sort": "-created_at",
+    "actions": [],
+    "bulk": [],
+    "header": [],
     "rows": [],
     "next": null,
     "total": 0,

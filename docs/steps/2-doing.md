@@ -51,3 +51,21 @@ Prove with tests: every address as nobody, as `support` and as `admin`; a row ou
 ## Done when
 
 As in step 1: merged, built, CI green, `docs/steps/2-report-php.md` and `2-report-ui.md`, everything started is stopped, `PHP DONE` or `UI DONE`. In the PHP report, a table of every action, form, filter and block of Rebit's Filament folder with how it is written in Deck, or what is missing for it (reports and charts are step 4 and only named).
+
+## Changes to the protocol
+
+Made by `deck-php`, and agreed with `deck-ui`. The types and what each means are in `src/Protocol/Protocol.php`.
+
+1. **Where an action or a form is**, said alike everywhere: `resource`, `key`, `action`, `at`, and in a list inside a row's page `owner` (that row's key) and `part` (the list's id). `FormStart` has these, and `/api/live`, `/api/options` and `/api/files` are sent them back unchanged. `GET /api/act` takes them too.
+2. **`POST /api/act`** takes `keys`, `values` and `once`: a text of the browser's own, new for each time something is meant to be done, so that a double click or a second try does it once.
+3. **Saving** sends `{ values, changed, once }`. `changed` names what is not as the form opened; only that is written, so two people who change different fields of one row lose nothing.
+4. **`GET /api/act`** also answers `text`, `button` and `color`, so what is asked and the form are one dialog. An `Act` has `form` too when what it asks depends on the row; its form then has no fields.
+5. **`Act.off`** on a screen; in a list the row says it. A link in a list is in the row's `links`.
+6. **`SectionBlock.actions`**: asked for with `at=page`. No two actions of a page have one name.
+7. **Blocks**: `markdown`, `radio`, `date`, `upload`, `repeater`; `select` has `many` and `search`, `text-input` has `type` and `max`. In a repeater, errors are by `releases.0.sha1`; `required` and `options` by `releases.sha1`, as all rows are alike. Nothing inside a repeater is live or comes and goes.
+8. **`GET /api/options`** for a select that searches. What is chosen already is in `state.options`.
+9. **`FormStart.files`**: what the upload fields hold already, by id, in the shape `POST /api/files` answers.
+10. **`POST /api/preview`** `{ text }` answers `{ html }`, every tag of it made by PHP.
+11. **`failed`** has the row's `title`. `Run` has `title` and `failures`, how many failed in all.
+12. **`Problem.fields`** are whole sentences: "Title is required."
+13. **13 marks** more, for actions: edit, eye, plus, download, upload, search, refresh, link, reply, play, ban, lock, unlock.

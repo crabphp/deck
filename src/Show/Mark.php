@@ -30,6 +30,19 @@ enum Mark: string
     case Trophy = 'trophy';
     case Box = 'box';
     case Trash = 'trash';
+    case Edit = 'edit';
+    case Eye = 'eye';
+    case Plus = 'plus';
+    case Download = 'download';
+    case Upload = 'upload';
+    case Search = 'search';
+    case Refresh = 'refresh';
+    case Link = 'link';
+    case Reply = 'reply';
+    case Play = 'play';
+    case Ban = 'ban';
+    case Lock = 'lock';
+    case Unlock = 'unlock';
 
     /**
      * @throws \LogicException for a name that is no mark.

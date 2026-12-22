@@ -1,0 +1,34 @@
+{
+    "title": "Ban Ada Nguyễn?",
+    "text": "They are signed out everywhere and can no longer play.",
+    "button": "Ban",
+    "color": "red",
+    "blocks": [
+        {
+            "is": "textarea",
+            "id": "0",
+            "name": "reason",
+            "label": "Reason",
+            "help": "Shown to the player when they sign in.",
+            "max": 255
+        }
+    ],
+    "form": {
+        "resource": "players",
+        "key": "1",
+        "action": "ban",
+        "at": "page",
+        "button": "Ban",
+        "values": {
+            "reason": ""
+        },
+        "state": {
+            "hidden": [],
+            "required": [
+                "reason"
+            ],
+            "options": {},
+            "switches": {}
+        }
+    }
+}

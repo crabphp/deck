@@ -1,0 +1,14 @@
+{
+    "error": {
+        "status": 422,
+        "message": "Two fields need another look.",
+        "fields": {
+            "title": [
+                "Title is required."
+            ],
+            "releases.1.sha1": [
+                "SHA-1 must be 40 letters a-f and digits."
+            ]
+        }
+    }
+}

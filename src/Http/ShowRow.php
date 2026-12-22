@@ -34,6 +34,7 @@ final readonly class ShowRow
         return [
             'title' => $described->titleOf($row, $given),
             'blocks' => $described->infolist->draw($row, $given),
+            'actions' => [],
         ];
     }
 

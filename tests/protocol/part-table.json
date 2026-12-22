@@ -26,6 +26,9 @@
     ],
     "filters": [],
     "sort": null,
+    "actions": [],
+    "bulk": [],
+    "header": [],
     "rows": [
         {
             "key": "0",
@@ -43,7 +46,8 @@
                     "text": "2 days ago",
                     "tip": "20 Dec 2026, 12:00"
                 }
-            ]
+            ],
+            "can": []
         }
     ],
     "next": null,

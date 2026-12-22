@@ -32,7 +32,13 @@ final readonly class ShowNew
         return [
             'title' => 'New ' . mb_strtolower($described->one),
             'blocks' => $form['blocks'],
-            'form' => ['resource' => $described->name, 'values' => $form['values'], 'state' => $form['state']],
+            'form' => [
+                'resource' => $described->name,
+                'button' => 'Create',
+                'values' => $form['values'],
+                'state' => $form['state'],
+            ],
+            'actions' => [],
         ];
     }
 

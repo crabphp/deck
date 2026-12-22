@@ -289,6 +289,9 @@ final class Table extends Part
             'columns' => $heads,
             'filters' => $filters,
             'sort' => $listedSort,
+            'actions' => [],
+            'bulk' => [],
+            'header' => [],
             'rows' => $drawn,
             'next' => $next,
             ...self::said(['total' => $total, 'empty' => $this->value('empty', $given)]),
@@ -427,6 +430,9 @@ final class Table extends Part
             'columns' => $heads,
             'filters' => [],
             'sort' => null,
+            'actions' => [],
+            'bulk' => [],
+            'header' => [],
             'rows' => $drawn,
             'next' => null,
             ...self::said(['empty' => $this->value('empty', $given)]),
@@ -465,6 +471,7 @@ final class Table extends Part
                 'key' => (string) $key,
                 ...self::said(['to' => $this->to($key, $one)]),
                 'cells' => array_map(static fn(Show $column): ?array => $column->cell($one), $columns),
+                'can' => [],
             ];
         }
         return [$heads, $drawn];

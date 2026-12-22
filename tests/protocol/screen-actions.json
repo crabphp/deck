@@ -1,0 +1,69 @@
+{
+    "title": "Ada Nguyễn",
+    "blocks": [
+        {
+            "is": "section",
+            "title": "Library",
+            "actions": [
+                {
+                    "name": "recount",
+                    "label": "Count again",
+                    "mark": "refresh"
+                }
+            ],
+            "in": [
+                {
+                    "is": "text",
+                    "name": "games_count",
+                    "label": "Games",
+                    "value": {
+                        "text": "12"
+                    }
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "name": "open",
+            "label": "Open as player",
+            "mark": "users",
+            "link": "https://example.com/as/1",
+            "newTab": true
+        },
+        {
+            "name": "edit",
+            "label": "Edit",
+            "mark": "edit",
+            "link": "/r/players/1/edit"
+        },
+        {
+            "name": "ban",
+            "label": "Ban",
+            "mark": "ban",
+            "color": "red",
+            "form": true
+        },
+        {
+            "name": "unban",
+            "label": "Unban",
+            "color": "gray",
+            "confirm": {
+                "title": "Unban Ada Nguyễn?",
+                "button": "Unban"
+            }
+        },
+        {
+            "name": "delete",
+            "label": "Delete",
+            "mark": "trash",
+            "color": "red",
+            "confirm": {
+                "title": "Delete Ada Nguyễn?",
+                "text": "This cannot be undone.",
+                "button": "Delete"
+            },
+            "off": true
+        }
+    ]
+}

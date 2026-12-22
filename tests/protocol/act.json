@@ -1,0 +1,12 @@
+{
+    "resource": "players",
+    "action": "ban",
+    "at": "page",
+    "keys": [
+        "1"
+    ],
+    "values": {
+        "reason": "Sold copies."
+    },
+    "once": "q8J2vX0bT5sLw9Zk"
+}

@@ -31,6 +31,10 @@ final readonly class ShowPage
         if ($described === null || !$this->access->may($person, 'see', $described->page, null)) {
             throw new HttpException(404, 'There is no such page.');
         }
-        return ['title' => $described->label, 'blocks' => $described->draw(Given::to($person, $this->access))];
+        return [
+            'title' => $described->label,
+            'blocks' => $described->draw(Given::to($person, $this->access)),
+            'actions' => [],
+        ];
     }
 }

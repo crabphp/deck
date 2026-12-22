@@ -87,6 +87,7 @@ final class ProtocolTest extends TestCase
                 'Screen',
                 (object) [
                     'title' => 'Later',
+                    'actions' => [],
                     'blocks' => array_map(static fn(string $is): object => (object) [
                         'is' => $is,
                         'id' => "0.{$is}",
@@ -95,6 +96,25 @@ final class ProtocolTest extends TestCase
                 ],
             ],
         ];
+        // Written by hand until PHP answers them.
+        foreach ([
+            'screen-actions' => 'Screen',
+            'list-actions' => 'List',
+            'act-form' => 'ActForm',
+            'act' => 'ActNow',
+            'done' => 'Done',
+            'done-some' => 'Done',
+            'done-run' => 'Done',
+            'run' => 'Run',
+            'save' => 'Save',
+            'form-inputs' => 'Screen',
+            'form-errors' => 'Failure',
+            'file' => 'File',
+            'options' => 'Options',
+            'preview' => 'Preview',
+        ] as $name => $type) {
+            $examples[$name] = [$type, json_decode((string) file_get_contents(self::FOLDER . "/{$name}.json"))];
+        }
         $drawn = [];
         foreach ($examples as $name => [$type, $json]) {
             self::assertNull(Shapes::problem($type, $json), "{$name}: " . Shapes::problem($type, $json));

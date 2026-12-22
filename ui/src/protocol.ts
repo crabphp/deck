@@ -4,10 +4,13 @@
 export type Color = "gray" | "amber" | "green" | "orange" | "red" | "blue";
 
 /** The marks an icon can be. */
-export type Mark = "yes" | "no" | "info" | "warning" | "star" | "dot" | "up" | "down" | "home" | "users" | "gamepad" | "ticket" | "news" | "chart" | "disk" | "chat" | "flag" | "trophy" | "box" | "trash";
+export type Mark = "yes" | "no" | "info" | "warning" | "star" | "dot" | "up" | "down" | "home" | "users" | "gamepad" | "ticket" | "news" | "chart" | "disk" | "chat" | "flag" | "trophy" | "box" | "trash" | "edit" | "eye" | "plus" | "download" | "upload" | "search" | "refresh" | "link" | "reply" | "play" | "ban" | "lock" | "unlock";
 
-/** What a field of a form holds. */
-export type FieldValue = string | boolean;
+/** Where an action stands: on each row of a list, on several chosen, at the list's head, or on a row's page. */
+export type At = "row" | "bulk" | "header" | "page";
+
+/** What a field of a form holds: a list of values for a select of many, of ids for an upload, of rows for a repeater. */
+export type FieldValue = string | boolean | string[] | Item[];
 
 /** A value of a row, already written the way it is shown. */
 export interface Value {
@@ -63,6 +66,9 @@ export interface List {
   columns: Column[];
   filters: Filter[];
   sort: string | null;
+  actions: Act[];
+  bulk: Act[];
+  header: Act[];
   rows: Row[];
   next: string | null;
   total?: number;
@@ -82,11 +88,14 @@ export interface Column {
   off?: true;
 }
 
-/** A row of a list: a cell for each column, and the screen it opens, or a whole address, https://..., elsewhere. */
+/** A row of a list: a cell for each column, and the screen it opens, or a whole address, https://..., elsewhere. "can" names the list's actions this row has for this person, "off" those of them that are shown and cannot be used now, and "links" where those that are links lead. */
 export interface Row {
   key: string;
   to?: string;
   cells: (Value | null)[];
+  can: string[];
+  off?: string[];
+  links?: Record<string, string>;
 }
 
 /** What a list can be narrowed by. Its value is what applies now, its default included: an option's, "1" for a toggle, "yes" or "no". Left out of the address the default applies, and sent empty, filter[name]=, nothing does. */
@@ -98,18 +107,126 @@ export interface Filter {
   value: string | null;
 }
 
-/** GET /api/p/{page}, /api/r/{resource}/{key} and /api/r/{resource}/new: one screen. */
+/** GET /api/p/{page}, /api/r/{resource}/{key}, /api/r/{resource}/new and /api/r/{resource}/{key}/edit: one screen. */
 export interface Screen {
   title: string;
   blocks: Block[];
   form?: FormStart;
+  actions: Act[];
 }
 
-/** What a form holds when it is opened. */
+/** Something to do. One with a "link" is a link. One with a "form" is asked for with GET /api/act when it is pressed, which has the dialog to show, be it one without fields. One with "confirm" alone has its dialog here. "quiet" shows the mark alone, with the label for those who hear it. On a screen "off" is one that cannot be used now; in a list the row says so. */
+export interface Act {
+  name: string;
+  label: string;
+  mark?: Mark;
+  color?: "red" | "gray" | "amber";
+  quiet?: true;
+  link?: string;
+  newTab?: true;
+  confirm?: Confirm;
+  form?: true;
+  queued?: true;
+  off?: true;
+}
+
+/** What is asked before an action is done, and the button that does it. */
+export interface Confirm {
+  title: string;
+  text?: string;
+  button: string;
+}
+
+/** GET /api/act?resource=&action=&at=, with key, or with owner and part, as they apply: the dialog of an action. For several rows it has no key. */
+export interface ActForm {
+  title: string;
+  text?: string;
+  button: string;
+  color?: "red" | "gray" | "amber";
+  blocks: Block[];
+  form: FormStart;
+}
+
+/** POST /api/act: does it, to the rows of these keys: one with at=row and at=page, one or more with at=bulk, none with at=header. It answers Done, or 422 with the form's errors. "once" is a text of the browser's own making, at least 16 characters of A-Z, a-z, 0-9, "-" and "_", new for each time something is meant to be done, and the same when it is only sent again: what was done already is then not done twice, and answered as it was. After an error that has a status it may be used again. */
+export interface ActNow {
+  resource: string;
+  action: string;
+  at: At;
+  owner?: string;
+  part?: string;
+  keys: string[];
+  values?: Record<string, FieldValue>;
+  once: string;
+}
+
+/** POST /api/r/{resource} makes a row and PATCH /api/r/{resource}/{key} changes one; both answer Done. The values are the whole form's, and "changed" names those that are not what the form opened with, by whoever: only they are written. A new row is written whole. DELETE /api/r/{resource}/{key} has no body and answers Done. */
+export interface Save {
+  values: Record<string, FieldValue>;
+  changed: string[];
+  once: string;
+}
+
+/** It is done, as far as it could be. Without "to" what is seen is asked for again. "failed" are the rows it could not be done to, and "run" is one that goes on, for GET /api/runs/{id}. */
+export interface Done {
+  message?: string;
+  to?: string;
+  failed?: FailedRow[];
+  run?: string;
+}
+
+/** A row something could not be done to, what it is called, and why. */
+export interface FailedRow {
+  key: string;
+  title: string;
+  message: string;
+}
+
+/** GET /api/runs/{id}: how far an action is that goes on after its answer, asked by whoever began it. "done" counts those that failed too, of which the first 100 are told. */
+export interface Run {
+  title: string;
+  total: number;
+  done: number;
+  failures: number;
+  failed: FailedRow[];
+  ended: boolean;
+}
+
+/** What a form holds when it is opened, and which it is. "button" is what saves it or does it. "files" are those its upload fields hold already, by their ids. */
 export interface FormStart {
   resource: string;
+  key?: string;
+  action?: string;
+  at?: At;
+  owner?: string;
+  part?: string;
+  button: string;
   values: Record<string, FieldValue>;
   state: FormState;
+  files?: Record<string, File>;
+}
+
+/** A file of a form. POST /api/files answers one: a multipart form with the fields that say which form it is (resource, key, action, at, owner, part), "field" and "file". It waits an hour to be saved, for whoever sent it. "image" is an address to show it by, as src takes it. */
+export interface File {
+  id: string;
+  name: string;
+  size?: number;
+  image?: string;
+}
+
+/** A row of a repeater. One that is there already has a key, and one left out is deleted. */
+export interface Item {
+  key?: string;
+  values: Record<string, FieldValue>;
+}
+
+/** GET /api/options, with the fields that say which form it is, "field" and "q": what a select with "search" offers for it, some 50 at most. In a repeater the field is "releases.system". */
+export interface Options {
+  options: Option[];
+}
+
+/** POST /api/preview { text }: Markdown as HTML. PHP made every tag of it, and what was written is text in them, so it is safe to put in the page. */
+export interface Preview {
+  html: string;
 }
 
 /** What of a form is hidden, by the blocks' ids, and required, by the fields' names. */
@@ -132,9 +249,14 @@ export interface FormState {
   switches: Record<string, Switch>;
 }
 
-/** POST /api/live: the live fields that changed since the last answer, with the whole form. */
+/** POST /api/live: the live fields that changed since the last answer, with the whole form and which it is. */
 export interface Change {
   resource: string;
+  key?: string;
+  action?: string;
+  at?: At;
+  owner?: string;
+  part?: string;
   turn: number;
   values: Record<string, FieldValue>;
   changed: string[];
@@ -153,10 +275,11 @@ export interface Failure {
   error: Problem;
 }
 
-/** What went wrong, in words for whoever uses the panel. */
+/** What went wrong, in words for whoever uses the panel. "fields" are whole sentences by the field's name, or by "releases.0.sha1" in a repeater. */
 export interface Problem {
   status: number;
   message: string;
+  fields?: Record<string, string[]>;
 }
 
 export interface SectionBlock {
@@ -165,6 +288,7 @@ export interface SectionBlock {
   title?: string;
   columns?: number;
   closed?: boolean;
+  actions?: Act[];
   in: Block[];
 }
 
@@ -235,6 +359,8 @@ export interface TextInputBlock {
   help?: string;
   live?: boolean;
   placeholder?: string;
+  type?: "email" | "url" | "number";
+  max?: number;
 }
 
 export interface TextareaBlock {
@@ -245,6 +371,18 @@ export interface TextareaBlock {
   help?: string;
   live?: boolean;
   placeholder?: string;
+  max?: number;
+}
+
+export interface MarkdownBlock {
+  is: "markdown";
+  id: string;
+  name: string;
+  label: string;
+  help?: string;
+  live?: boolean;
+  placeholder?: string;
+  max?: number;
 }
 
 export interface SelectBlock {
@@ -256,10 +394,31 @@ export interface SelectBlock {
   live?: boolean;
   placeholder?: string;
   options?: Option[];
+  many?: true;
+  search?: true;
+}
+
+export interface RadioBlock {
+  is: "radio";
+  id: string;
+  name: string;
+  label: string;
+  help?: string;
+  live?: boolean;
+  options: Option[];
 }
 
 export interface ToggleBlock {
   is: "toggle";
+  id: string;
+  name: string;
+  label: string;
+  help?: string;
+  live?: boolean;
+}
+
+export interface DateBlock {
+  is: "date";
   id: string;
   name: string;
   label: string;
@@ -275,6 +434,35 @@ export interface DateTimeBlock {
   help?: string;
   live?: boolean;
   zone: string;
+}
+
+export interface UploadBlock {
+  is: "upload";
+  id: string;
+  name: string;
+  label: string;
+  help?: string;
+  live?: boolean;
+  accept?: string[];
+  image?: true;
+  max: number;
+  kept?: true;
+}
+
+export interface RepeaterBlock {
+  is: "repeater";
+  id: string;
+  name: string;
+  label: string;
+  help?: string;
+  live?: boolean;
+  in: Block[];
+  columns?: number;
+  simple?: true;
+  add: string;
+  min?: number;
+  max?: number;
+  start: Record<string, FieldValue>;
 }
 
 export interface TableBlock {
@@ -313,9 +501,14 @@ export type Block =
   | CodeBlock
   | TextInputBlock
   | TextareaBlock
+  | MarkdownBlock
   | SelectBlock
+  | RadioBlock
   | ToggleBlock
+  | DateBlock
   | DateTimeBlock
+  | UploadBlock
+  | RepeaterBlock
   | TableBlock
   | RelatedBlock
   | StatsBlock

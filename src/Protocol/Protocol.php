@@ -54,6 +54,21 @@ final class Protocol
     ];
 
     /**
+     * Which form or action is meant. The server writes it into what it sends, and the browser sends it back as it is.
+     */
+    private const array PLACE = [
+        'resource' => 'string',
+        // The row it is about; for a new row, a header or several rows there is none.
+        'key?' => 'string',
+        // An action's name and where it stands; without them it is the form of the resource itself.
+        'action?' => 'string',
+        'at?' => 'At',
+        // In a list inside a row's page: that row's key, and the list's id. The resource is then the page's.
+        'owner?' => 'string',
+        'part?' => 'string',
+    ];
+
+    /**
      * What loads later has only its place on the page and its title.
      */
     private const array LATER = ['id' => 'string', 'title' => 'string'];
@@ -64,6 +79,8 @@ final class Protocol
             'title?' => 'string',
             'columns?' => 'number',
             'closed?' => 'boolean',
+            // Those of a row's page, asked for with at=page like those at its head. No two of a page have one name.
+            'actions?' => 'Act[]',
             'in' => 'Block[]',
         ],
         'columns' => ['id?' => 'string', 'columns' => 'number', 'in' => 'Block[]'],
@@ -73,11 +90,52 @@ final class Protocol
         'image' => self::SHOWS,
         'icon' => self::SHOWS,
         'code' => self::SHOWS,
-        'text-input' => [...self::INPUTS, 'placeholder?' => 'string'],
-        'textarea' => [...self::INPUTS, 'placeholder?' => 'string'],
-        'select' => [...self::INPUTS, 'placeholder?' => 'string', 'options?' => 'Option[]'],
+        'text-input' => [
+            ...self::INPUTS,
+            'placeholder?' => 'string',
+            'type?' => '"email" | "url" | "number"',
+            // Characters it takes at most.
+            'max?' => 'number',
+        ],
+        'textarea' => [...self::INPUTS, 'placeholder?' => 'string', 'max?' => 'number'],
+        // Text in Markdown. POST /api/preview says how it will look.
+        'markdown' => [...self::INPUTS, 'placeholder?' => 'string', 'max?' => 'number'],
+        // One that is "many" holds a list of values. What one with "search" offers is asked for with GET /api/options, and
+        // the form's state.options has only what is chosen already.
+        'select' => [
+            ...self::INPUTS,
+            'placeholder?' => 'string',
+            'options?' => 'Option[]',
+            'many?' => 'true',
+            'search?' => 'true',
+        ],
+        'radio' => [...self::INPUTS, 'options' => 'Option[]'],
         'toggle' => self::INPUTS,
+        'date' => self::INPUTS,
         'date-time' => [...self::INPUTS, 'zone' => 'string'],
+        // One file. It holds a list of one id, of POST /api/files or of the form's files, or an empty one. "accept" has media
+        // types as an <input> takes them, and "max" is in bytes. One that is "kept" can be replaced and not taken away.
+        'upload' => [
+            ...self::INPUTS,
+            'accept?' => 'string[]',
+            'image?' => 'true',
+            'max' => 'number',
+            'kept?' => 'true',
+        ],
+        // Rows of fields. "in" is one row, whose fields have their own names, "sha1"; in an error they are found by the row's
+        // place in what was sent, "releases.0.sha1", and in state.required and state.options without it, "releases.sha1",
+        // since they are alike for all rows. One that is "simple" has one field, whose label is the repeater's own.
+        'repeater' => [
+            ...self::INPUTS,
+            'in' => 'Block[]',
+            'columns?' => 'number',
+            'simple?' => 'true',
+            'add' => 'string',
+            'min?' => 'number',
+            'max?' => 'number',
+            // What a new row starts with.
+            'start' => 'Record<string, FieldValue>',
+        ],
         'table' => self::LATER,
         'related' => self::LATER,
         'stats' => self::LATER,
@@ -111,6 +169,10 @@ final class Protocol
                 'filters' => 'Filter[]',
                 // What the rows are in order of now, "-name" for the largest first; null when that is no column of the list.
                 'sort' => 'string | null',
+                // What can be done to a row, to several that are chosen, and to none.
+                'actions' => 'Act[]',
+                'bulk' => 'Act[]',
+                'header' => 'Act[]',
                 'rows' => 'Row[]',
                 // What after= takes for the rows that follow; null at the end.
                 'next' => 'string | null',
@@ -133,8 +195,15 @@ final class Protocol
             ],
         ],
         'Row' => [
-            'A row of a list: a cell for each column, and the screen it opens, or a whole address, https://..., elsewhere.',
-            ['key' => 'string', 'to?' => 'string', 'cells' => '(Value | null)[]'],
+            'A row of a list: a cell for each column, and the screen it opens, or a whole address, https://..., elsewhere. "can" names the list\'s actions this row has for this person, "off" those of them that are shown and cannot be used now, and "links" where those that are links lead.',
+            [
+                'key' => 'string',
+                'to?' => 'string',
+                'cells' => '(Value | null)[]',
+                'can' => 'string[]',
+                'off?' => 'string[]',
+                'links?' => 'Record<string, string>',
+            ],
         ],
         'Filter' => [
             'What a list can be narrowed by. Its value is what applies now, its default included: an option\'s, "1" for a toggle, "yes" or "no". Left out of the address the default applies, and sent empty, filter[name]=, nothing does.',
@@ -147,12 +216,101 @@ final class Protocol
             ],
         ],
         'Screen' => [
-            'GET /api/p/{page}, /api/r/{resource}/{key} and /api/r/{resource}/new: one screen.',
-            ['title' => 'string', 'blocks' => 'Block[]', 'form?' => 'FormStart'],
+            'GET /api/p/{page}, /api/r/{resource}/{key}, /api/r/{resource}/new and /api/r/{resource}/{key}/edit: one screen.',
+            ['title' => 'string', 'blocks' => 'Block[]', 'form?' => 'FormStart', 'actions' => 'Act[]'],
+        ],
+        'Act' => [
+            'Something to do. One with a "link" is a link. One with a "form" is asked for with GET /api/act when it is pressed, which has the dialog to show, be it one without fields. One with "confirm" alone has its dialog here. "quiet" shows the mark alone, with the label for those who hear it. On a screen "off" is one that cannot be used now; in a list the row says so.',
+            [
+                'name' => 'string',
+                'label' => 'string',
+                'mark?' => 'Mark',
+                'color?' => '"red" | "gray" | "amber"',
+                'quiet?' => 'true',
+                'link?' => 'string',
+                'newTab?' => 'true',
+                'confirm?' => 'Confirm',
+                'form?' => 'true',
+                'queued?' => 'true',
+                'off?' => 'true',
+            ],
+        ],
+        'Confirm' => [
+            'What is asked before an action is done, and the button that does it.',
+            ['title' => 'string', 'text?' => 'string', 'button' => 'string'],
+        ],
+        'ActForm' => [
+            'GET /api/act?resource=&action=&at=, with key, or with owner and part, as they apply: the dialog of an action. For several rows it has no key.',
+            [
+                'title' => 'string',
+                'text?' => 'string',
+                'button' => 'string',
+                'color?' => '"red" | "gray" | "amber"',
+                'blocks' => 'Block[]',
+                'form' => 'FormStart',
+            ],
+        ],
+        'ActNow' => [
+            'POST /api/act: does it, to the rows of these keys: one with at=row and at=page, one or more with at=bulk, none with at=header. It answers Done, or 422 with the form\'s errors. "once" is a text of the browser\'s own making, at least 16 characters of A-Z, a-z, 0-9, "-" and "_", new for each time something is meant to be done, and the same when it is only sent again: what was done already is then not done twice, and answered as it was. After an error that has a status it may be used again.',
+            [
+                'resource' => 'string',
+                'action' => 'string',
+                'at' => 'At',
+                'owner?' => 'string',
+                'part?' => 'string',
+                'keys' => 'string[]',
+                'values?' => 'Record<string, FieldValue>',
+                'once' => 'string',
+            ],
+        ],
+        'Save' => [
+            'POST /api/r/{resource} makes a row and PATCH /api/r/{resource}/{key} changes one; both answer Done. The values are the whole form\'s, and "changed" names those that are not what the form opened with, by whoever: only they are written. A new row is written whole. DELETE /api/r/{resource}/{key} has no body and answers Done.',
+            ['values' => 'Record<string, FieldValue>', 'changed' => 'string[]', 'once' => 'string'],
+        ],
+        'Done' => [
+            'It is done, as far as it could be. Without "to" what is seen is asked for again. "failed" are the rows it could not be done to, and "run" is one that goes on, for GET /api/runs/{id}.',
+            ['message?' => 'string', 'to?' => 'string', 'failed?' => 'FailedRow[]', 'run?' => 'string'],
+        ],
+        'FailedRow' => [
+            'A row something could not be done to, what it is called, and why.',
+            ['key' => 'string', 'title' => 'string', 'message' => 'string'],
+        ],
+        'Run' => [
+            'GET /api/runs/{id}: how far an action is that goes on after its answer, asked by whoever began it. "done" counts those that failed too, of which the first 100 are told.',
+            [
+                'title' => 'string',
+                'total' => 'number',
+                'done' => 'number',
+                'failures' => 'number',
+                'failed' => 'FailedRow[]',
+                'ended' => 'boolean',
+            ],
         ],
         'FormStart' => [
-            'What a form holds when it is opened.',
-            ['resource' => 'string', 'values' => 'Record<string, FieldValue>', 'state' => 'FormState'],
+            'What a form holds when it is opened, and which it is. "button" is what saves it or does it. "files" are those its upload fields hold already, by their ids.',
+            [
+                ...self::PLACE,
+                'button' => 'string',
+                'values' => 'Record<string, FieldValue>',
+                'state' => 'FormState',
+                'files?' => 'Record<string, File>',
+            ],
+        ],
+        'File' => [
+            'A file of a form. POST /api/files answers one: a multipart form with the fields that say which form it is (resource, key, action, at, owner, part), "field" and "file". It waits an hour to be saved, for whoever sent it. "image" is an address to show it by, as src takes it.',
+            ['id' => 'string', 'name' => 'string', 'size?' => 'number', 'image?' => 'string'],
+        ],
+        'Item' => [
+            'A row of a repeater. One that is there already has a key, and one left out is deleted.',
+            ['key?' => 'string', 'values' => 'Record<string, FieldValue>'],
+        ],
+        'Options' => [
+            'GET /api/options, with the fields that say which form it is, "field" and "q": what a select with "search" offers for it, some 50 at most. In a repeater the field is "releases.system".',
+            ['options' => 'Option[]'],
+        ],
+        'Preview' => [
+            'POST /api/preview { text }: Markdown as HTML. PHP made every tag of it, and what was written is text in them, so it is safe to put in the page.',
+            ['html' => 'string'],
         ],
         'Shown' => [
             'What of a form is hidden, by the blocks\' ids, and required, by the fields\' names.',
@@ -172,9 +330,9 @@ final class Protocol
             ],
         ],
         'Change' => [
-            'POST /api/live: the live fields that changed since the last answer, with the whole form.',
+            'POST /api/live: the live fields that changed since the last answer, with the whole form and which it is.',
             [
-                'resource' => 'string',
+                ...self::PLACE,
                 'turn' => 'number',
                 'values' => 'Record<string, FieldValue>',
                 'changed' => 'string[]',
@@ -187,8 +345,8 @@ final class Protocol
         ],
         'Failure' => ['Any answer that is an error.', ['error' => 'Problem']],
         'Problem' => [
-            'What went wrong, in words for whoever uses the panel.',
-            ['status' => 'number', 'message' => 'string'],
+            'What went wrong, in words for whoever uses the panel. "fields" are whole sentences by the field\'s name, or by "releases.0.sha1" in a repeater.',
+            ['status' => 'number', 'message' => 'string', 'fields?' => 'Record<string, string[]>'],
         ],
     ];
 
@@ -202,7 +360,14 @@ final class Protocol
         return [
             'Color' => ['The colours a value can have.', self::literals(array_column(Color::cases(), 'value'))],
             'Mark' => ['The marks an icon can be.', self::literals(array_column(Mark::cases(), 'value'))],
-            'FieldValue' => ['What a field of a form holds.', 'string | boolean'],
+            'At' => [
+                'Where an action stands: on each row of a list, on several chosen, at the list\'s head, or on a row\'s page.',
+                '"row" | "bulk" | "header" | "page"',
+            ],
+            'FieldValue' => [
+                'What a field of a form holds: a list of values for a select of many, of ids for an upload, of rows for a repeater.',
+                'string | boolean | string[] | Item[]',
+            ],
         ];
     }
 

@@ -1,0 +1,112 @@
+{
+    "title": "Games",
+    "search": "Title",
+    "columns": [
+        {
+            "name": "title",
+            "label": "Title",
+            "is": "text",
+            "sortable": true
+        }
+    ],
+    "filters": [],
+    "sort": "title",
+    "actions": [
+        {
+            "name": "download",
+            "label": "Download",
+            "mark": "download",
+            "quiet": true,
+            "newTab": true
+        },
+        {
+            "name": "edit",
+            "label": "Edit",
+            "mark": "edit",
+            "quiet": true
+        },
+        {
+            "name": "reply",
+            "label": "Reply",
+            "mark": "reply",
+            "form": true
+        },
+        {
+            "name": "delete",
+            "label": "Delete",
+            "mark": "trash",
+            "color": "red",
+            "quiet": true,
+            "form": true
+        }
+    ],
+    "bulk": [
+        {
+            "name": "find-boxart",
+            "label": "Find boxart",
+            "mark": "search",
+            "color": "gray",
+            "queued": true
+        },
+        {
+            "name": "delete",
+            "label": "Delete",
+            "mark": "trash",
+            "color": "red",
+            "confirm": {
+                "title": "Delete the chosen games?",
+                "text": "This cannot be undone.",
+                "button": "Delete"
+            }
+        }
+    ],
+    "header": [
+        {
+            "name": "create",
+            "label": "New game",
+            "mark": "plus",
+            "link": "/r/games/new"
+        }
+    ],
+    "rows": [
+        {
+            "key": "7",
+            "to": "/r/games/7",
+            "cells": [
+                {
+                    "text": "Lunar Harbor"
+                }
+            ],
+            "can": [
+                "download",
+                "edit",
+                "reply",
+                "delete"
+            ],
+            "links": {
+                "download": "https://example.com/7.zip",
+                "edit": "/r/games/7/edit"
+            }
+        },
+        {
+            "key": "8",
+            "to": "/r/games/8",
+            "cells": [
+                {
+                    "text": "Pixel Farm"
+                }
+            ],
+            "can": [
+                "download",
+                "edit"
+            ],
+            "off": [
+                "download"
+            ],
+            "links": {
+                "edit": "/r/games/8/edit"
+            }
+        }
+    ],
+    "next": null
+}

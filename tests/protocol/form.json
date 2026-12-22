@@ -91,6 +91,7 @@
     ],
     "form": {
         "resource": "news",
+        "button": "Create",
         "values": {
             "title": "",
             "slug": "",
@@ -139,5 +140,6 @@
                 }
             }
         }
-    }
+    },
+    "actions": []
 }
