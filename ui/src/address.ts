@@ -83,39 +83,44 @@ const last = new Map<string, string>();
 export const lastAt = (to: string): string => last.get(to) ?? to;
 export const forgetAddresses = (): void => last.clear();
 
-/** Asked before a screen with something unsaved is left. It calls back when it may be. */
-let guard: ((leave: () => void) => void) | undefined;
+/** Asks whether something unsaved may be lost, and calls back when it may be. */
+type Guard = (leave: () => void) => void;
+
+/** One for each form with something unsaved: a dialog's may stand over a screen's. The last is asked first. */
+let guards: Guard[] = [];
 const warn = (event: BeforeUnloadEvent) => event.preventDefault();
 
-/** Keeps the screen until its person has said that it may go. Gives what lets it go again. */
-export function hold(ask: (leave: () => void) => void): () => void {
-  guard = ask;
-  window.addEventListener('beforeunload', warn);
-  return () => {
-    if (guard !== ask) return;
-    guard = undefined;
-    window.removeEventListener('beforeunload', warn);
-  };
+function setGuards(next: Guard[]): void {
+  guards = next;
+  if (guards.length > 0) window.addEventListener('beforeunload', warn);
+  else window.removeEventListener('beforeunload', warn);
 }
+
+/** Keeps the screen until its person has said that it may go. Gives what lets it go again. */
+export function hold(ask: Guard): () => void {
+  setGuards([...guards, ask]);
+  return () => setGuards(guards.filter((guard) => guard !== ask));
+}
+export const isHeld = (): boolean => guards.length > 0;
+
+/** What is unsaved belongs to something that is no more. */
+export const letGo = (): void => setGuards([]);
 
 /** Does something that would lose what is unsaved, after asking when there is any. */
 export function leaving(then: () => void): void {
+  const guard = guards.at(-1);
   if (guard === undefined) then();
   else
     guard(() => {
-      letGo();
-      then();
+      setGuards(guards.filter((one) => one !== guard));
+      leaving(then);
     });
-}
-function letGo(): void {
-  guard = undefined;
-  window.removeEventListener('beforeunload', warn);
 }
 
 export function go(to: string, options: { replace?: boolean; state?: Kept } = {}): void {
   const { replace = false, state = {} } = options;
   const from = path();
-  if (guard !== undefined && to.split('?')[0] !== from) {
+  if (isHeld() && to.split('?')[0] !== from) {
     leaving(() => go(to, options));
     return;
   }
@@ -201,7 +206,7 @@ export function follow(): void {
       leaving(() => history.go(step));
       return;
     }
-    if (guard !== undefined && open !== undefined && pathNow() !== open.path && i !== at) {
+    if (isHeld() && open !== undefined && pathNow() !== open.path && i !== at) {
       standing = { ...open, step: i - at };
       history.go(at - i);
       return;

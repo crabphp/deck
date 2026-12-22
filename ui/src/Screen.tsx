@@ -3,7 +3,7 @@ import { Acting } from './act/Acting';
 import { Acts } from './act/Acts';
 import { finish } from './act/doing';
 import { PageContext } from './act/page';
-import { goBack, lastAt, linkTo } from './address';
+import { goBack, isHeld, lastAt, linkTo } from './address';
 import { useAnswer } from './answer';
 import { send } from './api';
 import { Cards } from './blocks/Blocks';
@@ -90,7 +90,13 @@ export function Drawn({ path = '', screen, from, panel, again = () => {} }: { pa
   );
   const { form, actions } = screen;
   return (
-    <Acting place={{ resource }}>
+    <Acting
+      place={{ resource }}
+      done={(_, answer) => {
+        // The fields may have changed with it. A form that is written in stays as it is.
+        if (form !== undefined && answer.to === undefined && !isHeld()) again();
+      }}
+    >
       <PageContext value={targets}>
         <Title text={screen.title} from={from} panel={panel}>
           {actions.length > 0 && <Acts acts={actions} at="page" targets={targets} most={isNarrow ? 2 : 4} />}

@@ -1,4 +1,5 @@
 import { createContext, use, useRef, useState, type ReactNode } from 'react';
+import { letGo } from '../address';
 import { useAnswer } from '../answer';
 import { once, said, send } from '../api';
 import { Form, type Saved } from '../form/Form';
@@ -45,6 +46,8 @@ export function Acting({ place, done, children }: { place: Place; done?: ((asked
   };
   const end = (asked: Asking, answer: Done) => {
     setOpen(null);
+    // A form of what was deleted has nothing left to be saved.
+    if (asked.act.name === 'delete' && answer.to !== undefined) letGo();
     finish(answer);
     done?.(asked, answer);
   };
