@@ -54,7 +54,7 @@ final class DescribedTest extends PanelTestCase
     {
         Library::$table = Library::$infolist = Library::$form = null;
         Library::$abilities = ['create', 'edit', 'delete'];
-        Writers::$infolist = null;
+        Shelvers::$infolist = null;
     }
 
     /**
@@ -221,9 +221,9 @@ final class DescribedTest extends PanelTestCase
     {
         [$part, $what] = $say();
         if ($part === 'writers') {
-            WritersForm::$block = $what;
+            ShelversForm::$block = $what;
             self::assertStringContainsString($message, $this->refusal(fn(): App => $this->app(
-                [WritersForm::class],
+                [ShelversForm::class],
                 config: self::SERVER,
             )));
             return;
@@ -430,28 +430,28 @@ final class DescribedTest extends PanelTestCase
             Text::make('note'),
         )->filters(SelectFilter::make('author.name'), SelectFilter::make('level'));
         $columns = static fn(Api $api): array => array_column(
-            $api->get('/admin/api/part?resource=writers&key=1&id=0')->assertStatus(200)->json('columns'),
+            $api->get('/admin/api/part?resource=shelvers&key=1&id=0')->assertStatus(200)->json('columns'),
             'name',
         );
-        Writers::$infolist = static fn(Infolist $i): Infolist => $i->schema(Related::make('books', Library::class));
-        $api = $this->api($this->app([Writers::class, Library::class]));
+        Shelvers::$infolist = static fn(Infolist $i): Infolist => $i->schema(Related::make('books', Library::class));
+        $api = $this->api($this->app([Shelvers::class, Library::class]));
         self::assertSame(['title', 'note'], $columns($api));
         self::assertSame(
             ['level'],
-            array_column($api->get('/admin/api/part?resource=writers&key=1&id=0')->json('filters'), 'name'),
+            array_column($api->get('/admin/api/part?resource=shelvers&key=1&id=0')->json('filters'), 'name'),
         );
         self::assertCount(4, $api->get('/admin/api/r/library')->json('columns'));
         // Changed otherwise it is still left out, and named it is there.
-        Writers::$infolist = static fn(Infolist $i): Infolist => $i->schema(Related::make(
+        Shelvers::$infolist = static fn(Infolist $i): Infolist => $i->schema(Related::make(
             'books',
             Library::class,
         )->table(static fn(Table $table): Table => $table->perPage(5)));
-        self::assertSame(['title', 'note'], $columns($this->api($this->app([Writers::class, Library::class]))));
-        Writers::$infolist = static fn(Infolist $i): Infolist => $i->schema(Related::make(
+        self::assertSame(['title', 'note'], $columns($this->api($this->app([Shelvers::class, Library::class]))));
+        Shelvers::$infolist = static fn(Infolist $i): Infolist => $i->schema(Related::make(
             'books',
             Library::class,
         )->table(static fn(Table $table): Table => $table->columns(Text::make('author.name'), Text::make('title'))));
-        self::assertSame(['author.name', 'title'], $columns($this->api($this->app([Writers::class, Library::class]))));
+        self::assertSame(['author.name', 'title'], $columns($this->api($this->app([Shelvers::class, Library::class]))));
     }
 
     public function testARowIsSavedInAWayOfItsOwn(): void
@@ -657,7 +657,7 @@ final class Library extends Resource
     }
 }
 
-final class Writers extends Resource
+final class Shelvers extends Resource
 {
     public static ?\Closure $infolist = null;
     public string $model = Author::class;
@@ -668,7 +668,7 @@ final class Writers extends Resource
     }
 }
 
-final class WritersForm extends Resource
+final class ShelversForm extends Resource
 {
     public static ?\Crab\Deck\Block $block = null;
     public string $model = Author::class;
