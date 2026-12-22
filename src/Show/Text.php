@@ -51,9 +51,9 @@ class Text extends Show
     }
 
     /**
-     * @param Mark|string|array<string|int, Mark|string>|\Closure $icon A mark before the value, or one for each value.
+     * @param Mark|Sign|string|array<string|int, Mark|Sign|string>|\Closure $icon A mark before the value, or one for each value.
      */
-    public function icon(Mark|string|array|\Closure $icon): static
+    public function icon(Mark|Sign|string|array|\Closure $icon): static
     {
         return $this->with('icon', $icon);
     }

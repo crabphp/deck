@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Crab\Deck;
 
 use Crab\Deck\Show\Mark;
+use Crab\Deck\Show\Sign;
 
 /**
  * A page as the panel keeps it: its blocks, checked and ready to draw.
@@ -20,7 +21,7 @@ final readonly class DescribedPage
         public string $name,
         public string $label,
         public ?string $group,
-        public ?Mark $mark,
+        public Mark|Sign|null $mark,
         public Page $page,
         public array $blocks,
     ) {}

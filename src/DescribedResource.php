@@ -7,6 +7,7 @@ namespace Crab\Deck;
 use Crab\Deck\Form\Form;
 use Crab\Deck\Infolist\Infolist;
 use Crab\Deck\Show\Mark;
+use Crab\Deck\Show\Sign;
 use Crab\Deck\Table\Listed;
 use Crab\Deck\Table\Source;
 use Crab\Deck\Table\Table;
@@ -33,7 +34,7 @@ final readonly class DescribedResource
         public string $label,
         public string $one,
         public ?string $group,
-        public ?Mark $mark,
+        public Mark|Sign|null $mark,
         public Resource $resource,
         public Description $model,
         public Listed $listed,

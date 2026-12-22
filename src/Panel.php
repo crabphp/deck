@@ -9,6 +9,7 @@ use Crab\Deck\Form\Form;
 use Crab\Deck\Infolist\Infolist;
 use Crab\Deck\Layout\Layout;
 use Crab\Deck\Show\Mark;
+use Crab\Deck\Show\Sign;
 use Crab\Deck\Show\Words;
 use Crab\Deck\Table\Listed;
 use Crab\Deck\Table\Part;
@@ -251,7 +252,7 @@ final readonly class Panel
         return $title;
     }
 
-    private static function mark(string $class, string $mark): ?Mark
+    private static function mark(string $class, string $mark): Mark|Sign|null
     {
         try {
             return $mark === '' ? null : Mark::named($mark);

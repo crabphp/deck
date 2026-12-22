@@ -355,6 +355,7 @@ final class TableTest extends PanelTestCase
                 [
                     'key' => '1',
                     'cells' => [['text' => '2'], null, ['text' => 'No', 'icon' => 'no'], null, ['text' => '4']],
+                    'can' => [],
                 ],
             ],
             $table->json('rows'),

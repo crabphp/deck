@@ -359,7 +359,7 @@ final class Protocol
     {
         return [
             'Color' => ['The colours a value can have.', self::literals(array_column(Color::cases(), 'value'))],
-            'Mark' => ['The marks an icon can be.', self::literals(array_column(Mark::cases(), 'value'))],
+            'Mark' => ['The marks an icon can be.', self::literals(Mark::names())],
             'At' => [
                 'Where an action stands: on each row of a list, on several chosen, at the list\'s head, or on a row\'s page.',
                 '"row" | "bulk" | "header" | "page"',
