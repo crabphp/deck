@@ -46,6 +46,8 @@ describe('saving', () => {
     await press(button(page, 'Save'));
     const [{ body } = { body: null }] = saved();
     expect(body?.changed).toEqual(['title', 'releases']);
+    // What the form was opened with, untouched, so that nothing another person added is taken for removed.
+    expect(body?.opened).toEqual({ releases: read<{ form: { values: Record<string, unknown> } }>('form-inputs').form.values.releases });
     expect(body?.values).toMatchObject({ title: 'Pixel Farm 2', system: 'gba', cover: ['kept-1'], releases: [{ key: '4', values: { version: '1.1' } }] });
     expect(location.pathname).toBe('/r/catalogue/3');
   });

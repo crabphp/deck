@@ -78,7 +78,7 @@ export function timeOf(text: string): string | null {
 export function parse(text: string, hasTime: boolean, today: Day): string | null {
   const words = text.trim().replace(/\s+/g, ' ');
   const [, first, rest] =
-    /^(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{1,2}\.? ?[a-z]{3,9}\.?(?:,? ?\d{4})?|[a-z]{3,9}\.? \d{1,2}(?:,? \d{4})?|today|tomorrow|yesterday)(?:T|,? ?(?:at )?)(.*)$/i.exec(words) ?? [];
+    /^(today|tomorrow|yesterday|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{1,2}\.? ?[a-z]{3,9}\.?(?:,? ?\d{4})?|[a-z]{3,9}\.? \d{1,2}(?:,? \d{4})?)(?:T|,? ?(?:at )?)(.*)$/i.exec(words) ?? [];
   if (first === undefined || rest === undefined) return null;
   const day = dayOf(first.toLowerCase(), today);
   if (day === null || !isDay(day)) return null;
