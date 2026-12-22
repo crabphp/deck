@@ -1,0 +1,62 @@
+/* What Deck adds to the shared look in design/: how a panel's blocks stand
+   beside one another. Every colour and size is a token of it. */
+
+.shell > .site-header { align-items: center; margin-bottom: calc(var(--lh) * 2); }
+.site-header .toolbar { margin: 0; }
+.shell-main { overflow-x: clip; overflow-clip-margin: 6px; }
+.shell-main h1:focus, .shell-main:focus { outline: none; }
+.shell-main section:first-child > h2 { margin-top: 0; }
+
+/* The aside is a column of its own where there is room for one, and under the rest where there is not. */
+.beside { display: grid; grid-template-columns: minmax(0, 1fr) var(--rail); gap: 0 var(--gutter); }
+.beside > * { min-width: 0; }
+@media (max-width: 1100px) {
+  .beside { display: block; }
+}
+
+.grid { display: grid; gap: 0 var(--gutter); }
+.grid > * { min-width: 0; }
+.grid[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) {
+  .grid[data-columns="3"], .grid[data-columns="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .grid[data-columns] { grid-template-columns: minmax(0, 1fr); }
+}
+
+details.closed { margin-top: calc(var(--lh) * 2); }
+details.closed h2 { display: inline; margin: 0; }
+
+/* One value under its label. */
+.item { margin: 0 0 var(--lh); }
+.item dt { color: var(--faint); }
+.item dd { margin: 0; overflow-wrap: anywhere; }
+.item .words { white-space: pre-line; }
+.item .big { color: var(--strong); font-weight: 700; }
+.item img { display: block; max-height: calc(var(--lh) * 4); }
+.item pre { margin: calc(var(--half) / 2) 0 0; padding: var(--half) 2ch; max-height: calc(var(--lh) * 20); overflow: auto; }
+.item .copy { min-height: var(--lh); margin-left: 1ch; }
+.item pre + .copy { margin-left: 0; }
+
+.mark { font-weight: 700; }
+.mark.ok, .toned.ok { color: var(--ok); }
+.mark.warn, .toned.warn { color: var(--warn); }
+.mark.danger, .toned.danger { color: var(--danger); }
+.mark.info, .toned.info { color: var(--info); }
+.mark.accent, .toned.accent { color: var(--amber); }
+
+/* A hint may be the whole of a text that was cut short. */
+.item [data-tip] { display: inline-block; }
+.item [data-tip]:hover::after, .item [data-tip]:focus-within::after, .item [data-tip]:focus::after {
+  width: max-content;
+  max-width: min(60ch, 80vw);
+  white-space: pre-line;
+}
+
+.key { max-width: var(--rail); }
+
+@media (max-width: 860px), (pointer: coarse) {
+  .item .copy { min-height: var(--touch); }
+}
