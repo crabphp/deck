@@ -19,7 +19,12 @@ use Crab\Deck\Show\Words;
  * this either. A column that says of each row whose it is, is left out here,
  * unless table() names the columns.
  *
- * It is named after a relation of the model. Named after none, query() says which rows.
+ * It is named after a relation of the model. Named after none, query() says which rows. On a page that is about no
+ * row it is the resource's own list, all of it or what query() keeps, under a name of your own:
+ *
+ *     Related::make('new_players', Players::class)
+ *         ->query(fn (PlayerQuery $players, Data $filters) => $players->since($filters->window))
+ *         ->table(fn (Table $table) => $table->columns(Text::make('name'))->filters()->perPage(10))
  */
 final class Related extends Part
 {
@@ -55,11 +60,6 @@ final class Related extends Part
         return 'related';
     }
 
-    public function label(string|\Closure $label): self
-    {
-        return $this->with('label', $label);
-    }
-
     /**
      * Which of the rows, given their query and the row the page is about:
      *
@@ -90,9 +90,9 @@ final class Related extends Part
         return "Related \"{$this->name}\"";
     }
 
-    public function title(Given $given): string
+    protected function called(): string
     {
-        return (string) $this->value('label', $given, Words::label($this->name));
+        return Words::label($this->name);
     }
 
     public function prepare(Place $place): static
@@ -100,14 +100,24 @@ final class Related extends Part
         $other = $place->resources[$this->resource] ?? throw $place->mistake(
             "{$this->named()} shows {$this->resource}, which is not in the panel; give it to DeckPlugin too.",
         );
-        $model = $place->model ?? throw $place->mistake("{$this->named()} belongs to a row, and there is none here.");
-        $relation = $model->relations[$this->name] ?? null;
-        if ($relation !== null && ($relation->related !== $other->model->model || !$relation->kind->many())) {
+        if ($this->option('report') !== null) {
+            throw $place->mistake("{$this->named()} has report(), and its rows are read from the database.");
+        }
+        $model = $place->model;
+        if ($model === null && $place->page === null) {
+            throw $place->mistake("{$this->named()} belongs to a row, and there is none here.");
+        }
+        $relation = $model?->relations[$this->name] ?? null;
+        if (
+            $model !== null
+            && $relation !== null
+            && ($relation->related !== $other->model->model || !$relation->kind->many())
+        ) {
             throw $place->mistake(
                 "{$this->named()}: {$model->model}::\${$this->name} is not a list of {$other->model->model}, which {$this->resource} shows.",
             );
         }
-        if ($relation === null && $this->option('query') === null) {
+        if ($model !== null && $relation === null && $this->option('query') === null) {
             throw $place->mistake(
                 "{$this->named()}: {$model->model} has no relation \"{$this->name}\"; name one, or say which rows with query().",
             );
@@ -123,7 +133,7 @@ final class Related extends Part
         $copy->of = $other->resource;
         $copy->table = $table->of(
             $other->listed,
-            $other->source->of($model->model, $relation?->name, $further instanceof Call ? $further : null),
+            $other->source->of($model?->model, $relation?->name, $further instanceof Call ? $further : null),
             $place->in("{$place->in}, {$this->named()}")->relatedTo($owner),
         );
         return $copy;
@@ -150,9 +160,10 @@ final class Related extends Part
         return $this->table ?? throw new \LogicException("{$this->named()} was asked before it was prepared.");
     }
 
-    public function answer(Given $given, Asked $asked): array
+    protected function made(Given $given, Asked $asked): array
     {
-        return $this->shownTable()->read($given, $asked, $this->title($given));
+        $text = $this->value('text', $given);
+        return $this->shownTable()->read($given, $asked, $this->title($given), $text === null ? null : (string) $text);
     }
 
     protected function call(string $option, \Closure $closure, Place $place): Call
@@ -165,6 +176,6 @@ final class Related extends Part
 
     protected function belongs(): string
     {
-        return 'it is a list of what belongs to a row, for an infolist.';
+        return 'it is the list of a resource, for an infolist or a page.';
     }
 }

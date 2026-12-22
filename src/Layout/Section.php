@@ -7,6 +7,7 @@ namespace Crab\Deck\Layout;
 use Crab\Deck\Action\Act;
 use Crab\Deck\Given;
 use Crab\Deck\Infolist\Infolist;
+use Crab\Deck\Page;
 use Crab\Deck\Place;
 use Crab\Deck\Resource;
 use Crab\Deck\Table\Table;
@@ -23,7 +24,7 @@ final class Section extends Group
      * @var list<Act>
      */
     private array $acts = [];
-    private ?Resource $resource = null;
+    private Resource|Page|null $on = null;
 
     /**
      * @var class-string<Model>|null
@@ -45,6 +46,14 @@ final class Section extends Group
     }
 
     /**
+     * A sentence under its title.
+     */
+    public function text(string|\Closure $text): static
+    {
+        return $this->with('text', $text);
+    }
+
+    /**
      * How many blocks stand beside one another where there is room.
      */
     public function columns(int $columns): static
@@ -61,7 +70,7 @@ final class Section extends Group
     }
 
     /**
-     * What can be done to the row, beside what is in the section. It is for the page of a row.
+     * What can be done beside what is in the section: to the row on the page of one, and to none on any other page.
      */
     public function actions(Act ...$actions): static
     {
@@ -91,11 +100,11 @@ final class Section extends Group
         if ($this->acts === []) {
             return $copy;
         }
-        if ($place->listed === null || $place->live || $place->once !== null) {
-            throw $place->mistake("{$this->named()} has actions(), which are for the page of a row.");
+        $copy->on = $place->page ?? $place->listed?->resource;
+        if ($copy->on === null || $place->live || $place->once !== null) {
+            throw $place->mistake("{$this->named()} has actions(), which are for a page and not for a form.");
         }
         $copy->acts = Table::prepared($this->acts, $place->pageActions());
-        $copy->resource = $place->listed->resource;
         $copy->model = $place->model?->model;
         return $copy;
     }
@@ -108,9 +117,10 @@ final class Section extends Group
     protected function describe(Given $given): array
     {
         $row = $this->model === null ? null : $given->typed($this->model);
-        $acts = $row instanceof Model ? Infolist::drawActs($this->acts, $row, $given, $this->resource) : [];
+        $acts = Infolist::drawActs($this->acts, $row instanceof Model ? $row : null, $given, $this->on);
         return [
             'title' => $this->title === '' ? null : $this->title,
+            'text' => $this->value('text', $given),
             'columns' => $this->option('columns'),
             'closed' => $this->option('closed'),
             'actions' => $acts === [] ? null : $acts,

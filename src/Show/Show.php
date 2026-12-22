@@ -35,6 +35,7 @@ abstract class Show extends Block
     private ?string $model = null;
     private ?DescribedColumn $column = null;
     private ?Order $order = null;
+    private ?\DateTimeZone $zone = null;
 
     /**
      * @var array{relations: list<string>, counts: list<string>}
@@ -89,6 +90,20 @@ abstract class Show extends Block
     }
 
     /**
+     * The value itself, for one that no row holds: on a page, or of what the row of an infolist is. The closure is given
+     * what there is where it stands:
+     *
+     *     Text::make('counted_at')->state(fn (GrowthReport $growth): \DateTimeImmutable => $growth->countedAt())
+     *
+     * It is asked as the page is drawn, so what takes long is for a Stats, which is asked for later. A table asks for
+     * all its rows at once, with Computed.
+     */
+    public function state(mixed $state): static
+    {
+        return $this->with('state', $state)->with('hasState', true);
+    }
+
+    /**
      * In a table, whether the search looks in this column. A closure searches
      * in a way of its own, as another choice beside the other columns, and
      * finds nothing by adding no condition:
@@ -131,6 +146,13 @@ abstract class Show extends Block
     public function prepare(Place $place): static
     {
         $copy = parent::prepare($place);
+        $copy->zone = $this->option('zone') ?? $place->zone();
+        $hasState = $this->option('hasState', false);
+        if ($hasState && $place->once !== null) {
+            throw $place->mistake(
+                "{$this->named()} has state(), which a table would ask once a row; give the values of all rows at once with Computed::make('{$this->name}', fn (array \$rows): array => ...).",
+            );
+        }
         if ($place->once === null) {
             foreach (['searchable', 'sortable', 'toggleable'] as $option) {
                 if ($this->option($option) !== null) {
@@ -138,9 +160,17 @@ abstract class Show extends Block
                 }
             }
         }
+        if ($hasState) {
+            // Only the value itself says what it is.
+            $copy->column = new DescribedColumn($this->name, $this->name, Field::MIXED, true, null, false, null, false);
+            $copy->check($place, $copy->column);
+            return $copy;
+        }
         if ($place->model === null) {
             if ($place->once === null) {
-                throw $place->mistake("{$this->named()} shows a value of a row, and there is none here.");
+                throw $place->mistake(
+                    "{$this->named()} shows a value of a row, and there is none here; give the value with state().",
+                );
             }
             foreach (['searchable', 'sortable'] as $option) {
                 if ($this->option($option, false) !== false) {
@@ -312,7 +342,9 @@ abstract class Show extends Block
     protected function text(mixed $value, Given $given): string
     {
         $column = $this->column ?? throw new \LogicException("{$this->named()} was drawn before it was prepared.");
-        return $this->option('format') === null ? Words::of($value, $column) : (string) $this->value('format', $given);
+        return $this->option('format') === null
+            ? Words::of($value, $column, $this->zone)
+            : (string) $this->value('format', $given);
     }
 
     protected function address(Given $given): ?string
@@ -373,6 +405,14 @@ abstract class Show extends Block
         return [...$this->write($value, $given), ...self::said(['tip' => $this->tip($value, $given)])];
     }
 
+    /**
+     * A date as this value is written.
+     */
+    protected function date(\DateTimeInterface $date, string $format = Words::DATE): string
+    {
+        return Words::date($date, $this->zone, $format);
+    }
+
     private function perRow(Call $call): bool
     {
         return $call->asks('value') || $call->asks('row') || $this->model !== null && $call->takes($this->model);
@@ -392,6 +432,9 @@ abstract class Show extends Block
      */
     public function read(Given $given): mixed
     {
+        if ($this->option('hasState', false)) {
+            return $this->value('state', $given);
+        }
         if ($this->model !== null) {
             $on = $given->typed($this->model);
         } elseif ($this->column !== null) {

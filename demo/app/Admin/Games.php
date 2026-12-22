@@ -29,7 +29,7 @@ final class Games extends Resource
 {
     public string $model = Game::class;
     public string $group = 'Library';
-    public string $mark = 'gamepad';
+    public string $mark = 'game-controller-01';
     public array $can = ['create', 'edit', 'delete'];
 
     public function table(Table $table): Table
@@ -56,7 +56,7 @@ final class Games extends Resource
             ->defaultSort('created_at', 'desc')
             ->actions(
                 LinkAction::make('download')
-                    ->mark('download')
+                    ->mark('download-04')
                     ->quiet()
                     ->url(
                         static fn(Game $game, Config $config): string => "{$config->get(
@@ -69,7 +69,7 @@ final class Games extends Resource
                 EditAction::make()->quiet(),
             )
             ->bulkActions(
-                Action::make('find-boxart')->mark('search')->queued()->run(FindBoxart::class),
+                Action::make('find-boxart')->mark('search-01')->queued()->run(FindBoxart::class),
                 DeleteAction::make(),
             )
             ->empty('No games yet.');

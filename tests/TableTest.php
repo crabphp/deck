@@ -346,7 +346,7 @@ final class TableTest extends PanelTestCase
                     'cells' => [
                         ['text' => '1'],
                         ['text' => 'Ada!'],
-                        ['text' => 'Yes', 'icon' => 'yes', 'color' => 'green'],
+                        ['text' => 'Yes', 'icon' => 'tick-02', 'color' => 'green'],
                         ['text' => 'First <b>'],
                         ['text' => '2'],
                     ],
@@ -354,7 +354,7 @@ final class TableTest extends PanelTestCase
                 ],
                 [
                     'key' => '1',
-                    'cells' => [['text' => '2'], null, ['text' => 'No', 'icon' => 'no'], null, ['text' => '4']],
+                    'cells' => [['text' => '2'], null, ['text' => 'No', 'icon' => 'cancel-01'], null, ['text' => '4']],
                     'can' => [],
                 ],
             ],

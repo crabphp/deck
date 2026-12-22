@@ -28,7 +28,7 @@ final class Tickets extends Resource
     public string $model = Ticket::class;
     public string $title = 'subject';
     public string $group = 'People';
-    public string $mark = 'ticket';
+    public string $mark = 'ticket-01';
 
     /**
      * Those that wait for an answer.
@@ -84,7 +84,7 @@ final class Tickets extends Resource
     public static function reply(): Action
     {
         return Action::make('reply')
-            ->mark('reply')
+            ->mark('mail-reply-01')
             ->schema(
                 Note::make(static fn(Ticket $ticket): string => $ticket->body),
                 Textarea::make('body')->label('Reply')->required()->max(10_000),
@@ -98,7 +98,7 @@ final class Tickets extends Resource
     public static function close(): Action
     {
         return Action::make('close')
-            ->mark('lock')
+            ->mark('square-lock-01')
             ->color('gray')
             ->confirm('Close this ticket?')
             ->visible(static fn(Ticket $ticket): bool => $ticket->is_open)
@@ -109,7 +109,7 @@ final class Tickets extends Resource
     public static function reopen(): Action
     {
         return Action::make('reopen')
-            ->mark('unlock')
+            ->mark('square-unlock-01')
             ->visible(static fn(Ticket $ticket): bool => !$ticket->is_open)
             ->run(static fn(Ticket $ticket) => $ticket->save(['is_open' => true]))
             ->done('Ticket is open again');

@@ -41,9 +41,9 @@ final readonly class Source
     /**
      * The same rows, of those that belong to one of another model.
      *
-     * @param class-string<Model> $model
+     * @param class-string<Model>|null $model Null where only the query says which rows.
      */
-    public function of(string $model, ?string $relation, ?Call $query): self
+    public function of(?string $model, ?string $relation, ?Call $query): self
     {
         return new self($this->model, $this->key, $this->named, $this->query, $model, $relation, $query);
     }

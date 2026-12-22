@@ -62,6 +62,15 @@ class Upload extends Input
     }
 
     /**
+     * Lets people cut the picture before it is sent, and turn it: freely, or in the shape of so much by so much,
+     * cut(16, 9). What the browser then sends is checked like any other file.
+     */
+    public function cut(?int $width = null, ?int $height = null): static
+    {
+        return $this->with('cut', [$width, $height]);
+    }
+
+    /**
      * The kinds it takes, as media types: kinds('application/zip', 'audio/*').
      */
     public function kinds(string ...$types): static
@@ -325,6 +334,11 @@ class Upload extends Input
             'image' => $this->option('pixels') !== null,
             'max' => $this->most,
             'kept' => $this->option('keeps', false) === true,
+            'cut' => match ($this->option('cut')) {
+                null => null,
+                [null, null] => true,
+                default => array_combine(['width', 'height'], $this->option('cut')),
+            },
         ];
     }
 
@@ -360,6 +374,15 @@ class Upload extends Input
             } catch (\LogicException $error) {
                 throw $place->mistake("{$this->named()}: {$error->getMessage()}");
             }
+        }
+        $cut = $this->option('cut');
+        if ($cut !== null && $this->option('pixels') === null) {
+            throw $place->mistake("{$this->named()} can be cut(), and takes other files than pictures; add images().");
+        }
+        if ($cut !== null && $cut !== [null, null] && min((int) $cut[0], (int) $cut[1]) < 1) {
+            throw $place->mistake(
+                "{$this->named()} is cut in a shape of no size; write its width by its height, cut(16, 9), or cut() for any.",
+            );
         }
         foreach ($this->option('kinds', []) as $kind) {
             if (preg_match('~^[a-z0-9.+-]+/(\*|[a-z0-9.+-]+)$~D', $kind) !== 1) {

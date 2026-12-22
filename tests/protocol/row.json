@@ -56,7 +56,7 @@
                             "label": "Verified",
                             "value": {
                                 "text": "Yes",
-                                "icon": "yes",
+                                "icon": "tick-02",
                                 "color": "green"
                             }
                         },
@@ -211,7 +211,7 @@
         {
             "name": "unban",
             "label": "Unban",
-            "mark": "unlock",
+            "mark": "square-unlock-01",
             "color": "gray",
             "confirm": {
                 "title": "Unban Ada Nguyễn?",
@@ -221,7 +221,7 @@
         {
             "name": "edit",
             "label": "Edit",
-            "mark": "edit",
+            "mark": "pencil-edit-02",
             "link": "/r/players/1/edit"
         }
     ]

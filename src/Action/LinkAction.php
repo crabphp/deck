@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Crab\Deck\Action;
 
 use Crab\Deck\Given;
+use Crab\Deck\Page;
 use Crab\Deck\Place;
+use Crab\Deck\Resource;
 use Crab\Deck\Show\Address;
 use Crab\Tide\Model;
 
@@ -31,10 +33,17 @@ class LinkAction extends Act
         return $this->with('newTab', $newTab);
     }
 
-    public function forRow(Given $given, \Crab\Deck\Resource $on, Model $row): ?array
+    public function forRow(Given $given, Resource|Page $on, Model $row): ?array
     {
         $has = parent::forRow($given, $on, $row);
         return $has !== null && !$has['off'] && $has['link'] === null ? null : $has;
+    }
+
+    public function head(Given $given, Resource|Page $on): ?array
+    {
+        $head = parent::head($given, $on);
+        // What leads nowhere is not there, unless it is only for now.
+        return $this->model === null && !isset($head['link']) && $this->isOn($given) ? null : $head;
     }
 
     protected function link(Given $given, ?Model $row): ?string
@@ -46,7 +55,7 @@ class LinkAction extends Act
     protected function describe(Given $given): array
     {
         return [
-            'link' => $this->at === self::HEADER && $this->isOn($given) ? $this->link($given, null) : null,
+            'link' => $this->model === null && $this->isOn($given) ? $this->link($given, null) : null,
             'newTab' => $this->option('newTab'),
         ];
     }

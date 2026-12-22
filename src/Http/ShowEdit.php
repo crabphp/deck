@@ -26,7 +26,7 @@ final readonly class ShowEdit
     public function handle(string $resource, string $key, Request $request): array
     {
         $form = $this->finder->form(new Spot($resource, $key), Gate::person($request));
-        $title = $form->row === null ? $form->listed->one : $form->listed->titleOf($form->row, $form->given);
+        $title = $form->row === null ? '' : $form->listed?->titleOf($form->row, $form->given);
         return ['title' => "Edit {$title}", ...$this->opened($form, 'Save'), 'actions' => []];
     }
 

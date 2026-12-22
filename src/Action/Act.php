@@ -10,11 +10,10 @@ use Crab\Deck\Call;
 use Crab\Deck\Color;
 use Crab\Deck\Form\Form;
 use Crab\Deck\Given;
+use Crab\Deck\Page;
 use Crab\Deck\Person;
 use Crab\Deck\Place;
 use Crab\Deck\Resource;
-use Crab\Deck\Show\Mark;
-use Crab\Deck\Show\Sign;
 use Crab\Deck\Show\Words;
 use Crab\Tide\Model;
 
@@ -30,7 +29,7 @@ use Crab\Tide\Model;
 abstract class Act extends Block
 {
     /**
-     * A row of a table, several that are chosen, the table's head, and the page of one row.
+     * A row of a table, several that are chosen, the table's head, and a page: of one row, or about none.
      */
     public const string ROW = 'row';
     public const string BULK = 'bulk';
@@ -47,7 +46,7 @@ abstract class Act extends Block
     protected string $at = '';
 
     /**
-     * The class of the rows it is for; null in a table's head.
+     * The class of the rows it is for; null in a table's head and on a page that is about no row.
      *
      * @var class-string<Model>|null
      */
@@ -75,9 +74,12 @@ abstract class Act extends Block
         return $this->with('label', $label);
     }
 
-    public function mark(Mark|Sign|string $mark): static
+    /**
+     * @param string $mark The name of an icon of Hugeicons: "user-block-01".
+     */
+    public function mark(string $mark): static
     {
-        return $this->with('mark', Mark::named($mark));
+        return $this->with('mark', $mark);
     }
 
     /**
@@ -127,6 +129,13 @@ abstract class Act extends Block
         if ($this->option('quiet', false) === true && $this->option('mark') === null) {
             throw $place->mistake("{$this->named()} is quiet() and has no mark() to be seen by.");
         }
+        if ($this->option('mark') !== null) {
+            try {
+                $place->icon($this->option('mark'));
+            } catch (\LogicException $error) {
+                throw $place->mistake("mark() of {$this->named()}: {$error->getMessage()}");
+            }
+        }
         $copy->check($place);
         return $copy;
     }
@@ -145,7 +154,7 @@ abstract class Act extends Block
      * @internal
      * @return array<string, mixed>|null
      */
-    public function head(Given $given, Resource $on): ?array
+    public function head(Given $given, Resource|Page $on): ?array
     {
         if (!self::may($given, $this->does(), $on, null)) {
             return null;
@@ -160,7 +169,7 @@ abstract class Act extends Block
             'name' => $this->name,
             'label' => $this->title($given),
             ...self::said([
-                'mark' => $mark?->value,
+                'mark' => $mark,
                 'color' => $color?->value,
                 'quiet' => $this->option('quiet'),
                 ...$this->describe($given),
@@ -175,7 +184,7 @@ abstract class Act extends Block
      * @param Given $given With the row.
      * @return array{off: bool, link: string|null}|null
      */
-    public function forRow(Given $given, Resource $on, Model $row): ?array
+    public function forRow(Given $given, Resource|Page $on, Model $row): ?array
     {
         if (!$this->shown($given) || !self::may($given, $this->does(), $on, $row)) {
             return null;
@@ -185,14 +194,19 @@ abstract class Act extends Block
     }
 
     /**
-     * The action on the page of a row, or null when that row has none.
+     * The action on a page, or null when it has none for this person or this row.
      *
      * @internal
      * @param Given $given With the row.
+     * @param Model|null $row Null on a page that is about none.
      * @return array<string, mixed>|null
      */
-    public function onPage(Given $given, Resource $on, Model $row): ?array
+    public function onPage(Given $given, Resource|Page $on, ?Model $row): ?array
     {
+        if ($row === null) {
+            $head = $this->head($given, $on);
+            return $head === null || $this->isOn($given) ? $head : [...$head, 'off' => true];
+        }
         $has = $this->forRow($given, $on, $row);
         $head = $has === null ? null : $this->head($given, $on);
         return (
@@ -203,7 +217,7 @@ abstract class Act extends Block
     }
 
     /**
-     * Whether it can be used in a table's head, where there is no row to ask of.
+     * Whether it can be used where there is no row to ask of.
      *
      * @internal
      */
@@ -273,7 +287,7 @@ abstract class Act extends Block
 
     protected function belongs(): string
     {
-        return 'it is something to do, for actions(), bulkActions() or headerActions() of a table, or actions() of an infolist or of a Section in one.';
+        return 'it is something to do, for actions(), bulkActions() or headerActions() of a table, or actions() of an infolist, of a page, or of a Section in one.';
     }
 
     /**
@@ -285,7 +299,7 @@ abstract class Act extends Block
         return $this->model !== null && $call instanceof Call && $call->takes($this->model);
     }
 
-    private static function may(Given $given, string $do, Resource $on, ?Model $row): bool
+    private static function may(Given $given, string $do, Resource|Page $on, ?Model $row): bool
     {
         $access = $given->named('access');
         return $access instanceof Access && $access->may($given->typed(Person::class), $do, $on, $row);

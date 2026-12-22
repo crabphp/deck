@@ -124,7 +124,7 @@ final class DescribedTest extends PanelTestCase
             'has fill() and no schema()',
         ];
         yield 'making a row on a row' => [$row([CreateAction::make()]), 'stands in headerActions()'];
-        yield 'deleting in a head' => [$head([DeleteAction::make()]), 'there is none in a table\'s head'];
+        yield 'deleting in a head' => [$head([DeleteAction::make()]), 'there is none here'];
         yield 'a relation in the form of an action' => [
             $row([Action::make('a')->run($run)->schema(Select::make('author.name'))]),
             'there is no model here',
@@ -139,7 +139,7 @@ final class DescribedTest extends PanelTestCase
         ];
         yield 'actions of a section in a form' => [
             $form([Section::make('S')->actions(Action::make('a')->run($run))->schema(TextInput::make('title'))]),
-            'has actions(), which are for the page of a row',
+            'has actions(), which are for a page and not for a form',
         ];
         yield 'two of one name on a page' => [
             static fn(): array => [
@@ -289,7 +289,7 @@ final class DescribedTest extends PanelTestCase
         $app = $this->app([Plain::class]);
         $api = $this->api($app);
         self::assertSame(
-            ['name' => 'create', 'label' => 'New book', 'mark' => 'plus', 'link' => '/r/plain/new'],
+            ['name' => 'create', 'label' => 'New book', 'mark' => 'plus-sign', 'link' => '/r/plain/new'],
             $api->get('/admin/api/r/plain')->json('header.0'),
         );
         self::assertSame(['edit', 'delete'], array_column($api->get('/admin/api/r/plain/1')->json('actions'), 'name'));

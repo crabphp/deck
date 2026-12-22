@@ -27,20 +27,20 @@
         {
             "name": "open",
             "label": "Open as player",
-            "mark": "users",
+            "mark": "user-group",
             "link": "https://example.com/as/1",
             "newTab": true
         },
         {
             "name": "edit",
             "label": "Edit",
-            "mark": "edit",
+            "mark": "pencil-edit-02",
             "link": "/r/players/1/edit"
         },
         {
             "name": "ban",
             "label": "Ban",
-            "mark": "ban",
+            "mark": "user-block-01",
             "color": "red",
             "form": true
         },
@@ -56,7 +56,7 @@
         {
             "name": "delete",
             "label": "Delete",
-            "mark": "trash",
+            "mark": "delete-02",
             "color": "red",
             "confirm": {
                 "title": "Delete Ada Nguyễn?",

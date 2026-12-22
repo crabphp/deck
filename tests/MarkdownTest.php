@@ -64,7 +64,7 @@ final class MarkdownTest extends TestCase
     #[DataProvider('texts')]
     public function testTextIsWrittenAsHtml(string $text, string $html): void
     {
-        self::assertSame($html, new Markdown()->html($text));
+        self::assertSame($html, new Markdown('/admin', false)->html($text));
     }
 
     /**
@@ -93,7 +93,7 @@ final class MarkdownTest extends TestCase
     #[DataProvider('attacks')]
     public function testNothingOfTheTextIsATagOrRuns(string $text): void
     {
-        $html = new Markdown()->html($text);
+        $html = new Markdown('/admin', false)->html($text);
         preg_match_all('/<[^>]*>/', $html, $tags);
         foreach ($tags[0] as $tag) {
             self::assertMatchesRegularExpression(
@@ -107,7 +107,7 @@ final class MarkdownTest extends TestCase
 
     public function testALongAndNastyTextIsWrittenSoon(): void
     {
-        $markdown = new Markdown();
+        $markdown = new Markdown('/admin', false);
         $start = hrtime(true);
         foreach (['*', '_', '`', '[', '![', '> ', '- ', '**a ', '[a](', '~~', '| ', "- a\n", '\\'] as $one) {
             $markdown->html(str_repeat($one, intdiv(20_000, strlen($one))));

@@ -27,6 +27,8 @@ final readonly class ChangeForm
     {
         $sent = Body::of($request, [
             'resource',
+            'page',
+            'on',
             'key',
             'action',
             'at',

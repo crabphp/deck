@@ -186,10 +186,14 @@ class Action extends Act
      * @internal
      * @param Given $given With the row, or with all as "rows", and with the form's values as Data.
      */
-    public function perform(Given $given, Doing $doing): Done
+    public function perform(Given $given, ?Doing $doing): Done
     {
         $run = $this->option('run');
-        $answer = $run instanceof Call ? $run->with($given) : $this->performed($given, $doing);
+        $answer = match (true) {
+            $run instanceof Call => $run->with($given),
+            $doing !== null => $this->performed($given, $doing),
+            default => throw new \LogicException("{$this->named()} was run where there are no rows."),
+        };
         return match (true) {
             $answer instanceof Done => $answer,
             is_string($answer) => Done::saying($answer),

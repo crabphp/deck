@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Crab\Deck;
 
+use Crab\Contracts\Config\Config;
 use Crab\Deck\Action\Act;
 use Crab\Deck\Form\Form;
 use Crab\Deck\Form\State;
@@ -12,6 +13,7 @@ use Crab\Deck\Table\Listed;
 use Crab\Deck\Table\Owner;
 use Crab\Tide\Description;
 use Crab\Tide\ModelQuery;
+use Crab\Validation\Data;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -40,6 +42,9 @@ final readonly class Place
      * @param string|null $at Where an action stands that is put here, one of Act's; null where none can.
      * @param bool $related Whether this is another resource's list, on the page of a row.
      * @param Owner|null $owner In such a list, how its rows belong to that row; null when only a query says which they are.
+     * @param Page|null $page The page this is on, when it is about no row.
+     * @param list<string> $filters The names of that page's filters.
+     * @param \ArrayObject<string, true> $icons The icons that are named in the resource or page.
      */
     public function __construct(
         public string $of,
@@ -59,7 +64,31 @@ final readonly class Place
         public ?string $at = null,
         public bool $related = false,
         public ?Owner $owner = null,
+        public ?Page $page = null,
+        public array $filters = [],
+        public \ArrayObject $icons = new \ArrayObject(),
     ) {}
+
+    /**
+     * Notes an icon that is shown here, so that whoever sees this is sent its drawing.
+     *
+     * @throws \LogicException for a name that is none.
+     */
+    public function icon(string $name): string
+    {
+        $this->container->get(Show\Icons::class)->drawing($name);
+        $this->icons[$name] = true;
+        return $name;
+    }
+
+    /**
+     * The zone dates are shown and written in here: deck.zone, or the application's own.
+     */
+    public function zone(): \DateTimeZone
+    {
+        $zone = $this->container->get(Config::class)->get('deck.zone');
+        return new \DateTimeZone($zone === null ? date_default_timezone_get() : (string) $zone);
+    }
 
     public function child(int $index): self
     {
@@ -94,11 +123,38 @@ final readonly class Place
     }
 
     /**
-     * Where another resource's list stands on the page of a row.
+     * Where the filters of a page or a chart are, which have no rows to compare and give what is chosen to closures.
+     *
+     * @param list<class-string> $types
+     */
+    public function narrowing(array $types): self
+    {
+        return $this->but([
+            'families' => [Filter::class],
+            'types' => $types,
+            'names' => [],
+            'model' => null,
+            'query' => null,
+            'id' => '',
+        ]);
+    }
+
+    /**
+     * The same page, where closures are given what these filters are set to.
+     *
+     * @param list<string> $filters
+     */
+    public function narrowedBy(array $filters): self
+    {
+        return $this->but(['filters' => $filters, 'types' => [...$this->types, Data::class]]);
+    }
+
+    /**
+     * Where another resource's list stands on the page of a row. On a page that is about none it is that resource's own.
      */
     public function relatedTo(?Owner $owner): self
     {
-        return $this->but(['related' => true, 'owner' => $owner]);
+        return $this->but(['related' => $this->page === null, 'owner' => $owner]);
     }
 
     /**
@@ -111,7 +167,7 @@ final readonly class Place
     }
 
     /**
-     * Where the actions of a row's page are, at its head or in a section.
+     * Where the actions of a page are, at its head or in a section.
      */
     public function pageActions(): self
     {

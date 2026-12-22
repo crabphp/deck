@@ -19,7 +19,7 @@ final readonly class Changed
     /**
      * @param Person $person Who did it.
      * @param string $did What: "create", "edit", "delete", or an action's name.
-     * @param class-string<Resource> $resource Whose row it is.
+     * @param class-string<Resource|Page> $resource Whose row it is, or the page it was done on that is about none.
      * @param int|string|null $key Which row; null for what was done to none.
      * @param string $title What the row was called.
      * @param array<string, mixed> $values What was filled in, by field: of an edit, what was changed. What is #[Hidden]

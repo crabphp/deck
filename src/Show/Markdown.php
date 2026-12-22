@@ -5,16 +5,18 @@ declare(strict_types=1);
 namespace Crab\Deck\Show;
 
 /**
- * Markdown as HTML, for a look at what is being written: headings,
- * paragraphs, lists, quotes, code, tables, rules, links, pictures and
- * emphasis, as GitHub writes them. HTML in the text is text, and an address
- * is a web address or none, so what comes out is safe in a page.
+ * Markdown as HTML, for Text::markdown() and for a look at what is being
+ * written: headings, paragraphs, lists, quotes, code, tables, rules, links,
+ * pictures and emphasis, as GitHub writes them. HTML in the text is text, and
+ * a link leads to the web, to a mail or to a screen of the panel, so what
+ * comes out is safe in a page.
  *
- * It is no whole CommonMark. An application shows its own pages with the library it likes.
+ * It is no whole CommonMark. An application that has league/commonmark is
+ * given what that makes of the text, in both places.
  *
  * @internal
  */
-final class Markdown
+final readonly class Markdown
 {
     /**
      * Quotes and lists within one another. Deeper ones are text.
@@ -27,8 +29,53 @@ final class Markdown
     private const string ITEM = '/^( {0,3})([-*+]|\d{1,9}[.)])(?:(\s+)(.*)|\s*)$/s';
     private const string DIVIDER = '/^ {0,3}\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/';
 
+    private ?CommonMark $library;
+
+    /**
+     * @param string $path The panel's own, "/admin", which its addresses are under.
+     * @param bool|null $library Whether league/commonmark writes it; null when it does where it is installed.
+     */
+    public function __construct(
+        private string $path = '',
+        ?bool $library = null,
+    ) {
+        $this->library = $library ?? CommonMark::isInstalled() ? new CommonMark($this->link(...)) : null;
+    }
+
+    /**
+     * What a link leads to: the web, a mail, or "/r/players/7", a screen of the panel. Null for anything else.
+     */
+    public function link(string $address): ?string
+    {
+        $address = trim($address);
+        if (preg_match('~^(https?://|mailto:)[^\x00-\x20]+$~iD', $address) === 1) {
+            return $address;
+        }
+        // "//elsewhere.com" and "/\elsewhere.com" are other sites, not addresses of this one.
+        if (preg_match('~^/(?![/\\\\])[^\x00-\x20\\\\]*$~D', $address) !== 1) {
+            return null;
+        }
+        return str_starts_with($address, $this->path . '/') ? $address : $this->path . $address;
+    }
+
+    public static function leavesPanel(string $address): bool
+    {
+        return !str_starts_with($address, '/');
+    }
+
+    /**
+     * Where a picture is; null for what is not on the web.
+     */
+    public static function picture(string $address): ?string
+    {
+        return preg_match('~^https?://[^\x00-\x20]+$~iD', trim($address)) === 1 ? trim($address) : null;
+    }
+
     public function html(string $text): string
     {
+        if ($this->library !== null) {
+            return $this->library->html(mb_scrub($text));
+        }
         $text = str_replace(["\r\n", "\r", "\t"], ["\n", "\n", '    '], mb_scrub($text));
         return $this->blocks(explode("\n", $text), 0);
     }
@@ -255,26 +302,29 @@ final class Markdown
         $text = (string) preg_replace_callback(
             "/!\[([^\]]*)\]{$address}/",
             static function (array $m) use ($keep): string {
-                $source = Address::ofImage($m[2]);
-                return $source === null || preg_match('#^https?://#i', $source) !== 1
+                $source = self::picture($m[2]);
+                return $source === null
                     ? $m[1]
                     : $keep('<img src="' . self::plain($source) . '" alt="' . self::plain($m[1]) . '">');
             },
             $text,
         );
         $link = static fn(string $to, string $in): array => [
-            $keep('<a href="' . self::plain($to) . '" rel="noopener noreferrer" target="_blank">'),
+            $keep(
+                '<a href="'
+                . self::plain($to)
+                . '"'
+                . (self::leavesPanel($to) ? ' rel="noopener noreferrer" target="_blank"' : '')
+                . '>',
+            ),
             $in,
             $keep('</a>'),
         ];
         $text = (string) preg_replace_callback(
             "/\[((?:[^\[\]]|\[[^\[\]]*\])*)\]{$address}/",
-            static function (array $m) use ($link): string {
-                $to = Address::ofLink($m[2]);
-                // One that begins with none of these is no address, and might be read as one that runs.
-                return $to === null || preg_match('~^(https?://|mailto:|tel:|/|#)~i', $to) !== 1
-                    ? $m[1]
-                    : implode('', $link($to, $m[1]));
+            function (array $m) use ($link): string {
+                $to = $this->link($m[2]);
+                return $to === null ? $m[1] : implode('', $link($to, $m[1]));
             },
             $text,
         );

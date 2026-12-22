@@ -6,8 +6,6 @@ namespace Crab\Deck;
 
 use Crab\Deck\Form\Form;
 use Crab\Deck\Infolist\Infolist;
-use Crab\Deck\Show\Mark;
-use Crab\Deck\Show\Sign;
 use Crab\Deck\Table\Listed;
 use Crab\Deck\Table\Source;
 use Crab\Deck\Table\Table;
@@ -27,13 +25,14 @@ final readonly class DescribedResource
      * @param string $one What one row is called: "Battle result".
      * @param Table $undone The table as the resource describes it, for the related lists, each of which changes it and prepares its own.
      * @param Call|null $badge What gives the number in the menu.
+     * @param \ArrayObject<string, true> $icons Those its screens show, filled as they are described.
      */
     public function __construct(
         public string $name,
         public string $label,
         public string $one,
         public ?string $group,
-        public Mark|Sign|null $mark,
+        public ?string $mark,
         public Resource $resource,
         public Description $model,
         public Listed $listed,
@@ -41,6 +40,7 @@ final readonly class DescribedResource
         public Table $undone,
         public Table $table,
         private ?Call $badge,
+        public \ArrayObject $icons,
         public Infolist $infolist = new Infolist(),
         public Form $form = new Form(),
     ) {}

@@ -6,7 +6,6 @@ namespace Crab\Deck\Action;
 
 use Crab\Deck\Given;
 use Crab\Deck\Place;
-use Crab\Deck\Show\Sign;
 use Crab\Tide\Model;
 
 /**
@@ -21,7 +20,7 @@ class ViewAction extends LinkAction
 
     public static function make(string $name = 'view'): static
     {
-        return parent::make($name)->mark(Sign::Eye);
+        return parent::make($name)->mark('view');
     }
 
     public function does(): string
@@ -47,8 +46,8 @@ class ViewAction extends LinkAction
     protected function check(Place $place): void
     {
         parent::check($place);
-        if ($this->at === self::HEADER) {
-            throw $place->mistake("{$this->named()} is about one row, and there is none in a table's head.");
+        if ($this->model === null) {
+            throw $place->mistake("{$this->named()} is about one row, and there is none here.");
         }
     }
 }

@@ -6,6 +6,7 @@ namespace Crab\Deck\Action;
 
 use Crab\Contracts\Http\HttpError;
 use Crab\Deck\Changed;
+use Crab\Deck\DescribedResource;
 use Crab\Deck\File\Files;
 use Crab\Deck\Form\Filled;
 use Crab\Deck\Form\Saver;
@@ -13,6 +14,7 @@ use Crab\Deck\Given;
 use Crab\Deck\Panel;
 use Crab\Deck\Person;
 use Crab\Deck\Refused;
+use Crab\Deck\Resource;
 use Crab\Deck\Show\Address;
 use Crab\Deck\Tell;
 use Crab\Http\HttpException;
@@ -60,7 +62,7 @@ final readonly class Doer
             throw new Refused('This action leads somewhere, and is not done here.');
         }
         self::check($found, $keys);
-        if ($found->spot->at === Act::HEADER) {
+        if ($found->isOfNone()) {
             return $action->isOn($found->given)
                 ? $this->toNone($found, $action, $sent)
                 : throw new HttpException(409, self::OFF);
@@ -138,6 +140,7 @@ final readonly class Doer
         $left =
             $found->spot->at === Act::PAGE
             && $done->to === null
+            && $found->page instanceof DescribedResource
             && $found->page->find((string) $found->spot->key, $found->given) === null;
         return $this->told(
             $left ? new Done($done->message, $page) : $done,
@@ -199,25 +202,19 @@ final readonly class Doer
 
     private function perform(Found $found, Action $action, Given $given, ?Model $row, ?Filled $filled): Done
     {
-        $listed = $found->listed();
         // What it was called, as the row may be gone or called otherwise after.
-        $title = $row === null ? '' : $listed->titleOf($row, $given);
-        $key = $row === null ? null : $listed->keyOf($row);
+        $title = $row === null ? '' : $found->listed()->titleOf($row, $given);
+        $key = $row === null ? null : $found->listed()->keyOf($row);
         $with = $given->with($this->data($filled));
         $done = $this->held($filled, fn(): Done => $action->perform(
             $row === null ? $with : $with->and('rows', [$row]),
-            new Doing(
-                $this->saver,
-                $listed,
-                $filled,
-                $this->panel->resource($listed->name)->form ?? $found->page->form,
-            ),
+            $this->doing($found, $filled),
         ));
         $this->tell->say(
             new Changed(
                 $given->typed(Person::class),
                 $action->does(),
-                $listed->resource::class,
+                $found->on()::class,
                 $key,
                 $title,
                 $filled->told ?? [],
@@ -235,12 +232,7 @@ final readonly class Doer
         $titles = array_map(static fn(Model $row): string => $listed->titleOf($row, $found->given), $rows);
         $done = $this->held($filled, fn(): Done => $action->perform(
             $found->given->with($this->data($filled))->and('rows', array_values($rows)),
-            new Doing(
-                $this->saver,
-                $listed,
-                $filled,
-                $this->panel->resource($listed->name)->form ?? $found->page->form,
-            ),
+            $this->doing($found, $filled),
         ));
         foreach ($rows as $key => $row) {
             $this->tell->say(
@@ -255,6 +247,16 @@ final readonly class Doer
             );
         }
         return $done;
+    }
+
+    /**
+     * What Deck's own actions work with, all of which are about rows of a resource.
+     */
+    private function doing(Found $found, ?Filled $filled): ?Doing
+    {
+        $listed = $found->on() instanceof Resource ? $found->listed() : null;
+        $form = $listed === null ? null : $this->panel->resource($listed->name)?->form;
+        return $listed === null || $form === null ? null : new Doing($this->saver, $listed, $filled, $form);
     }
 
     /**
@@ -283,7 +285,7 @@ final readonly class Doer
      */
     private function refused(Found $found, Given $given, Model $row): ?string
     {
-        $has = $found->act->forRow($given, $found->listed()->resource, $row);
+        $has = $found->act->forRow($given, $found->on(), $row);
         return match (true) {
             $has === null => self::GONE,
             $has['off'] => self::OFF,
@@ -359,15 +361,17 @@ final readonly class Doer
     private static function check(Found $found, array $keys): void
     {
         $count = count($keys);
-        $fits = match ($found->spot->at) {
-            Act::HEADER => $count === 0,
-            Act::BULK => $count > 0 && $count <= self::MOST && count(array_unique($keys)) === $count,
+        $fits = match (true) {
+            $found->isOfNone() => $count === 0,
+            $found->spot->at === Act::BULK => $count > 0
+                && $count <= self::MOST
+                && count(array_unique($keys)) === $count,
             default => $count === 1,
         };
         if (!$fits) {
-            throw new Refused('This action takes ' . match ($found->spot->at) {
-                Act::HEADER => 'no rows.',
-                Act::BULK => 'from 1 to ' . self::MOST . ' rows, each once.',
+            throw new Refused('This action takes ' . match (true) {
+                $found->isOfNone() => 'no rows.',
+                $found->spot->at === Act::BULK => 'from 1 to ' . self::MOST . ' rows, each once.',
                 default => 'one row.',
             });
         }

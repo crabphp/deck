@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Crab\Deck\Protocol;
 
 use Crab\Deck\Color;
-use Crab\Deck\Show\Mark;
 
 /**
  * Everything the server and the interface say to one another, described
@@ -72,6 +71,8 @@ final class Protocol
         // that is about no row there is the page and the list's id, and no owner.
         'owner?' => 'string',
         'part?' => 'string',
+        // What the page is narrowed by, name by name, when it is about no row. In an address it is written on[name].
+        'on?' => 'Record<string, string>',
     ];
 
     /**
@@ -167,7 +168,17 @@ final class Protocol
     private const array SCREENS = [
         'Panel' => [
             'GET /api/panel: what stands around every screen.',
-            ['name' => 'string', 'person' => 'Person', 'menu' => 'MenuItem[]'],
+            [
+                'name' => 'string',
+                'person' => 'Person',
+                'menu' => 'MenuItem[]',
+                // Those of every screen this person may see, but for what only a closure knows: that comes with its answer.
+                'icons' => 'Record<string, Drawing>',
+            ],
+        ],
+        'Drawing' => [
+            'An icon as the data of paths on a square of 24: "line" is drawn 1.5 wide with round ends, "fill" is filled, and "odd" is filled by the even-odd rule, all in the colour of the text.',
+            ['line?' => 'string', 'fill?' => 'string', 'odd?' => 'string'],
         ],
         'Person' => [
             'Whoever uses the panel. The id is how the application knows them, and no two have one.',
@@ -201,6 +212,7 @@ final class Protocol
                 'next' => 'string | null',
                 'total?' => 'number',
                 'empty?' => 'string',
+                'icons?' => 'Record<string, Drawing>',
             ],
         ],
         'Column' => [
@@ -253,11 +265,12 @@ final class Protocol
                 'blocks' => 'Block[]',
                 'form?' => 'FormStart',
                 'actions' => 'Act[]',
+                'icons?' => 'Record<string, Drawing>',
             ],
         ],
         'Stats' => [
             'GET /api/part?page=&id=, or ?resource=&key=&id= on a row\'s page, for a block "stats": some numbers. Every part of a page is asked for so. It takes the page\'s filters as on[name], and filter[name] is a filter of its own.',
-            ['title' => 'string', 'text?' => 'string', 'stats' => 'Stat[]'],
+            ['title' => 'string', 'text?' => 'string', 'stats' => 'Stat[]', 'icons?' => 'Record<string, Drawing>'],
         ],
         'Stat' => [
             'A number, written as it is shown, with some words under it and how it went lately.',
@@ -332,6 +345,7 @@ final class Protocol
                 'at' => 'At',
                 'owner?' => 'string',
                 'part?' => 'string',
+                'on?' => 'Record<string, string>',
                 'keys' => 'string[]',
                 'values?' => 'Record<string, FieldValue>',
                 'once' => 'string',
@@ -439,7 +453,10 @@ final class Protocol
     {
         return [
             'Color' => ['The colours a value can have.', self::literals(array_column(Color::cases(), 'value'))],
-            'Mark' => ['The marks an icon can be.', self::literals(Mark::names())],
+            'Mark' => [
+                'An icon of Hugeicons\' free set, by its name: "user-group". Its drawing is in Panel.icons, or in "icons" beside what names it.',
+                'string',
+            ],
             'At' => [
                 'Where an action stands: on each row of a list, on several chosen, at the list\'s head, or on a row\'s page.',
                 '"row" | "bulk" | "header" | "page"',

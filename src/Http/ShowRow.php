@@ -9,6 +9,7 @@ use Crab\Deck\Access;
 use Crab\Deck\DescribedResource;
 use Crab\Deck\Given;
 use Crab\Deck\Panel;
+use Crab\Deck\Show\Icons;
 use Crab\Http\HttpException;
 use Crab\Tide\Model;
 
@@ -20,6 +21,7 @@ final readonly class ShowRow
     public function __construct(
         private Panel $panel,
         private Access $access,
+        private Icons $icons,
     ) {}
 
     /**
@@ -31,11 +33,11 @@ final readonly class ShowRow
         $described = ShowList::seen($this->panel, $this->access, $person, $resource);
         $given = Given::to($person, $this->access);
         $row = self::row($described, $key, $given);
-        return [
+        return $this->icons->with([
             'title' => $described->titleOf($row, $given),
             'blocks' => $described->infolist->draw($row, $given),
             'actions' => $described->infolist->acts($row, $given),
-        ];
+        ], $described->icons);
     }
 
     /**

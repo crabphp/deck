@@ -18,9 +18,17 @@ class Radio extends Choice
         return 'radio';
     }
 
+    /**
+     * Puts the choices beside one another, for a few short ones.
+     */
+    public function inline(bool $inline = true): static
+    {
+        return $this->with('inline', $inline);
+    }
+
     protected function describe(Given $given): array
     {
-        return ['options' => $this->offered($given)];
+        return ['options' => $this->offered($given), 'inline' => $this->option('inline')];
     }
 
     protected function check(Place $place, ?DescribedColumn $column): void

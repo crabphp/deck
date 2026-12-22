@@ -7,7 +7,7 @@ namespace Crab\Deck\Input;
 use Crab\Deck\Given;
 
 /**
- * A day, without a time.
+ * A day, without a time, and so the same day in every time zone.
  */
 class DatePicker extends DateTimePicker
 {
@@ -16,6 +16,19 @@ class DatePicker extends DateTimePicker
     public function is(): string
     {
         return 'date';
+    }
+
+    /**
+     * Refused, as a day moved to another zone would be another day.
+     */
+    public function zone(string $zone): never
+    {
+        throw new \LogicException("{$this->named()} is a day, which is in no time zone; a DateTimePicker has one.");
+    }
+
+    protected function clock(): \DateTimeZone
+    {
+        return self::own();
     }
 
     protected function kind(): string

@@ -51,6 +51,7 @@ final class Table extends Part
      * @var list<Filter>
      */
     private array $filters = [];
+    private ?Filters $narrowing = null;
     private \Closure|Call|null $rowLink = null;
 
     /**
@@ -198,7 +199,7 @@ final class Table extends Part
         return $this->title === '' ? 'Table' : "Table \"{$this->title}\"";
     }
 
-    public function title(Given $given): string
+    protected function called(): string
     {
         return $this->title;
     }
@@ -250,6 +251,13 @@ final class Table extends Part
         if ($perPage < 1 || $perPage > 200) {
             throw $place->mistake("perPage({$perPage}) is not from 1 to 200.");
         }
+        foreach (['label', 'visible', 'report', 'wide', 'anchor', 'every', 'height'] as $option) {
+            if ($this->option($option) !== null) {
+                throw $place->mistake(
+                    "the table of a resource has {$option}(), which is for what stands on a page; put it on the Related that shows the table there.",
+                );
+            }
+        }
         $copy = parent::prepare($place);
         $columns = $place->columns($source->model, $source->model->query, $listed);
         $copy->listed = $listed;
@@ -265,15 +273,7 @@ final class Table extends Part
             array_values(array_unique($relations)),
             array_values(array_unique($counts)),
         );
-        $copy->filters = [];
-        $names = [];
-        foreach ($this->filters as $index => $filter) {
-            if (isset($names[$filter->name()])) {
-                throw $place->mistake("two filters are called \"{$filter->name()}\"; keep one.");
-            }
-            $names[$filter->name()] = true;
-            $copy->filters[] = $filter->prepare($columns->filters()->child($index));
-        }
+        $copy->narrowing = Filters::prepare($this->filters, $columns->filters());
         $copy->order = $copy->defaultOrder($place, $source);
         $copy->actions = $copy->prepareActions($columns);
         return $copy;
@@ -355,23 +355,30 @@ final class Table extends Part
         return $this->source ?? throw new \LogicException("{$this->named()} has no rows of a resource.");
     }
 
-    public function answer(Given $given, Asked $asked): array
+    /**
+     * A filter of a resource's list that this person has.
+     *
+     * @internal
+     */
+    public function filter(string $name, Given $given): ?Filter
     {
-        return $this->reader === null ? $this->made($given, $asked) : $this->read($given, $asked, $this->title($given));
+        return $this->narrowing?->named($name, $given);
     }
 
     /**
      * A resource's rows, as the browser is sent them.
      *
      * @internal
+     * @param string|null $text What is said under its title, in place of the table's own.
      * @return array<string, mixed>
      */
-    public function read(Given $given, Asked $asked, string $title): array
+    public function read(Given $given, Asked $asked, string $title, ?string $text = null): array
     {
         $reader = $this->reader ?? throw new \LogicException("{$this->named()} was read before it was prepared.");
         $columns = $this->columnsFor($given);
         [$sort, $order, $falling] = $this->sorting($asked, $columns);
-        [$filters, $applied] = $this->filtering($asked, $given);
+        $chosen = $this->narrowing?->chosen($asked->filters, $given) ?? [];
+        $applied = array_values(array_filter($chosen, static fn(array $one): bool => $one[1] !== null));
         $searched = $labels = [];
         foreach ($columns as $column) {
             $search = $column->search();
@@ -402,9 +409,12 @@ final class Table extends Part
         $listedSort = in_array(ltrim($sort, '-'), array_column($heads, 'name'), true) ? $sort : null;
         return [
             'title' => $title,
-            ...self::said(['search' => $labels === [] ? null : self::words($labels)]),
+            ...self::said([
+                'text' => $text ?? $this->value('text', $given),
+                'search' => $labels === [] ? null : self::words($labels),
+            ]),
             'columns' => $heads,
-            'filters' => $filters,
+            'filters' => Filters::draw($chosen, $given),
             'sort' => $listedSort,
             'actions' => $this->heads(Act::ROW, $given),
             'bulk' => $this->heads(Act::BULK, $given),
@@ -417,7 +427,7 @@ final class Table extends Part
 
     protected function belongs(): string
     {
-        return 'it is a table, for an infolist.';
+        return 'it is a table, for an infolist or a page.';
     }
 
     /**
@@ -497,35 +507,9 @@ final class Table extends Part
     }
 
     /**
-     * @return array{list<array<string, mixed>>, list<array{Filter, string}>} The filters to send, and those that apply.
-     */
-    private function filtering(Asked $asked, Given $given): array
-    {
-        $sent = $asked->filters;
-        $drawn = $applied = [];
-        foreach ($this->filters as $filter) {
-            if (!$filter->shown($given)) {
-                continue;
-            }
-            $value = $filter->chosen($sent[$filter->name()] ?? null, $given);
-            unset($sent[$filter->name()]);
-            $drawn[] = $filter->drawChosen($value, $given);
-            if ($value !== null) {
-                $applied[] = [$filter, $value];
-            }
-        }
-        if ($sent !== []) {
-            throw new Refused('This list has no filter ' . Refused::quoted(array_key_first($sent)) . '.');
-        }
-        return [$drawn, $applied];
-    }
-
-    /**
      * The rows a closure made.
-     *
-     * @return array<string, mixed>
      */
-    private function made(Given $given, Asked $asked): array
+    protected function made(Given $given, Asked $asked): array
     {
         if ($asked->search !== '' || $asked->sort !== null || $asked->filters !== [] || $asked->after !== null) {
             throw new Refused('This table is neither searched, sorted nor filtered.');
@@ -543,7 +527,8 @@ final class Table extends Part
         }
         [$heads, $drawn] = $this->table($this->columnsFor($given), $rows, $given);
         return [
-            'title' => $this->title,
+            'title' => $this->title($given),
+            ...self::said(['text' => $this->value('text', $given)]),
             'columns' => $heads,
             'filters' => [],
             'sort' => null,

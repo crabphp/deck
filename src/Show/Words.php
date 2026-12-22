@@ -14,6 +14,14 @@ use Crab\Tide\DescribedColumn;
  */
 final class Words
 {
+    public const string DATE = 'j M Y, H:i';
+    private const array SIZES = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+
+    /**
+     * Currencies that have no smaller coin.
+     */
+    private const array WHOLE = ['JPY', 'KRW', 'VND', 'CLP', 'ISK'];
+
     /**
      * A property's name as a label: "created_at" as "Created at", "author.name" as "Author name".
      */
@@ -26,7 +34,7 @@ final class Words
     /**
      * @throws \LogicException for a value that has no words of its own.
      */
-    public static function of(mixed $value, DescribedColumn $column): string
+    public static function of(mixed $value, DescribedColumn $column, ?\DateTimeZone $zone = null): string
     {
         return match (true) {
             is_bool($value) => $value ? 'Yes' : 'No',
@@ -37,7 +45,7 @@ final class Words
             is_float($value) => self::decimal($value),
             is_string($value) => $value,
             $value instanceof \BackedEnum => self::ofCase($value),
-            $value instanceof \DateTimeInterface => $value->format('j M Y, H:i'),
+            $value instanceof \DateTimeInterface => self::date($value, $zone),
             is_array($value) => self::json($value),
             $value instanceof \Stringable => (string) $value,
             default => throw new \LogicException(
@@ -46,6 +54,19 @@ final class Words
                 . ', which has no words of its own; say how it is written with format().',
             ),
         };
+    }
+
+    /**
+     * A date as the clock of a zone says it.
+     */
+    public static function date(
+        \DateTimeInterface $date,
+        ?\DateTimeZone $zone = null,
+        string $format = self::DATE,
+    ): string {
+        return $zone === null
+            ? $date->format($format)
+            : \DateTimeImmutable::createFromInterface($date)->setTimezone($zone)->format($format);
     }
 
     /**
@@ -63,13 +84,42 @@ final class Words
 
     public static function fileSize(int|float $bytes): string
     {
-        $units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+        [$size, $unit] = self::sizeOf(abs($bytes));
+        $number = $bytes / $size;
+        return number_format($number, $size === 1 || abs($number) >= 100 ? 0 : 1) . " {$unit}";
+    }
+
+    /**
+     * What sizes are counted in when the largest of them is this, and how many bytes that is.
+     *
+     * @return array{int, string}
+     */
+    public static function sizeOf(int|float $bytes): array
+    {
+        $size = 1;
         $unit = 0;
-        while (abs($bytes) >= 1024 && $unit < (count($units) - 1)) {
-            $bytes /= 1024;
+        while (($bytes / $size) >= 1024 && $unit < (count(self::SIZES) - 1)) {
+            $size *= 1024;
             $unit++;
         }
-        return number_format($bytes, $unit === 0 || abs($bytes) >= 100 ? 0 : 1) . ' ' . $units[$unit];
+        return [$size, self::SIZES[$unit]];
+    }
+
+    /**
+     * A number with what it counts: "12.5%", "3 hours", "USD 1,204.50".
+     */
+    public static function amount(int|float $value, ?string $unit = null): string
+    {
+        if ($unit !== null && preg_match('/^[A-Z]{3}$/D', $unit) === 1) {
+            return $unit . ' ' . number_format($value, in_array($unit, self::WHOLE, true) ? 0 : 2);
+        }
+        $number = is_int($value) ? number_format($value) : self::decimal($value);
+        return match (true) {
+            $unit === null, $unit === '' => $number,
+            // A sign stands at the number, and a word apart from it.
+            preg_match('/^\p{L}/u', $unit) !== 1 => $number . $unit,
+            default => "{$number} {$unit}",
+        };
     }
 
     /**

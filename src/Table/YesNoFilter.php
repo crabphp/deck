@@ -37,6 +37,11 @@ class YesNoFilter extends Filter
         $this->yesOrNo($query, $yes);
     }
 
+    public function holds(?string $value): ?bool
+    {
+        return $value === null ? null : $value === 'yes';
+    }
+
     protected function check(Place $place): void
     {
         $this->checkYesOrNo($place);

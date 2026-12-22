@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Crab\Deck\Table;
 
-use Crab\Contracts\Database\Field;
 use Crab\Deck\Call;
 use Crab\Deck\Given;
+use Crab\Deck\Input\Models;
 use Crab\Deck\Input\Select;
 use Crab\Deck\Place;
 use Crab\Deck\Show\Words;
-use Crab\Tide\DescribedColumn;
 use Crab\Tide\Description;
 use Crab\Tide\ModelQuery;
 use Crab\Tide\RelationKind;
@@ -23,23 +22,21 @@ use Crab\Tide\RelationKind;
  *     SelectFilter::make('plan')
  *     SelectFilter::make('status')->options(['draft', 'published'])->default('draft')
  *     SelectFilter::make('category.name')
+ *
+ * When there are more than fit a list, they are searched on the server.
  */
 class SelectFilter extends Filter
 {
     /**
-     * More than this are too many to choose from in one list. They are for a search.
-     */
-    private const int MOST = 500;
-
-    /**
      * @var list<array{value: string, label: string}> The property's enum's, when nothing else is said.
      */
     private array $cases = [];
+
     /**
      * The column that holds the key of what the row belongs to.
      */
     private ?string $foreignKey = null;
-    private ?Description $related = null;
+    private ?Models $models = null;
 
     public function is(): string
     {
@@ -62,13 +59,46 @@ class SelectFilter extends Filter
         return $this->with('default', $default);
     }
 
+    /**
+     * What each of the models the rows belong to is called, where a property alone does not tell them apart, and the
+     * properties that are searched then:
+     *
+     *     SelectFilter::make('host.username')
+     *         ->optionLabel(fn (User $user): string => $user->username ?? $user->email, 'username', 'email')
+     */
+    public function optionLabel(\Closure $label, string ...$searched): static
+    {
+        return $this->with('optionLabel', [$label, array_values($searched)]);
+    }
+
+    /**
+     * What there is of the models for a search; null when it offers none that are searched.
+     *
+     * @internal
+     * @return list<array{value: string, label: string}>|null
+     */
+    public function found(string $search): ?array
+    {
+        return $this->models?->found($search);
+    }
+
+    protected function isKept(): bool
+    {
+        return $this->alone && $this->option('default') !== null;
+    }
+
     protected function check(Place $place): void
     {
+        if ($this->option('optionLabel') !== null && (!str_contains($this->name, '.') || $this->alone)) {
+            throw $place->mistake(
+                "{$this->named()} has optionLabel(), which is for what the rows belong to, 'player.name'; options() has its labels in it.",
+            );
+        }
         if (str_contains($this->name, '.')) {
             $this->follow($place);
             return;
         }
-        if ($this->option('query') === null) {
+        if ($this->option('query') === null && !$this->alone) {
             $this->property($place);
         }
         $enum = $this->column?->enum;
@@ -93,18 +123,17 @@ class SelectFilter extends Filter
 
     protected function offers(string $value, Given $given): bool
     {
-        if ($this->related !== null) {
-            $key = $this->keyOf($value);
+        if ($this->models !== null) {
             // Asked of the database, as the one chosen may be past those that are listed.
-            return $key !== null && $this->related->model::query()->where($this->key()->column, $key)->exists();
+            return $this->models->has($value);
         }
-        return in_array($value, array_column($this->offered(null, $given), 'value'), true);
+        return in_array($value, array_column($this->offered($given), 'value'), true);
     }
 
     protected function compare(ModelQuery $query, string $value): void
     {
         if ($this->foreignKey !== null) {
-            $query->where($this->foreignKey, $this->keyOf($value));
+            $query->where($this->foreignKey, $this->models?->keys([$value])[0] ?? null);
             return;
         }
         $column = $this->column ?? throw new \LogicException("{$this->named()} was asked before it was prepared.");
@@ -113,37 +142,27 @@ class SelectFilter extends Filter
 
     protected function describe(?string $value, Given $given): array
     {
-        return ['options' => $this->offered($value, $given)];
+        if ($this->models === null) {
+            return ['options' => $this->offered($given)];
+        }
+        $chosen = $value === null ? [] : $this->models->chosen([$value]);
+        return (
+            $this->models->areMany()
+                ? ['options' => $chosen, 'search' => true]
+                : ['options' => $this->models->found('')]
+        );
     }
 
     /**
-     * What it offers, and what is chosen now with it.
+     * What it offers of its own.
      *
      * @return list<array{value: string, label: string}>
      */
-    private function offered(?string $chosen, Given $given): array
+    private function offered(Given $given): array
     {
-        if ($this->related === null) {
-            return (
-                $this->option('options') === null
-                    ? $this->cases
-                    : Select::list((array) $this->value('options', $given, []))
-            );
-        }
-        $key = $this->key()->column;
-        $label = (string) substr($this->name, (int) strpos($this->name, '.') + 1);
-        $by = $this->related->columns[$label]->column;
-        $rows = $this->related->model::query()->orderBy($by)->orderBy($key)->limit(self::MOST)->pluck($by, $key);
-        $chosenKey = $chosen === null ? null : $this->keyOf($chosen);
-        if ($chosenKey !== null && !array_key_exists($chosenKey, $rows)) {
-            $rows[$chosenKey] = $this->related->model::query()->where($key, $chosenKey)->value($by);
-        }
-        $offered = [];
-        foreach ($rows as $value => $text) {
-            $words = $text === null || $text === '' ? '' : Words::of($text, $this->related->columns[$label]);
-            $offered[] = ['value' => (string) $value, 'label' => $words === '' ? "({$value})" : $words];
-        }
-        return $offered;
+        return (
+            $this->option('options') === null ? $this->cases : Select::list((array) $this->value('options', $given, []))
+        );
     }
 
     private function follow(Place $place): void
@@ -160,29 +179,18 @@ class SelectFilter extends Filter
                 "{$this->named()}: {$place->model?->model} belongs to no \"{$relation}\", so it cannot be narrowed by one.",
             );
         }
-        $related = Description::of($described->related);
-        $column = $related->columns[$label] ?? null;
-        if ($column === null || $column->hidden || $related->key === null) {
-            throw $place->mistake("{$this->named()}: {$related->model} has no \"{$label}\" to be chosen by.");
-        }
         if ($this->option('options') !== null) {
             throw $place->mistake("{$this->named()} offers what the rows belong to, and options() besides; keep one.");
         }
         $this->foreignKey = $described->keys()->local;
-        $this->related = $related;
-    }
-
-    private function key(): DescribedColumn
-    {
-        return $this->related->key ?? throw new \LogicException("{$this->named()} was asked before it was prepared.");
-    }
-
-    private function keyOf(string $value): int|string|null
-    {
-        if ($this->key()->type !== Field::INT) {
-            return $value;
-        }
-        $key = filter_var($value, FILTER_VALIDATE_INT);
-        return $key === false ? null : $key;
+        [$called, $searched] = $this->option('optionLabel', [null, []]);
+        $this->models = Models::prepare(
+            Description::of($described->related),
+            $label,
+            $called,
+            $searched,
+            $place,
+            $this->named(),
+        );
     }
 }

@@ -62,7 +62,7 @@ abstract class Resource
     public string $group = '';
 
     /**
-     * Its mark in the menu, a name of Show\Mark; none when empty: "users".
+     * Its icon in the menu, by its name among Hugeicons' free ones; none when empty: "user-group".
      */
     public string $mark = '';
 

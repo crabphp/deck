@@ -9,6 +9,7 @@ use Crab\Deck\Access;
 use Crab\Deck\Given;
 use Crab\Deck\Panel;
 use Crab\Deck\Person;
+use Crab\Deck\Show\Icons;
 
 /**
  * What stands around every screen: the panel's name, who this is, and the menu.
@@ -18,6 +19,7 @@ final readonly class ShowPanel
     public function __construct(
         private Panel $panel,
         private Access $access,
+        private Icons $icons,
     ) {}
 
     /**
@@ -33,10 +35,16 @@ final readonly class ShowPanel
      */
     public function of(Person $person): array
     {
+        $given = Given::to($person, $this->access);
+        $icons = [];
+        foreach ($this->panel->icons($given, $this->access) as $name => $_) {
+            $icons[$name] = $this->icons->drawing($name);
+        }
         return [
             'name' => $this->panel->name,
             'person' => ['id' => $person->id, 'name' => $person->name],
-            'menu' => $this->panel->menu(Given::to($person, $this->access), $this->access),
+            'menu' => $this->panel->menu($given, $this->access),
+            'icons' => (object) $icons,
         ];
     }
 }

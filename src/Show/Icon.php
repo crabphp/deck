@@ -30,9 +30,9 @@ class Icon extends Show
     }
 
     /**
-     * @param Mark|Sign|string|array<string|int, Mark|Sign|string>|\Closure $icon A mark, or one for each value.
+     * @param string|array<string|int, string>|\Closure $icon The name of an icon of Hugeicons, "user-group", or one for each value.
      */
-    public function icon(Mark|Sign|string|array|\Closure $icon): static
+    public function icon(string|array|\Closure $icon): static
     {
         return $this->with('icon', $icon);
     }
@@ -56,7 +56,10 @@ class Icon extends Show
                 "{$this->named()} needs either yesNo() or icon(), which says the mark for each value.",
             );
         }
-        $this->checkMap($place, $column, 'icon', Mark::named(...));
+        foreach ($yesNo ? [Icons::YES, Icons::NO] : [] as $icon) {
+            $place->icon($icon);
+        }
+        $this->checkMap($place, $column, 'icon', $place->icon(...));
         $this->checkMap($place, $column, 'color', Color::named(...));
     }
 
@@ -65,13 +68,13 @@ class Icon extends Show
         $yesNo = $this->option('yesNo', false) === true;
         $icon = match (true) {
             !$yesNo => $this->choice('icon', $value, $given),
-            $value === true => Mark::Yes,
-            default => Mark::No,
+            $value === true => Icons::YES,
+            default => Icons::NO,
         };
         $color = $this->choice('color', $value, $given) ?? ($yesNo && $value === true ? Color::Green : null);
         return self::said([
             'text' => $this->text($value, $given),
-            'icon' => $icon === null ? null : Mark::named($icon)->value,
+            'icon' => $icon === null ? null : (string) $icon,
             'color' => $color === null ? null : Color::named($color)->value,
         ]);
     }

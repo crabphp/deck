@@ -33,10 +33,11 @@ class Code extends Show
 
     protected function write(mixed $value, Given $given): array
     {
-        $text = $this->json ? Words::json($value, JSON_PRETTY_PRINT) : $this->text($value, $given);
+        $json = $this->json || is_array($value) && $this->option('format') === null;
+        $text = $json ? Words::json($value, JSON_PRETTY_PRINT) : $this->text($value, $given);
         return self::said([
             'text' => $text,
-            'code' => $this->json ? 'json' : 'text',
+            'code' => $json ? 'json' : 'text',
             'copy' => (bool) $this->value('copyable', $given, false) ? $text : null,
         ]);
     }

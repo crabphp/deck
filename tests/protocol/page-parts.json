@@ -67,7 +67,7 @@
                     "name": "export",
                     "label": "Export",
                     "link": "https://example.com/purchases.csv",
-                    "mark": "download"
+                    "mark": "download-04"
                 }
             ],
             "in": [

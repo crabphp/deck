@@ -39,7 +39,7 @@ final class Players extends Resource
 {
     public string $model = Player::class;
     public string $group = 'People';
-    public string $mark = 'users';
+    public string $mark = 'user-group';
     public array $can = ['create', 'edit'];
 
     public function table(Table $table): Table
@@ -117,7 +117,7 @@ final class Players extends Resource
     public static function ban(): Action
     {
         return Action::make('ban')
-            ->mark('ban')
+            ->mark('user-block-01')
             ->danger()
             ->confirm('Ban this player?', 'They are signed out everywhere and can no longer play.')
             ->schema(TextInput::make('reason')->max(255)->help('Shown to the player when they sign in.'))
@@ -129,7 +129,7 @@ final class Players extends Resource
     public static function unban(): Action
     {
         return Action::make('unban')
-            ->mark('unlock')
+            ->mark('square-unlock-01')
             ->color('gray')
             ->confirm(static fn(Player $player): string => "Unban {$player->name}?")
             ->visible(static fn(Player $player): bool => $player->banned_at !== null)
@@ -223,7 +223,7 @@ final class Players extends Resource
                 Text::make('banned_at')->label('Banned')->placeholder('No'),
                 Text::make('tickets_count')
                     ->label('Tickets')
-                    ->icon(static fn(int $value): ?string => $value > 2 ? 'warning' : null)
+                    ->icon(static fn(int $value): ?string => $value > 2 ? 'alert-02' : null)
                     ->color(static fn(int $value): ?string => $value > 2 ? 'orange' : null),
             ),
         )->actions(self::ban(), self::unban(), EditAction::make());

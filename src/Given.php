@@ -60,6 +60,14 @@ final readonly class Given
         return array_key_exists($name, $this->named);
     }
 
+    /**
+     * Whether an object of this class is given here.
+     */
+    public function hasTyped(string $class): bool
+    {
+        return isset($this->typed[$class]);
+    }
+
     public function named(string $name): mixed
     {
         if (!array_key_exists($name, $this->named)) {

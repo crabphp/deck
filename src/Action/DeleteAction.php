@@ -6,7 +6,6 @@ namespace Crab\Deck\Action;
 
 use Crab\Deck\Given;
 use Crab\Deck\Place;
-use Crab\Deck\Show\Mark;
 use Crab\Tide\Model;
 
 /**
@@ -22,7 +21,7 @@ class DeleteAction extends Action
 
     public static function make(string $name = 'delete'): static
     {
-        return parent::make($name)->mark(Mark::Trash)->danger();
+        return parent::make($name)->mark('delete-02')->danger();
     }
 
     public function does(): string
@@ -68,8 +67,8 @@ class DeleteAction extends Action
     protected function check(Place $place): void
     {
         parent::check($place);
-        if ($this->at === self::HEADER) {
-            throw $place->mistake("{$this->named()} is about rows, and there is none in a table's head.");
+        if ($this->model === null) {
+            throw $place->mistake("{$this->named()} is about rows, and there is none here.");
         }
         $place->listed?->mustBeAble('delete', $place, $this->named());
     }
