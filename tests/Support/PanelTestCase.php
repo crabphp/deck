@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Crab\Deck\Tests\Support;
 
 use Crab\App;
+use Crab\Cache\CachePlugin;
 use Crab\Config\Config;
 use Crab\Contracts\Clock\Clock;
 use Crab\Contracts\Database\Database;
@@ -14,6 +15,7 @@ use Crab\Deck\Access;
 use Crab\Deck\Block;
 use Crab\Deck\DeckPlugin;
 use Crab\Deck\Form\Form;
+use Crab\Deck\Given;
 use Crab\Deck\Infolist\Infolist;
 use Crab\Deck\Page;
 use Crab\Deck\Person;
@@ -45,10 +47,11 @@ abstract class PanelTestCase extends TestCase
             'app' => ['name' => 'Test', 'debug' => false],
             'database' => ['connections' => ['main' => ['dsn' => 'sqlite::memory:']]],
             'log' => ['path' => 'php://memory'],
+            'cache' => ['store' => 'array'],
             ...$config,
         ]));
         $app->container->instance(Clock::class, new FrozenClock(self::NOW));
-        $app->register(new DatabasePlugin(), new TidePlugin(), new DeckPlugin($show));
+        $app->register(new CachePlugin(), new DatabasePlugin(), new TidePlugin(), new DeckPlugin($show));
         if ($access !== null) {
             $app->container->instance(Access::class, $access);
             $app->container->instance(SignedIn::class, new ByHeader());
@@ -115,9 +118,9 @@ abstract class PanelTestCase extends TestCase
         $infolist = new Infolist()
             ->schema($block)
             ->prepare($this->place('infolist'));
-        $row = $infolist->read(Book::class, $book);
+        $row = $infolist->read(Book::query(), $book);
         self::assertInstanceOf(Book::class, $row);
-        return $infolist->draw($row, new Person('1', 'Ada'))[0] ?? [];
+        return $infolist->draw($row, Given::to(new Person('1', 'Ada'), new Everyone()))[0] ?? [];
     }
 
     protected function refusal(\Closure $do): string

@@ -80,8 +80,19 @@ class Select extends Input
         if ($this->option('options') === null) {
             return $this->cases;
         }
-        $options = (array) $this->value('options', $given, []);
-        // ['draft', 'published'] is a list of values; anything else has a label for each value.
+        return self::list((array) $this->value('options', $given, []));
+    }
+
+    /**
+     * What options() was given, as the browser is sent it: ['draft', 'published']
+     * is a list of values; anything else has a label for each value.
+     *
+     * @internal
+     * @param array<string|int, mixed> $options
+     * @return list<array{value: string, label: string}>
+     */
+    public static function list(array $options): array
+    {
         $list = array_is_list($options);
         $offered = [];
         foreach ($options as $value => $label) {

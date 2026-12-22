@@ -6,6 +6,7 @@ namespace Crab\Deck\Http;
 
 use Crab\Contracts\Http\Request;
 use Crab\Deck\Access;
+use Crab\Deck\Given;
 use Crab\Deck\Panel;
 use Crab\Http\HttpException;
 
@@ -30,6 +31,6 @@ final readonly class ShowPage
         if ($described === null || !$this->access->may($person, 'see', $described->page, null)) {
             throw new HttpException(404, 'There is no such page.');
         }
-        return ['title' => $described->label, 'blocks' => $described->draw($person)];
+        return ['title' => $described->label, 'blocks' => $described->draw(Given::to($person, $this->access))];
     }
 }

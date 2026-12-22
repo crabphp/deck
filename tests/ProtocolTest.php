@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Crab\Deck\Tests;
 
 use Crab\App;
+use Crab\Cache\ArrayStore;
+use Crab\Contracts\Cache\Store;
 use Crab\Contracts\Clock\Clock;
 use Crab\Contracts\Database\Database;
 use Crab\Contracts\Database\Migrator;
@@ -34,7 +36,8 @@ final class ProtocolTest extends TestCase
     public function testTheExamplesArePhpsOwnAnswersAndFitTheProtocol(): void
     {
         $app = $this->demo();
-        $ask = static function (string $method, string $path, ?array $json = null) use ($app): object {
+        $cookie = '';
+        $ask = static function (string $method, string $path, ?array $json = null) use ($app, &$cookie): object {
             $response = $app->handle(new Request(
                 $method,
                 'http://127.0.0.1' . $path,
@@ -42,12 +45,15 @@ final class ProtocolTest extends TestCase
                     'Accept' => 'application/json',
                     'Content-Type' => 'application/json',
                     'Sec-Fetch-Site' => 'same-origin',
+                    'Cookie' => $cookie,
                 ],
                 $json === null ? '' : json_encode($json, JSON_THROW_ON_ERROR),
                 serverParams: ['REMOTE_ADDR' => '127.0.0.1'],
             ));
+            $cookie = explode(';', $response->getHeaderLine('Set-Cookie') ?: $cookie)[0];
             return json_decode((string) $response->getBody(), flags: JSON_THROW_ON_ERROR);
         };
+        $signIn = ['name' => 'admin', 'password' => 'password'];
         $change = [
             'resource' => 'news',
             'turn' => 1,
@@ -64,14 +70,19 @@ final class ProtocolTest extends TestCase
             'byHand' => ['title'],
         ];
         $examples = [
-            'panel' => ['Panel', $ask('GET', '/admin/api/panel')],
+            'sign-in' => ['SignIn', (object) $signIn],
+            'panel' => ['Panel', $ask('POST', '/admin/api/session', $signIn)],
             'page' => ['Screen', $ask('GET', '/admin/api/p/welcome')],
             'row' => ['Screen', $ask('GET', '/admin/api/r/players/1')],
+            'list' => ['List', $ask('GET', '/admin/api/r/players?filter[plan]=pro')],
+            'list-empty' => ['List', $ask('GET', '/admin/api/r/tickets')],
+            'part-related' => ['List', $ask('GET', '/admin/api/part?resource=players&key=1&id=3&sort=title')],
+            'part-table' => ['List', $ask('GET', '/admin/api/part?resource=players&key=1&id=4')],
             'form' => ['Screen', $ask('GET', '/admin/api/r/news/new')],
             'change' => ['Change', json_decode((string) json_encode($change))],
             'changed' => ['Changed', $ask('POST', '/admin/api/live', $change)],
-            'failure' => ['Failure', $ask('GET', '/admin/api/r/players/3')],
-            // What loads later has no PHP yet, only its place in the protocol, so this one is written by hand.
+            'failure' => ['Failure', $ask('GET', '/admin/api/r/players/999')],
+            // Numbers and charts have no PHP yet, only their place in the protocol, so this one is written by hand.
             'later' => [
                 'Screen',
                 (object) [
@@ -80,7 +91,7 @@ final class ProtocolTest extends TestCase
                         'is' => $is,
                         'id' => "0.{$is}",
                         'title' => ucfirst($is),
-                    ], ['table', 'related', 'stats', 'chart']),
+                    ], ['stats', 'chart']),
                 ],
             ],
         ];
@@ -97,20 +108,6 @@ final class ProtocolTest extends TestCase
             $drawn = [...$drawn, ...$match[1]];
         }
         self::assertSame([], array_diff(array_keys(Protocol::blocks()), $drawn), 'Every block is in an example.');
-    }
-
-    public function testTheExamplesOfListsAndSigningInFitTheProtocol(): void
-    {
-        foreach ([
-            'list' => 'List',
-            'list-empty' => 'List',
-            'part-related' => 'List',
-            'part-table' => 'List',
-            'sign-in' => 'SignIn',
-        ] as $name => $type) {
-            $json = json_decode((string) file_get_contents(self::FOLDER . "/{$name}.json"), flags: JSON_THROW_ON_ERROR);
-            self::assertNull(Shapes::problem($type, $json), "{$name}: " . Shapes::problem($type, $json));
-        }
     }
 
     public function testADifferenceIsFound(): void
@@ -138,34 +135,51 @@ final class ProtocolTest extends TestCase
         }
         self::assertInstanceOf(App::class, $app);
         $app->container->instance(Clock::class, new FrozenClock('2026-12-22 12:00:00'));
+        $app->container->instance(Store::class, new ArrayStore());
         $app->container->get(Migrator::class)->run();
         $db = $app->container->get(Database::class);
         $db->table('games')->insert([
             'id' => 7,
+            'created_at' => '2026-02-01 10:00:00',
             'player_id' => 1,
             'title' => 'Lunar Harbor',
             'system' => 'gba',
             'sha1' => sha1('7'),
             'size' => 8_388_608,
+            'played_at' => '2026-12-20 12:00:00',
         ]);
-        $db->table('players')->insert([
-            'id' => 1,
+        $player = [
             'created_at' => '2025-03-01 08:30:00',
-            'name' => 'Ada Nguyễn',
-            'email' => 'ada@example.com',
             'plan' => 'pro',
-            'avatar' => '/avatars/1.svg',
-            'is_verified' => true,
-            'storage_used' => 1_468_006_400,
-            'bio' => str_repeat('Collects cartridges & boxes. ', 8),
-            'website' => null,
             'settings' => '{"volume":70,"pads":[{"port":1}]}',
             'token' => 'never-sent',
+        ];
+        $db->table('players')->insert([
+            ...$player,
+            'id' => 1,
+            'name' => 'Ada Nguyễn',
+            'email' => 'ada@example.com',
+            'avatar' => '/avatars/1.svg',
+            'is_verified' => true,
+            'bio' => str_repeat('Collects cartridges & boxes. ', 8),
             'favourite_id' => 7,
             'seen_at' => '2026-12-22 09:00:00',
             'banned_at' => '2026-12-01 10:00:00',
             'ban_reason' => 'Sold copies.',
         ]);
+        $db->table('players')->insertMany(array_map(
+            static fn(int $id): array => [
+                ...$player,
+                'id' => $id,
+                'name' => "山田 太郎 {$id} 🎮",
+                'email' => "taro-{$id}@example.com",
+                'avatar' => null,
+                'is_verified' => false,
+                'favourite_id' => null,
+                'seen_at' => null,
+            ],
+            range(2, 27),
+        ));
         return $app;
     }
 }

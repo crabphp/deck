@@ -1,6 +1,6 @@
 {
     "error": {
         "status": 404,
-        "message": "There is no Player with this key."
+        "message": "There is no player with this key."
     }
 }

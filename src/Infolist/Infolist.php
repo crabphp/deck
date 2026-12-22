@@ -8,10 +8,12 @@ use Crab\Deck\Block;
 use Crab\Deck\Given;
 use Crab\Deck\Layout\Group;
 use Crab\Deck\Layout\Layout;
-use Crab\Deck\Person;
 use Crab\Deck\Place;
+use Crab\Deck\Show\Computed;
 use Crab\Deck\Show\Show;
+use Crab\Deck\Table\Part;
 use Crab\Tide\Model;
+use Crab\Tide\ModelQuery;
 
 /**
  * One row, laid out to be read. It is described once and draws every row:
@@ -22,7 +24,7 @@ final class Infolist
     /**
      * The families of block that may stand in an infolist.
      */
-    public const array FAMILIES = [Layout::class, Show::class];
+    public const array FAMILIES = [Layout::class, Show::class, Part::class];
 
     /**
      * @var list<Block>
@@ -38,6 +40,16 @@ final class Infolist
      * @var list<string>
      */
     private array $counts = [];
+
+    /**
+     * @var list<array{Computed, list<Block>}> The computed values, each with the layouts it is in.
+     */
+    private array $computed = [];
+
+    /**
+     * The property that is the row's key.
+     */
+    private string $key = '';
 
     public function schema(Block ...$blocks): self
     {
@@ -61,18 +73,17 @@ final class Infolist
         $loads = self::loads($copy->blocks);
         $copy->relations = array_values(array_unique($loads['relations']));
         $copy->counts = array_values(array_unique($loads['counts']));
+        $copy->computed = self::computed($copy->blocks);
+        $copy->key = $place->model->key->name ?? '';
         return $copy;
     }
 
     /**
-     * The row of this key, with what the shown values need, in one query for
-     * itself and one for each relation; null when there is none.
-     *
-     * @param class-string<Model> $model
+     * The row of this key, of those the query reaches, with what the shown
+     * values need: a query for itself and one for each relation.
      */
-    public function read(string $model, int|string $key): ?Model
+    public function read(ModelQuery $query, int|string $key): ?Model
     {
-        $query = $model::query();
         if ($this->relations !== []) {
             $query = $query->with(...$this->relations);
         }
@@ -83,11 +94,23 @@ final class Infolist
     }
 
     /**
+     * @param Given $given Who asks, without the row.
      * @return list<array<string, mixed>>
      */
-    public function draw(Model $row, Person $person): array
+    public function draw(Model $row, Given $given): array
     {
-        $given = new Given([], $row, $person);
+        $alone = $given;
+        $given = $given->with($row);
+        foreach ($this->computed as [$computed, $around]) {
+            // What is not shown is not worked out.
+            $shown = array_filter([...$around, $computed], static fn(Block $block): bool => !$block->shown($given))
+            === [];
+            $key = $row->{$this->key};
+            $given = $given->and(
+                $computed->place(),
+                $shown ? $computed->compute([$key => $row], $alone)[$key] ?? null : null,
+            );
+        }
         $drawn = [];
         foreach ($this->blocks as $block) {
             $one = $block->draw($given);
@@ -96,6 +119,28 @@ final class Infolist
             }
         }
         return $drawn;
+    }
+
+    /**
+     * What loads later and has this place, when it is shown to this person for this row; null otherwise.
+     */
+    public function part(string $id, Model $row, Given $given): ?Part
+    {
+        $given = $given->with($row);
+        $blocks = $this->blocks;
+        $at = '';
+        foreach (explode('.', $id) as $step) {
+            $at = $at === '' ? $step : "{$at}.{$step}";
+            $found = array_find($blocks, static fn(Block $block): bool => $block->id() === $at);
+            if ($found === null || !$found->shown($given)) {
+                return null;
+            }
+            if ($found instanceof Part) {
+                return $at === $id ? $found : null;
+            }
+            $blocks = $found instanceof Group ? $found->blocks() : [];
+        }
+        return null;
     }
 
     /**
@@ -115,5 +160,24 @@ final class Infolist
             $loads['counts'] = [...$loads['counts'], ...$its['counts']];
         }
         return $loads;
+    }
+
+    /**
+     * @param list<Block> $blocks
+     * @param list<Block> $around
+     * @return list<array{Computed, list<Block>}>
+     */
+    private static function computed(array $blocks, array $around = []): array
+    {
+        $all = [];
+        foreach ($blocks as $block) {
+            if ($block instanceof Computed) {
+                $all[] = [$block, $around];
+            }
+            if ($block instanceof Group) {
+                $all = [...$all, ...self::computed($block->blocks(), [...$around, $block])];
+            }
+        }
+        return $all;
     }
 }

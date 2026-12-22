@@ -1,20 +1,41 @@
 {
     "name": "Deck demo",
     "person": {
-        "name": "You"
+        "name": "Ada Admin"
     },
     "menu": [
         {
             "label": "Welcome",
-            "to": "/p/welcome"
+            "to": "/p/welcome",
+            "mark": "home"
         },
         {
             "label": "Players",
-            "to": "/r/players"
+            "to": "/r/players",
+            "group": "People",
+            "mark": "users"
+        },
+        {
+            "label": "Tickets",
+            "to": "/r/tickets",
+            "group": "People",
+            "mark": "ticket"
+        },
+        {
+            "label": "Games",
+            "to": "/r/games",
+            "group": "Library",
+            "mark": "gamepad"
         },
         {
             "label": "News",
-            "to": "/r/news/new"
+            "to": "/r/news",
+            "group": "Library",
+            "mark": "news"
+        },
+        {
+            "label": "Saves",
+            "to": "/r/saves"
         }
     ]
 }

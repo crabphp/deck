@@ -22,6 +22,7 @@ final readonly class Fill implements Command
 {
     private const int PLAYERS = 2_000;
     private const int GAMES = 10_000;
+    private const int SAVES = 5_000;
     private const int TICKETS = 600;
     private const int NEWS = 40;
     private const int AT_ONCE = 500;
@@ -100,6 +101,25 @@ final readonly class Fill implements Command
     ];
     private const array SYSTEMS = ['nes', 'snes', 'gb', 'gba', 'n64', 'psx'];
 
+    /**
+     * Names that are not like the others, by the player's id: what a table must hold too.
+     */
+    private const array NAMES = [
+        2 => '山田 太郎',
+        4 => 'Nguyễn Thị Quỳnh Như 🎮',
+        5 => 'Maximiliane-Theodora von Hohenstein-Wittgenstein zu Altenburg und Castelbajac-Montesquiou the Third',
+        6 => 'O\'Brien <script>alert(1)</script>',
+        8 => '👾👾👾',
+        9 => 'ليلى حداد',
+        10 => '100%_real',
+        11 => 'eve',
+    ];
+    private const array TITLES = [
+        3 => 'ひみつの塔と星の海',
+        5 => 'The Extraordinarily Long and Winding Adventures of Captain Comet and the Seven Lost Lighthouses: Director\'s Cut',
+        8 => 'Pokémen & Friends™ 🎲',
+    ];
+
     public function __construct(
         private Database $db,
         private Migrator $migrator,
@@ -119,13 +139,15 @@ final readonly class Fill implements Command
         $db->transaction(function (Connection $db): void {
             $this->many($db, 'players', self::PLAYERS, $this->player(...));
             $this->many($db, 'games', self::GAMES, $this->game(...));
+            $this->many($db, 'saves', self::SAVES, $this->save(...));
             $this->many($db, 'tickets', self::TICKETS, $this->ticket(...));
             $this->many($db, 'news', self::NEWS, $this->news(...));
         });
         $output->line(sprintf(
-            '%d players, %d games, %d tickets and %d news posts. Now: php demo/cua start, and open http://127.0.0.1:8099/admin',
+            '%d players, %d games, %d saves, %d tickets and %d news posts. Now: php demo/cua start, and open http://127.0.0.1:8099/admin. Sign in as admin or support, with "password".',
             self::PLAYERS,
             self::GAMES,
+            self::SAVES,
             self::TICKETS,
             self::NEWS,
         ));
@@ -147,17 +169,17 @@ final readonly class Fill implements Command
      */
     private function player(int $id): array
     {
-        $name = self::one(self::FIRST) . ' ' . self::one(self::LAST);
+        $made = self::one(self::FIRST) . ' ' . self::one(self::LAST);
+        $name = self::NAMES[$id] ?? $made;
         $banned = ($id % 40) === 3;
         return [
             'id' => $id,
             'created_at' => $this->ago(900),
             'name' => $name,
-            'email' => Slug::of($name) . "-{$id}@example.com",
+            'email' => Slug::of($made) . "-{$id}@example.com",
             'plan' => ['free', 'free', 'free', 'plus', 'pro'][mt_rand(0, 4)],
             'avatar' => ($id % 7) === 0 ? null : '/avatars/' . ($id % 4) . '.svg',
             'is_verified' => mt_rand(0, 3) > 0,
-            'storage_used' => mt_rand(0, 5_000_000) * 1_000,
             'bio' => ($id % 3) === 0
                 ? null
                 : 'Plays '
@@ -173,7 +195,7 @@ final readonly class Fill implements Command
             ], JSON_THROW_ON_ERROR),
             'token' => hash('sha256', "token {$id}"),
             'favourite_id' => ($id % 6) === 0 ? null : mt_rand(1, self::GAMES),
-            'seen_at' => $this->ago(60),
+            'seen_at' => ($id % 25) === 0 ? null : $this->ago(60),
             'banned_at' => $banned ? $this->ago(30) : null,
             'ban_reason' => $banned ? 'Sold copies of other people\'s games.' : null,
         ];
@@ -187,12 +209,32 @@ final readonly class Fill implements Command
         return [
             'id' => $id,
             'created_at' => $this->ago(700),
-            'player_id' => mt_rand(1, self::PLAYERS),
-            'title' => self::gameTitle(),
+            // The first has many, for a list on a page, and those after so many have none.
+            'player_id' => ($id % 300) === 0 ? 1 : mt_rand(1, self::PLAYERS - 200),
+            'title' => self::TITLES[$id] ?? self::gameTitle(),
             'system' => self::one(self::SYSTEMS),
             'sha1' => sha1("game {$id}"),
             'size' => mt_rand(32, 700_000) * 1_024,
             'played_at' => ($id % 4) === 0 ? null : $this->ago(200),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function save(int $id): array
+    {
+        return [
+            'id' => $id,
+            'created_at' => $this->ago(400),
+            'game_id' => ($id % 200) === 0 ? 7 : mt_rand(1, self::GAMES),
+            'player_id' => mt_rand(1, self::PLAYERS),
+            'note' => ($id % 3) === 0 ? 'Before the ' . strtolower(self::one(self::NOUNS)) : null,
+            'slot' => mt_rand(1, 9),
+            'kind' => mt_rand(0, 2) === 0 ? 'by_hand' : 'automatic',
+            'is_favourite' => mt_rand(0, 9) === 0,
+            'state' => json_encode(['level' => mt_rand(1, 40), 'lives' => mt_rand(0, 5)], JSON_THROW_ON_ERROR),
+            'path' => 'saves/' . sha1("save {$id}"),
         ];
     }
 
@@ -204,12 +246,13 @@ final readonly class Fill implements Command
         return [
             'id' => $id,
             'created_at' => $this->ago(90),
-            'player_id' => mt_rand(1, self::PLAYERS),
+            'player_id' => ($id % 100) === 0 ? 1 : mt_rand(1, self::PLAYERS),
             'subject' => ['My save is gone', 'Sound stops after a while', 'Cannot sign in', 'A refund, please'][mt_rand(
                 0,
                 3,
             )],
             'body' => 'It happened twice this week, on ' . self::gameTitle() . '. What can I do?',
+            'priority' => [0, 1, 1, 1, 2][mt_rand(0, 4)],
             'is_open' => mt_rand(0, 2) === 0,
         ];
     }
@@ -231,7 +274,11 @@ final readonly class Fill implements Command
             'section' => (string) array_key_first($kind->sections()),
             'summary' => $published ? 'What changed, and what comes next.' : null,
             'is_published' => $published,
-            'published_at' => $published ? $this->ago(300) : null,
+            'published_at' => match (true) {
+                !$published => null,
+                ($id % 10) === 1 => $this->clock->now()->modify("+{$id} days")->format('Y-m-d H:i:s'),
+                default => $this->ago(300),
+            },
         ];
     }
 

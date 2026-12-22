@@ -1,15 +1,74 @@
 {
     "title": "Tickets",
+    "search": "Subject, player or what they say",
     "columns": [
         {
             "name": "subject",
             "label": "Subject",
             "is": "text"
+        },
+        {
+            "name": "player.name",
+            "label": "Player",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "priority",
+            "label": "Priority",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "is_open",
+            "label": "Open",
+            "is": "icon"
+        },
+        {
+            "name": "created_at",
+            "label": "Sent",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "body",
+            "label": "What they say",
+            "is": "text",
+            "toggleable": true,
+            "off": true
         }
     ],
-    "filters": [],
-    "sort": null,
+    "filters": [
+        {
+            "is": "yes-no",
+            "name": "is_open",
+            "label": "Open",
+            "value": "yes"
+        },
+        {
+            "is": "select",
+            "name": "priority",
+            "label": "Priority",
+            "options": [
+                {
+                    "value": "0",
+                    "label": "Low"
+                },
+                {
+                    "value": "1",
+                    "label": "Normal"
+                },
+                {
+                    "value": "2",
+                    "label": "High"
+                }
+            ],
+            "value": null
+        }
+    ],
+    "sort": "-created_at",
     "rows": [],
     "next": null,
-    "empty": "Nobody needs help."
+    "total": 0,
+    "empty": "Nobody waits for an answer."
 }

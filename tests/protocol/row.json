@@ -1,5 +1,5 @@
 {
-    "title": "Player 1",
+    "title": "Ada Nguyễn",
     "blocks": [
         {
             "is": "note",
@@ -95,11 +95,11 @@
                 },
                 {
                     "is": "text",
-                    "name": "storage_used",
-                    "label": "Storage used",
+                    "name": "storage",
+                    "label": "Storage",
                     "help": "Of 5 GB",
                     "value": {
-                        "text": "1.4 GB"
+                        "text": "8.0 MB"
                     }
                 },
                 {
@@ -107,7 +107,8 @@
                     "name": "favourite.title",
                     "label": "Favourite",
                     "value": {
-                        "text": "Lunar Harbor"
+                        "text": "Lunar Harbor",
+                        "link": "/admin/r/games/7"
                     }
                 },
                 {
@@ -119,6 +120,21 @@
                     }
                 }
             ]
+        },
+        {
+            "is": "related",
+            "id": "3",
+            "title": "Games"
+        },
+        {
+            "is": "table",
+            "id": "4",
+            "title": "Games by system"
+        },
+        {
+            "is": "related",
+            "id": "5",
+            "title": "Tickets"
         },
         {
             "is": "section",
@@ -133,16 +149,6 @@
                     "mono": true,
                     "value": {
                         "text": "1"
-                    }
-                },
-                {
-                    "is": "text",
-                    "name": "favourite_id",
-                    "label": "Favourite's id",
-                    "mono": true,
-                    "value": {
-                        "text": "7",
-                        "tip": "The game's key"
                     }
                 },
                 {

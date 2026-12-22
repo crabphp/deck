@@ -13,6 +13,7 @@ final class Ticket extends Model
     public int $player_id;
     public string $subject;
     public string $body;
+    public Priority $priority;
     public bool $is_open;
 
     public Player $player;

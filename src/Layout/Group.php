@@ -45,18 +45,22 @@ abstract class Group extends Layout
 
     public function draw(Given $given): ?array
     {
-        return (
-            $this->present($given)
-                ? [
-                    'is' => $this->is(),
-                    ...self::said(['id' => $this->conditional() ? $this->id() : null, ...$this->describe($given)]),
-                    'in' => array_values(array_filter(
-                        array_map(static fn(Block $block): ?array => $block->draw($given), $this->blocks),
-                        static fn(?array $block): bool => $block !== null,
-                    )),
-                ]
-                : null
-        );
+        if (!$this->present($given)) {
+            return null;
+        }
+        $in = array_values(array_filter(
+            array_map(static fn(Block $block): ?array => $block->draw($given), $this->blocks),
+            static fn(?array $block): bool => $block !== null,
+        ));
+        if ($in === [] && $this->blocks !== [] && !$this->conditional()) {
+            // Nothing in it is for this person or this row, and an empty box says only that something is kept from them.
+            return null;
+        }
+        return [
+            'is' => $this->is(),
+            ...self::said(['id' => $this->conditional() ? $this->id() : null, ...$this->describe($given)]),
+            'in' => $in,
+        ];
     }
 
     /**

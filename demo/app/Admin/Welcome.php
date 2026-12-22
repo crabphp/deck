@@ -11,25 +11,29 @@ use Crab\Deck\Person;
 
 final class Welcome extends Page
 {
+    public string $mark = 'home';
+
     public function content(): array
     {
         return [
-            Section::make('What there is to try')
-                ->columns(2)
-                ->schema(
-                    Note::make(
-                        'Players: open one by its key, such as 1. Its page shows each block that lays out or shows a value.',
-                    ),
-                    Note::make('News: a new post is the trial of live fields. Nothing is saved.'),
+            Note::make(static fn(Person $person): string => "Hello, {$person->name}.")->color('blue'),
+            Section::make('What there is to try')->schema(
+                Note::make(
+                    'Players: search, sort by any head, filter, and open one. Player 1 has games and tickets on their page, and player 3 is banned.',
                 ),
+                Note::make('Tickets: those that are open are shown first. Take the filter off to see all.'),
+                Note::make('Games and Saves: 10,000 and 5,000 rows. Saves says nothing in PHP but its model.')->visible(
+                    static fn(Person $person): bool => $person->id === 'admin',
+                ),
+                Note::make('News: a new post is the trial of live fields. Nothing is saved yet.')->visible(
+                    static fn(Person $person): bool => $person->id === 'admin',
+                ),
+            ),
             Section::make('What is not here yet')
                 ->closed()
-                ->schema(Note::make(
-                    'Signing in, lists and related lists are step 1. Saving and actions are step 2.',
-                )->color('gray')),
-            Note::make(static fn(Person $person): string => "Signed in as: {$person->name}, at this machine.")->color(
-                'blue',
-            ),
+                ->schema(Note::make('Changing anything: actions, saving and deleting are the next step.')->color(
+                    'gray',
+                )),
         ];
     }
 }
