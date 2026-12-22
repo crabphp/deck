@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace Crab\Deck\Http;
 
 use Crab\Contracts\Http\Request;
-use Crab\Deck\Access;
-use Crab\Deck\DescribedResource;
-use Crab\Deck\Panel;
-use Crab\Deck\Person;
-use Crab\Http\HttpException;
+use Crab\Deck\Action\Finder;
+use Crab\Deck\Action\Spot;
 
 /**
  * An empty form, for a new row of a resource.
@@ -17,8 +14,8 @@ use Crab\Http\HttpException;
 final readonly class ShowNew
 {
     public function __construct(
-        private Panel $panel,
-        private Access $access,
+        private Finder $finder,
+        private ShowEdit $forms,
     ) {}
 
     /**
@@ -26,38 +23,11 @@ final readonly class ShowNew
      */
     public function handle(string $resource, Request $request): array
     {
-        $person = Gate::person($request);
-        $described = self::form($this->panel, $this->access, $person, $resource);
-        $form = $described->form->open($person);
+        $form = $this->finder->form(new Spot($resource), Gate::person($request));
         return [
-            'title' => 'New ' . mb_strtolower($described->one),
-            'blocks' => $form['blocks'],
-            'form' => [
-                'resource' => $described->name,
-                'button' => 'Create',
-                'values' => $form['values'],
-                'state' => $form['state'],
-            ],
+            'title' => 'New ' . mb_strtolower($form->listed->one),
+            ...$this->forms->opened($form, 'Create'),
             'actions' => [],
         ];
-    }
-
-    /**
-     * The resource, when it has a form for a new row that this person may fill in.
-     *
-     * @internal
-     */
-    public static function form(Panel $panel, Access $access, Person $person, string $resource): DescribedResource
-    {
-        $described = $panel->resource($resource);
-        if (
-            $described === null
-            || $described->form->isEmpty()
-            || !in_array('create', $described->resource->can, true)
-            || !$access->may($person, 'create', $described->resource, null)
-        ) {
-            throw new HttpException(404, 'There is no such form.');
-        }
-        return $described;
     }
 }

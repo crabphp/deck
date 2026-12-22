@@ -450,7 +450,7 @@ final class ListTest extends DemoTestCase
         self::assertSame(['section', 'section', 'aside'], array_column($page->json('blocks'), 'is'));
         // What it belongs to is a step away.
         $game = (string) ($this->db->first('select game_id from saves where id = 250')['game_id'] ?? '');
-        self::assertSame("/admin/r/games/{$game}", $page->json('blocks.0.in.0.value.link'));
+        self::assertSame("/r/games/{$game}", $page->json('blocks.0.in.0.value.link'));
     }
 }
 

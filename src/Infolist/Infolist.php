@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace Crab\Deck\Infolist;
 
+use Crab\Deck\Action\Act;
+use Crab\Deck\Action\DeleteAction;
+use Crab\Deck\Action\EditAction;
 use Crab\Deck\Block;
 use Crab\Deck\Given;
 use Crab\Deck\Layout\Group;
 use Crab\Deck\Layout\Layout;
+use Crab\Deck\Layout\Section;
 use Crab\Deck\Place;
+use Crab\Deck\Resource;
 use Crab\Deck\Show\Computed;
 use Crab\Deck\Show\Show;
 use Crab\Deck\Table\Part;
+use Crab\Deck\Table\Table;
 use Crab\Tide\Model;
 use Crab\Tide\ModelQuery;
 
@@ -47,6 +53,12 @@ final class Infolist
     private array $computed = [];
 
     /**
+     * @var list<Act>|null Null when nothing was said of them.
+     */
+    private ?array $actions = null;
+    private ?Resource $resource = null;
+
+    /**
      * The property that is the row's key.
      */
     private string $key = '';
@@ -55,6 +67,17 @@ final class Infolist
     {
         $copy = clone $this;
         $copy->blocks = array_values($blocks);
+        return $copy;
+    }
+
+    /**
+     * What can be done to the row, at the head of its page. Left out, it is what the resource's $can says: to edit and
+     * to delete it. Called with nothing, there is none.
+     */
+    public function actions(Act ...$actions): self
+    {
+        $copy = clone $this;
+        $copy->actions = array_values($actions);
         return $copy;
     }
 
@@ -75,7 +98,59 @@ final class Infolist
         $copy->counts = array_values(array_unique($loads['counts']));
         $copy->computed = self::computed($copy->blocks);
         $copy->key = $place->model->key->name ?? '';
+        $copy->resource = $place->listed?->resource;
+        $can = $copy->resource->can ?? [];
+        $acts = $this->actions ?? [
+            ...(in_array('edit', $can, true) ? [EditAction::make()] : []),
+            ...(in_array('delete', $can, true) ? [DeleteAction::make()] : []),
+        ];
+        $copy->actions = Table::prepared($acts, $place->pageActions());
+        $names = [];
+        foreach ([...$copy->actions, ...self::inSections($copy->blocks)] as $act) {
+            if (isset($names[$act->name])) {
+                throw $place->mistake("two actions of the page are called \"{$act->name}\"; name one otherwise.");
+            }
+            $names[$act->name] = true;
+        }
         return $copy;
+    }
+
+    /**
+     * What can be done to this row, at the head of its page.
+     *
+     * @param Given $given Who asks, without the row.
+     * @return list<array<string, mixed>>
+     */
+    public function acts(Model $row, Given $given): array
+    {
+        return self::drawActs($this->actions ?? [], $row, $given->with($row), $this->resource);
+    }
+
+    /**
+     * An action at the head of the page or in a section that this person sees for this row.
+     */
+    public function action(string $name, Model $row, Given $given): ?Act
+    {
+        $shown = [...($this->actions ?? []), ...self::inSections($this->blocks, $given->with($row))];
+        return array_find($shown, static fn(Act $act): bool => $act->name === $name);
+    }
+
+    /**
+     * @internal
+     * @param list<Act> $acts
+     * @param Given $given With the row.
+     * @return list<array<string, mixed>>
+     */
+    public static function drawActs(array $acts, Model $row, Given $given, ?Resource $on): array
+    {
+        $drawn = [];
+        foreach ($on === null ? [] : $acts as $act) {
+            $one = $act->onPage($given, $on, $row);
+            if ($one !== null) {
+                $drawn[] = $one;
+            }
+        }
+        return $drawn;
     }
 
     /**
@@ -141,6 +216,25 @@ final class Infolist
             $blocks = $found instanceof Group ? $found->blocks() : [];
         }
         return null;
+    }
+
+    /**
+     * The actions of the sections, of those shown when that is asked for a row.
+     *
+     * @param list<Block> $blocks
+     * @return list<Act>
+     */
+    private static function inSections(array $blocks, ?Given $given = null): array
+    {
+        $acts = [];
+        foreach ($blocks as $block) {
+            if (!$block instanceof Group || $given !== null && !$block->shown($given)) {
+                continue;
+            }
+            $its = $block instanceof Section ? $block->acts() : [];
+            $acts = [...$acts, ...$its, ...self::inSections($block->blocks(), $given)];
+        }
+        return $acts;
     }
 
     /**

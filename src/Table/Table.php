@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Crab\Deck\Table;
 
 use Crab\Deck\Access;
+use Crab\Deck\Action\Act;
+use Crab\Deck\Action\CreateAction;
 use Crab\Deck\Call;
 use Crab\Deck\Given;
 use Crab\Deck\Person;
@@ -13,7 +15,10 @@ use Crab\Deck\Refused;
 use Crab\Deck\Show\Address;
 use Crab\Deck\Show\Computed;
 use Crab\Deck\Show\Show;
+use Crab\Tide\DescribedColumn;
+use Crab\Tide\Description;
 use Crab\Tide\Model;
+use Crab\Tide\RelationKind;
 
 /**
  * Rows in columns. A resource is given one to describe its list:
@@ -47,6 +52,11 @@ final class Table extends Part
      */
     private array $filters = [];
     private \Closure|Call|null $rowLink = null;
+
+    /**
+     * @var array<string, list<Act>> By where they stand. What is left out was not said, and is made for the resource.
+     */
+    private array $actions = [];
 
     /**
      * What reads the rows; null when rows() gives them.
@@ -89,6 +99,31 @@ final class Table extends Part
     }
 
     /**
+     * What can be done to each row, on the row. The same actions may be put on the row's page too.
+     */
+    public function actions(Act ...$actions): self
+    {
+        return $this->acting(Act::ROW, $actions);
+    }
+
+    /**
+     * What can be done to several rows at once, that someone chose.
+     */
+    public function bulkActions(Act ...$actions): self
+    {
+        return $this->acting(Act::BULK, $actions);
+    }
+
+    /**
+     * What can be done at the head of the table, to no row. Left out, a resource whose $can has "create" has a
+     * CreateAction there; called with nothing, there is none.
+     */
+    public function headerActions(Act ...$actions): self
+    {
+        return $this->acting(Act::HEADER, $actions);
+    }
+
+    /**
      * Takes the rows from PHP. The closure is given the row the page is
      * about, the person and any service. The columns' closures are given each
      * row as $row.
@@ -100,7 +135,7 @@ final class Table extends Part
 
     /**
      * Where a row leads, in place of its own page: an address under the
-     * panel's, "/r/players/7", or a whole one. Null leads nowhere.
+     * panel's, "/r/players/7" or Players::to(7), or a whole one. Null leads nowhere.
      */
     public function rowLink(\Closure $link): self
     {
@@ -185,6 +220,11 @@ final class Table extends Part
                 );
             }
         }
+        if ($this->actions !== []) {
+            throw $place->mistake(
+                "{$this->named()} has actions, and its rows are made by rows(), so none can be found again to do something to; put them on a Section, or show the rows of a resource.",
+            );
+        }
         if ($this->filters !== []) {
             throw $place->mistake(
                 "{$this->named()} has filters, and its rows are made by rows(); only those of a resource are filtered.",
@@ -211,7 +251,7 @@ final class Table extends Part
             throw $place->mistake("perPage({$perPage}) is not from 1 to 200.");
         }
         $copy = parent::prepare($place);
-        $columns = $place->columns($source->model, $listed->query);
+        $columns = $place->columns($source->model, $source->model->query, $listed);
         $copy->listed = $listed;
         $copy->source = $source;
         $copy->describe($columns);
@@ -235,7 +275,84 @@ final class Table extends Part
             $copy->filters[] = $filter->prepare($columns->filters()->child($index));
         }
         $copy->order = $copy->defaultOrder($place, $source);
+        $copy->actions = $copy->prepareActions($columns);
         return $copy;
+    }
+
+    /**
+     * The same without what says of each row that it belongs to the one the list stands on: a column of that model's, or
+     * its key, and a filter by it.
+     *
+     * @internal
+     * @param list<string> $fixed The properties that say it.
+     */
+    public function withoutOwner(array $fixed, Description $model): self
+    {
+        $says = static function (string $name) use ($fixed, $model): bool {
+            $relation = $model->relations[explode('.', $name)[0]] ?? null;
+            return (
+                in_array($name, $fixed, true)
+                || str_contains($name, '.')
+                && $relation?->kind === RelationKind::BelongsTo
+                && in_array(self::property($model, $relation->keys()->local), $fixed, true)
+            );
+        };
+        $copy = clone $this;
+        $copy->columns = array_values(array_filter($this->columns, static fn(Show $one): bool => !$says($one->name())));
+        $copy->filters = array_values(array_filter(
+            $this->filters,
+            static fn(Filter $one): bool => !$says($one->name()),
+        ));
+        return $copy;
+    }
+
+    /**
+     * Whether two have the same columns, neither having been told others.
+     *
+     * @internal
+     */
+    public function hasColumnsOf(self $other): bool
+    {
+        return $this->columns === $other->columns;
+    }
+
+    /**
+     * An action of its, by where it stands and its name.
+     *
+     * @internal
+     */
+    public function action(string $at, string $name): ?Act
+    {
+        return array_find($this->actions[$at] ?? [], static fn(Act $act): bool => $act->name === $name);
+    }
+
+    /**
+     * The rows of these keys that this person may see, by key, read with what the table reads.
+     *
+     * @internal
+     * @param list<int|string> $keys
+     * @return array<int|string, Model>
+     */
+    public function rowsOf(array $keys, Given $given): array
+    {
+        $reader = $this->reader ?? throw new \LogicException("{$this->named()} was read before it was prepared.");
+        return array_filter($reader->rows($keys, $given), fn(Model $row): bool => $this->isFor($row, $given));
+    }
+
+    /**
+     * @internal
+     */
+    public function listed(): Listed
+    {
+        return $this->listed ?? throw new \LogicException("{$this->named()} has no rows of a resource.");
+    }
+
+    /**
+     * @internal
+     */
+    public function source(): Source
+    {
+        return $this->source ?? throw new \LogicException("{$this->named()} has no rows of a resource.");
     }
 
     public function answer(Given $given, Asked $asked): array
@@ -289,9 +406,9 @@ final class Table extends Part
             'columns' => $heads,
             'filters' => $filters,
             'sort' => $listedSort,
-            'actions' => [],
-            'bulk' => [],
-            'header' => [],
+            'actions' => $this->heads(Act::ROW, $given),
+            'bulk' => $this->heads(Act::BULK, $given),
+            'header' => $this->heads(Act::HEADER, $given),
             'rows' => $drawn,
             'next' => $next,
             ...self::said(['total' => $total, 'empty' => $this->value('empty', $given)]),
@@ -471,7 +588,7 @@ final class Table extends Part
                 'key' => (string) $key,
                 ...self::said(['to' => $this->to($key, $one)]),
                 'cells' => array_map(static fn(Show $column): ?array => $column->cell($one), $columns),
-                'can' => [],
+                ...$this->can($rows[$key], $one),
             ];
         }
         return [$heads, $drawn];
@@ -484,6 +601,97 @@ final class Table extends Part
             return $to === null ? null : Address::ofLink((string) $to);
         }
         return $this->listed === null ? null : "/r/{$this->listed->name}/" . rawurlencode((string) $key);
+    }
+
+    /**
+     * The actions at one of its places, for this person.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function heads(string $at, Given $given): array
+    {
+        $heads = [];
+        foreach ($this->actions[$at] ?? [] as $act) {
+            $head = $act->head($given, $this->listed()->resource);
+            if ($head !== null) {
+                $heads[] = $at === Act::HEADER && !$act->isOn($given) ? [...$head, 'off' => true] : $head;
+            }
+        }
+        return $heads;
+    }
+
+    /**
+     * What can be done to one row.
+     *
+     * @return array<string, mixed>
+     */
+    private function can(mixed $row, Given $given): array
+    {
+        $can = $off = $links = [];
+        foreach ($row instanceof Model && $this->listed !== null ? $this->actions[Act::ROW] ?? [] : [] as $act) {
+            $has = $act->forRow($given, $this->listed->resource, $row);
+            if ($has === null) {
+                continue;
+            }
+            $can[] = $act->name;
+            if ($has['off']) {
+                $off[] = $act->name;
+            }
+            if ($has['link'] !== null) {
+                $links[$act->name] = $has['link'];
+            }
+        }
+        return ['can' => $can, ...($off === [] ? [] : ['off' => $off]), ...($links === [] ? [] : ['links' => $links])];
+    }
+
+    /**
+     * @param array<int|string, Act> $actions
+     */
+    private function acting(string $at, array $actions): self
+    {
+        $copy = clone $this;
+        $copy->actions[$at] = array_values($actions);
+        return $copy;
+    }
+
+    /**
+     * @param Place $place Where the columns are.
+     * @return array<string, list<Act>>
+     */
+    private function prepareActions(Place $place): array
+    {
+        $said = $this->actions;
+        $makes =
+            in_array('create', $this->listed()->resource->can, true) && (!$place->related || $place->owner !== null);
+        $said[Act::HEADER] ??= $makes ? [CreateAction::make()] : [];
+        $prepared = [];
+        foreach ($said as $at => $actions) {
+            $prepared[$at] = self::prepared($actions, $place->actions($at));
+        }
+        return $prepared;
+    }
+
+    /**
+     * @internal
+     * @param list<Act> $actions
+     * @return list<Act>
+     */
+    public static function prepared(array $actions, Place $place): array
+    {
+        $prepared = $names = [];
+        foreach ($actions as $index => $act) {
+            if (isset($names[$act->name])) {
+                throw $place->mistake("two actions are called \"{$act->name}\"; name one otherwise.");
+            }
+            $names[$act->name] = true;
+            $prepared[] = $act->prepare($place->child($index));
+        }
+        return $prepared;
+    }
+
+    private static function property(Description $model, string $column): ?string
+    {
+        return array_find($model->columns, static fn(DescribedColumn $one): bool => $one->column === $column)?->name;
     }
 
     /**

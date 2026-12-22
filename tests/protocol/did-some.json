@@ -1,0 +1,15 @@
+{
+    "message": "Ban: done for 1 of 3 players.",
+    "failed": [
+        {
+            "key": "1",
+            "title": "Ada Nguyễn",
+            "message": "This cannot be done any more: something changed since it was shown."
+        },
+        {
+            "key": "999",
+            "title": "Player 999",
+            "message": "There is no player with this key any more."
+        }
+    ]
+}

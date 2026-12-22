@@ -5,15 +5,23 @@ declare(strict_types=1);
 namespace Crab\Deck\Form;
 
 use Crab\Deck\Block;
+use Crab\Deck\Call;
+use Crab\Deck\File\File;
+use Crab\Deck\File\Files;
 use Crab\Deck\Given;
+use Crab\Deck\Input\Checking;
+use Crab\Deck\Input\Choice;
 use Crab\Deck\Input\Input;
+use Crab\Deck\Input\Repeater;
 use Crab\Deck\Input\Select;
 use Crab\Deck\Input\Toggle;
+use Crab\Deck\Input\Upload;
 use Crab\Deck\Layout\Group;
 use Crab\Deck\Layout\Layout;
 use Crab\Deck\Person;
 use Crab\Deck\Place;
 use Crab\Deck\Refused;
+use Crab\Tide\Model;
 
 /**
  * The fields someone fills in, and how they are laid out. It is described
@@ -31,6 +39,12 @@ final class Form
      * @var list<Block>
      */
     private array $blocks = [];
+    private Call|\Closure|string|null $saveWith = null;
+
+    /**
+     * @var list<string>
+     */
+    private array $without = [];
 
     public function schema(Block ...$blocks): self
     {
@@ -49,7 +63,18 @@ final class Form
         $copy = clone $this;
         $copy->blocks = [];
         foreach ($this->blocks as $index => $block) {
-            $copy->blocks[] = $block->prepare($place->child($index));
+            $prepared = $block->prepare($place->child($index));
+            $kept = $this->without === [] ? $prepared : self::keeping($prepared, $this->without);
+            if ($kept !== null) {
+                $copy->blocks[] = $kept;
+            }
+        }
+        if ($this->saveWith !== null && $place->model !== null && !$this->saveWith instanceof Call) {
+            $copy->saveWith = $place->giving([$place->model->model, State::class, ...$place->types])->call(
+                $this->saveWith,
+                'saveWith()',
+                ['values'],
+            );
         }
         $names = [];
         foreach (self::inputs(self::all($copy->blocks)) as $input) {
@@ -62,30 +87,52 @@ final class Form
     }
 
     /**
-     * An empty form, as the browser is sent it.
+     * The form as the browser is sent it when it is opened.
      *
-     * @return array<string, mixed>
+     * @param Given $given Who asks, with the row where the form's closures are given one.
+     * @param array<string, string> $place Which form it is, for the address of a file in it.
+     * @param Model|null $row The row it changes; null for a new one, and for the form of an action.
+     * @param array<string, mixed> $fill What it starts with in place of the fields' defaults, as PHP holds it.
+     * @return array{blocks: list<array<string, mixed>>, values: object, state: array<string, mixed>, files?: object}
      */
-    public function open(Person $person): array
+    public function open(Given $given, Files $files, array $place = [], ?Model $row = null, array $fill = []): array
     {
-        $given = new Given([], $person);
         $on = $this->present($given);
-        $values = [];
+        $values = $sent = $held = [];
         foreach (self::inputs(self::all($this->blocks)) as $input) {
             $values[$input->name] = null;
         }
-        $sent = [];
+        $unknown = array_diff_key($fill, $values);
+        if ($unknown !== []) {
+            throw new \LogicException(
+                'fill() names "' . array_key_first($unknown) . '", which is no field of the form.',
+            );
+        }
         foreach (self::inputs($on) as $input) {
-            $sent[$input->name] = $input->start($given);
-            $values[$input->name] = $input->accept($sent[$input->name]);
+            $name = $input->name;
+            $sent[$name] = match (true) {
+                array_key_exists($name, $fill) => $input->send($fill[$name]),
+                $row !== null => $input->read($row),
+                default => $input->start($given),
+            };
+            if ($input instanceof Repeater) {
+                $sent[$name] = $input->only($sent[$name], $given);
+            }
+            $has = $input instanceof Upload && $row !== null ? $input->held($row, $given, $files, $place) : null;
+            if ($has !== null) {
+                $sent[$name] = [$has['id']];
+                $held[$has['id']] = $has;
+            }
+            $values[$name] = $input->accept($sent[$name]);
         }
         return [
             'blocks' => array_values(array_filter(
                 array_map(static fn(Block $block): ?array => $block->draw($given), $this->blocks),
                 static fn(?array $block): bool => $block !== null,
             )),
-            'values' => (object) $sent,
-            'state' => $this->state($on, new State($values), $person),
+            'values' => (object) self::plain($sent),
+            'state' => $this->state($on, new State($values, new: $row === null), $given),
+            ...($held === [] ? [] : ['files' => (object) $held]),
         ];
     }
 
@@ -96,24 +143,220 @@ final class Form
      * @param array<string, mixed> $sent Every field's value.
      * @param list<mixed> $changed The live fields that changed.
      * @param list<mixed> $byHand The fields the person has changed themselves.
+     * @param bool $new Whether it is for a new row.
      * @return array{set: object, state: array<string, mixed>}
      * @throws Refused for a name this person's form does not have.
      */
-    public function change(Person $person, array $sent, array $changed, array $byHand): array
+    public function change(Given $given, array $sent, array $changed, array $byHand, bool $new = true): array
     {
-        $on = $this->present(new Given([], $person));
+        [$on, $inputs, $values] = $this->take($given, $sent, [...$changed, ...$byHand]);
+        foreach ($changed as $name) {
+            if (!$inputs[$name]->isLive()) {
+                throw new Refused("The field \"{$name}\" is not live.");
+            }
+        }
+        $state = new State($values, $byHand, $new);
+        $with = $given->with($state);
+        foreach (array_unique($changed) as $name) {
+            $inputs[$name]->changed($with);
+        }
+        $this->dropWhatIsNotOffered($on, $with, $state);
+        $set = [];
+        foreach ($state->changes() as $name) {
+            $value = isset($inputs[$name]) ? $inputs[$name]->send($state->{$name}) : null;
+            if ($value !== null && $value !== $sent[$name]) {
+                $set[$name] = $value;
+            }
+        }
+        return ['set' => (object) self::plain($set), 'state' => $this->state($on, $state, $given)];
+    }
+
+    /**
+     * Checks a form that is sent to be saved or done, and gives what is to be written.
+     *
+     * @param string $form What it is called, for the files that were sent for it.
+     * @param list<mixed>|null $changed The fields that are not as the form opened; null when all are to be written.
+     * @param Model|null $row The row it changes.
+     * @throws Refused for a name this person's form does not have.
+     * @throws Invalid for what is not filled in as it asks.
+     */
+    public function check(
+        Given $given,
+        Files $files,
+        string $form,
+        array $sent,
+        ?array $changed = null,
+        ?Model $row = null,
+    ): Filled {
+        [$on, $inputs, $values] = $this->take($given, $sent, $changed ?? []);
+        $first = new State($values, new: $row === null);
+        foreach ($inputs as $name => $input) {
+            $values[$name] = $input->cleaned($values[$name], $given->with($first));
+        }
+        $state = new State($values, new: $row === null);
+        $with = $given->with($state);
+        $checking = new Checking($with, $row, $files, $form);
+        $hidden = self::shown($on, $with)['hidden'];
+        $problems = $columns = $later = $told = $sentFiles = [];
+        foreach ($on as [$block, $around]) {
+            // What is hidden is not this person's to write now, whatever was sent for it.
+            if (!$block instanceof Input || self::isHidden($block, $around, $hidden)) {
+                continue;
+            }
+            $value = $values[$block->name];
+            $writes = $changed === null || in_array($block->name, $changed, true);
+            $blank = $block->isBlank($value);
+            if (
+                $blank
+                && ($block->isRequired($with) && ($writes || !$block->isHidden()) || $writes && !$block->mayBeBlank())
+            ) {
+                $problems[$block->name] = ["{$block->heading($with)} is required."];
+                continue;
+            }
+            if (!$writes) {
+                continue;
+            }
+            foreach ($blank ? [] : $block->problems($value, $checking) as $path => $wrong) {
+                $problems[$path === '' ? $block->name : "{$block->name}.{$path}"] = $wrong;
+            }
+            if ($block instanceof Upload) {
+                $file = $this->fileOf($block, $value, $checking);
+                if ($file === false) {
+                    // It is the one the row has already.
+                    continue;
+                }
+                $later[] = [$block, $file];
+                if ($file !== null) {
+                    $sentFiles[$block->name] = $file;
+                }
+                $told[$block->name] = $file?->name;
+                continue;
+            }
+            $typed = $block->typed($value);
+            if ($block->isAfter()) {
+                $later[] = [$block, $value];
+            } else {
+                $columns[$block->name] = $typed;
+            }
+            if (!$block->isHidden()) {
+                $told[$block->name] = $typed;
+            }
+        }
+        if ($problems !== []) {
+            throw new Invalid($problems);
+        }
+        return new Filled(
+            $state,
+            $columns,
+            $later,
+            $sentFiles,
+            $told,
+            array_keys($values),
+            fn(): Filled => $this->check($given, $files, $form, $sent, $changed, $row),
+        );
+    }
+
+    /**
+     * What a select that is searched offers, by the field's name, or by "releases.system" for one in a repeater.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function options(string $field, string $search, Given $given): array
+    {
+        foreach (self::inputs($this->present($given)) as $input) {
+            $found = array_find(
+                $input instanceof Repeater ? $input->inputsFor($given) : [$input],
+                static fn(Input $one): bool => (
+                    ($input === $one ? $one->name : "{$input->name}.{$one->name}") === $field
+                ),
+            );
+            if ($found instanceof Select && $found->isOfModels()) {
+                return $found->found($search, $given);
+            }
+        }
+        throw new Refused('This form has no field ' . Refused::quoted($field) . ' to search in.');
+    }
+
+    /**
+     * A field for a file, when this person's form has it.
+     */
+    public function upload(string $field, Given $given): Upload
+    {
+        foreach (self::inputs($this->present($given)) as $input) {
+            if ($input instanceof Upload && $input->name === $field) {
+                return $input;
+            }
+        }
+        throw new Refused('This form has no field ' . Refused::quoted($field) . ' for a file.');
+    }
+
+    /**
+     * Every field, whoever has it.
+     *
+     * @internal
+     * @return list<Input>
+     */
+    public function fields(): array
+    {
+        return self::inputs(self::all($this->blocks));
+    }
+
+    /**
+     * How a row is saved: a class of the application's with handle(), or a closure, in place of the model's own save().
+     * It is given the row, new or as it is now, `array $values` by property, the State, the person and any service, and
+     * leaves the row saved:
+     *
+     *     $form->schema(...)->saveWith(SaveGame::class)
+     *
+     * It runs in a transaction, with the rows of the form's repeaters and its files.
+     *
+     * @param \Closure|class-string $save
+     */
+    public function saveWith(\Closure|string $save): self
+    {
+        $copy = clone $this;
+        $copy->saveWith = $save;
+        return $copy;
+    }
+
+    /**
+     * @internal
+     */
+    public function saving(): ?Call
+    {
+        return $this->saveWith instanceof Call ? $this->saveWith : null;
+    }
+
+    /**
+     * The same form without the fields that write these properties, as something else says what they hold.
+     *
+     * @internal
+     * @param list<string> $names
+     */
+    public function without(array $names): self
+    {
+        $copy = clone $this;
+        $copy->without = $names;
+        return $copy;
+    }
+
+    /**
+     * Every field's value as PHP holds it, with the blocks this person has.
+     *
+     * @param array<string, mixed> $sent
+     * @param list<mixed> $named Further names that must be fields.
+     * @return array{list<array{Block, list<Block>}>, array<string, Input>, array<string, mixed>}
+     */
+    private function take(Given $given, array $sent, array $named): array
+    {
+        $on = $this->present($given);
         $inputs = [];
         foreach (self::inputs($on) as $input) {
             $inputs[$input->name] = $input;
         }
-        foreach ([...array_keys($sent), ...$changed, ...$byHand] as $name) {
+        foreach ([...array_keys($sent), ...$named] as $name) {
             if (!is_string($name) || !isset($inputs[$name])) {
                 throw new Refused('This form has no field ' . Refused::quoted($name) . '.');
-            }
-        }
-        foreach ($changed as $name) {
-            if (!$inputs[$name]->isLive()) {
-                throw new Refused("The field \"{$name}\" is not live.");
             }
         }
         $values = [];
@@ -130,21 +373,67 @@ final class Form
             } catch (\InvalidArgumentException $error) {
                 throw new Refused("The field \"{$name}\" {$error->getMessage()}.", previous: $error);
             }
-        }
-        $state = new State($values, $byHand);
-        $given = new Given([], $person, $state);
-        foreach (array_unique($changed) as $name) {
-            $inputs[$name]->changed($given);
-        }
-        $this->dropWhatIsNotOffered($on, $given, $state);
-        $set = [];
-        foreach ($state->changes() as $name) {
-            $value = isset($inputs[$name]) ? $inputs[$name]->send($state->{$name}) : null;
-            if ($value !== null && $value !== $sent[$name]) {
-                $set[$name] = $value;
+            if ($input instanceof Repeater && $input->only($values[$name], $given) !== $values[$name]) {
+                throw new Refused("The field \"{$name}\" has a field that is not on this form.");
             }
         }
-        return ['set' => (object) $set, 'state' => $this->state($on, $state, $person)];
+        return [$on, $inputs, $values];
+    }
+
+    /**
+     * The file a field was sent, null when it is empty now, and false when it is the one the row has.
+     */
+    private function fileOf(Upload $upload, mixed $value, Checking $checking): File|false|null
+    {
+        $id = is_array($value) ? $value[0] ?? null : null;
+        if (!is_string($id)) {
+            return null;
+        }
+        $path = $checking->row === null ? null : $upload->pathOf($checking->row, $checking->given);
+        if ($path !== null && $id === Upload::idOf($path)) {
+            return false;
+        }
+        return $checking->files->find($id, $checking->given->typed(Person::class), "{$checking->form} {$upload->name}");
+    }
+
+    /**
+     * A block without the fields that write these properties; null when it is one, or nothing is left in it.
+     *
+     * @param list<string> $without
+     */
+    private static function keeping(Block $block, array $without): ?Block
+    {
+        if ($block instanceof Input) {
+            return in_array($block->name, $without, true) ? null : $block;
+        }
+        if (!$block instanceof Group || $block->blocks() === []) {
+            return $block;
+        }
+        $kept = array_filter(array_map(static fn(Block $one): ?Block => self::keeping(
+            $one,
+            $without,
+        ), $block->blocks()));
+        return $kept === [] ? null : $block->holding(array_values($kept));
+    }
+
+    /**
+     * What a repeater starts a row with is an object, be it empty.
+     *
+     * @param array<string, mixed> $values
+     * @return array<string, mixed>
+     */
+    private static function plain(array $values): array
+    {
+        foreach ($values as $name => $value) {
+            if (!is_array($value) || !is_array($value[0] ?? null)) {
+                continue;
+            }
+            $values[$name] = array_map(static fn(array $row): array => [
+                ...$row,
+                'values' => (object) $row['values'],
+            ], $value);
+        }
+        return $values;
     }
 
     /**
@@ -155,13 +444,19 @@ final class Form
      */
     private function dropWhatIsNotOffered(array $on, Given $given, State $state): void
     {
-        $selects = array_filter(self::inputs($on), static fn(Input $input): bool => $input instanceof Select);
+        $selects = array_filter(self::inputs($on), static fn(Input $input): bool => $input instanceof Choice);
         foreach ($selects as $_) {
             $dropped = false;
             foreach ($selects as $select) {
-                $value = $select->send($state->{$select->name});
-                if ($value !== '' && !in_array($value, array_column($select->offered($given), 'value'), true)) {
-                    $state->set($select->name, null);
+                $value = (array) $select->send($state->{$select->name});
+                $values = array_values(array_filter($value, static fn(mixed $one): bool => $one !== ''));
+                // Other models do not come and go with the form, and each would be a question to the database.
+                if ($values === [] || $select instanceof Select && $select->isOfModels()) {
+                    continue;
+                }
+                $offered = $select->offersOf($values, $given);
+                if (count($offered) !== count($values)) {
+                    $state->set($select->name, is_array($select->send(null)) ? $offered : null);
                     $dropped = true;
                 }
             }
@@ -175,9 +470,9 @@ final class Form
      * @param list<array{Block, list<Block>}> $on
      * @return array{hidden: list<string>, required: list<string>, options: object, switches: object}
      */
-    private function state(array $on, State $state, Person $person): array
+    private function state(array $on, State $state, Given $given): array
     {
-        $given = new Given([], $person, $state);
+        $given = $given->with($state);
         $shown = self::shown($on, $given);
         $options = $switches = [];
         foreach ($on as [$block, $around]) {
@@ -186,11 +481,16 @@ final class Form
             }
             if ($block instanceof Select && $block->changing()) {
                 $options[$block->name] = $block->offered($given);
+            } elseif ($block instanceof Select && $block->isSearched()) {
+                $options[$block->name] = $block->chosen((array) $block->send($state->{$block->name}));
+            }
+            if ($block instanceof Repeater) {
+                $options = [...$options, ...$block->chosen($state->{$block->name} ?? [], $given)];
             }
             if ($block instanceof Toggle && $block->isLive()) {
                 // What the browser may do at once when it is switched, before the server has answered.
-                $yes = self::shown($on, new Given([], $person, $state->if($block->name, true)));
-                $no = self::shown($on, new Given([], $person, $state->if($block->name, false)));
+                $yes = self::shown($on, $given->with($state->if($block->name, true)));
+                $no = self::shown($on, $given->with($state->if($block->name, false)));
                 if ($yes !== $no) {
                     $switches[$block->name] = ['on' => $yes, 'off' => $no];
                 }
@@ -210,8 +510,14 @@ final class Form
             if ($block->conditional() && !$block->shown($given)) {
                 $hidden[] = $block->id();
             }
-            if ($block instanceof Input && !self::isHidden($block, $around, $hidden) && $block->isRequired($given)) {
+            if (!$block instanceof Input || self::isHidden($block, $around, $hidden)) {
+                continue;
+            }
+            if ($block->isRequired($given)) {
                 $required[] = $block->name;
+            }
+            if ($block instanceof Repeater) {
+                $required = [...$required, ...$block->requiredOf($given)];
             }
         }
         return ['hidden' => $hidden, 'required' => $required];

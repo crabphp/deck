@@ -53,6 +53,18 @@ final class ProtocolTest extends TestCase
             $cookie = explode(';', $response->getHeaderLine('Set-Cookie') ?: $cookie)[0];
             return json_decode((string) $response->getBody(), flags: JSON_THROW_ON_ERROR);
         };
+        $act = static fn(string $resource, string $action, string $at, array $keys, array $values = []): object => $ask(
+            'POST',
+            '/admin/api/act',
+            [
+                'resource' => $resource,
+                'action' => $action,
+                'at' => $at,
+                'keys' => $keys,
+                'values' => (object) $values,
+                'once' => bin2hex(random_bytes(8)),
+            ],
+        );
         $signIn = ['name' => 'admin', 'password' => 'password'];
         $change = [
             'resource' => 'news',
@@ -61,6 +73,8 @@ final class ProtocolTest extends TestCase
                 'title' => 'Hello, World',
                 'slug' => '',
                 'summary' => '',
+                'body' => '',
+                'cover' => [],
                 'kind' => 'event',
                 'section' => 'client',
                 'is_published' => true,
@@ -81,6 +95,32 @@ final class ProtocolTest extends TestCase
             'form' => ['Screen', $ask('GET', '/admin/api/r/news/new')],
             'change' => ['Change', json_decode((string) json_encode($change))],
             'changed' => ['Changed', $ask('POST', '/admin/api/live', $change)],
+            'list-acting' => ['List', $ask('GET', '/admin/api/r/games')],
+            'dialog' => ['ActForm', $ask('GET', '/admin/api/act?resource=players&action=ban&at=page&key=30')],
+            'dialog-asking' => ['ActForm', $ask('GET', '/admin/api/act?resource=players&action=unban&at=row&key=1')],
+            'did' => ['Done', $act('players', 'ban', 'page', ['30'], ['reason' => 'Sold copies.'])],
+            'did-some' => ['Done', $act('players', 'ban', 'bulk', ['31', '1', '999'], ['reason' => 'Sold copies.'])],
+            'did-not' => ['Failure', $act('players', 'ban', 'page', ['1'], ['reason' => ''])],
+            'form-filled' => ['Screen', $ask('GET', '/admin/api/r/catalogue/1/edit')],
+            'form-refused' => [
+                'Failure',
+                $ask('PATCH', '/admin/api/r/catalogue/1', [
+                    'values' => [
+                        'name' => '',
+                        'slug' => 'A slug',
+                        'system' => 'gba',
+                        'about' => '',
+                        'releases' => [['values' => ['version' => '1.0', 'sha1' => 'none', 'released_on' => '']]],
+                        'boxart' => [],
+                        'tags' => [],
+                        'player_id' => '',
+                    ],
+                    'changed' => ['name', 'slug', 'releases'],
+                    'once' => bin2hex(random_bytes(8)),
+                ]),
+            ],
+            'options-found' => ['Options', $ask('GET', '/admin/api/options?resource=games&field=player_id&q=ada')],
+            'preview-made' => ['Preview', $ask('POST', '/admin/api/preview', ['text' => "# A\n\n- **b** <i>\n"])],
             'failure' => ['Failure', $ask('GET', '/admin/api/r/players/999')],
             // Numbers and charts have no PHP yet, only their place in the protocol, so this one is written by hand.
             'later' => [
@@ -96,7 +136,7 @@ final class ProtocolTest extends TestCase
                 ],
             ],
         ];
-        // Written by hand until PHP answers them.
+        // Written by hand, for states that would take much to come by: the interface's tests rest on what is in them.
         foreach ([
             'screen-actions' => 'Screen',
             'list-actions' => 'List',
@@ -200,6 +240,30 @@ final class ProtocolTest extends TestCase
             ],
             range(2, 27),
         ));
+        $db->table('players')->insertMany(array_map(
+            static fn(int $id): array => [
+                'created_at' => '2025-03-01 08:30:00',
+                'plan' => 'free',
+                'settings' => '[]',
+                'token' => 'never-sent',
+                'id' => $id,
+                'name' => "Player {$id}",
+                'email' => "player-{$id}@example.com",
+                'is_verified' => false,
+            ],
+            range(28, 60),
+        ));
+        $db->table('tags')->insertMany([['id' => 1, 'name' => 'Calm'], ['id' => 2, 'name' => 'Race']]);
+        $db->table('catalogue')->insert([
+            'id' => 1,
+            'name' => 'Lunar Harbor',
+            'slug' => 'lunar-harbor',
+            'system' => 'gba',
+            'about' => 'A **calm** game.',
+            'player_id' => 1,
+        ]);
+        $db->table('releases')->insert(['id' => 1, 'entry_id' => 1, 'version' => '1.0', 'sha1' => sha1('1')]);
+        $db->table('entry_tag')->insert(['entry_id' => 1, 'tag_id' => 1]);
         return $app;
     }
 }

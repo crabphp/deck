@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Demo\Admin;
 
+use Crab\Deck\Action\Action;
 use Crab\Deck\Infolist\Infolist;
+use Crab\Deck\Input\Textarea;
+use Crab\Deck\Input\Toggle;
 use Crab\Deck\Layout\Aside;
+use Crab\Deck\Layout\Note;
 use Crab\Deck\Layout\Section;
 use Crab\Deck\Resource;
 use Crab\Deck\Show\Icon;
@@ -14,6 +18,7 @@ use Crab\Deck\Table\SelectFilter;
 use Crab\Deck\Table\Table;
 use Crab\Deck\Table\YesNoFilter;
 use Crab\Tide\ModelQuery;
+use Demo\Actions\ReplyToTicket;
 use Demo\Models\Ticket;
 
 final class Tickets extends Resource
@@ -47,6 +52,8 @@ final class Tickets extends Resource
             ->filters(YesNoFilter::make('is_open')->label('Open')->default(true), SelectFilter::make('priority'))
             ->defaultSort('created_at', 'desc')
             ->counted()
+            ->actions(self::reply()->quiet(), self::close()->quiet(), self::reopen()->quiet())
+            ->bulkActions(self::close())
             ->empty('Nobody waits for an answer.');
     }
 
@@ -54,15 +61,57 @@ final class Tickets extends Resource
     {
         return $infolist->schema(
             Section::make()->schema(Text::make('body')->label('What they say')),
+            Table::make('Answers')
+                ->rows(static fn(Ticket $ticket): array => $ticket->related('replies')->orderBy('id')->get())
+                ->columns(
+                    Text::make('staff')->label('From'),
+                    Text::make('body')->label('What we said'),
+                    Text::make('created_at')->label('Sent')->since(),
+                )
+                ->empty('Nobody has answered yet.'),
             Aside::make('Ticket')->schema(
                 Text::make('player.name')
                     ->label('From')
-                    ->link(static fn(Ticket $ticket): string => "/admin/r/players/{$ticket->player_id}"),
+                    ->link(static fn(Ticket $ticket): string => Players::to($ticket->player_id)),
                 Text::make('priority')->badge(self::PRIORITIES),
                 Icon::make('is_open')->label('Open')->yesNo(),
                 Text::make('created_at')->label('Sent'),
                 Text::make('id')->mono(),
             ),
-        );
+        )->actions(self::reply(), self::close(), self::reopen());
+    }
+
+    public static function reply(): Action
+    {
+        return Action::make('reply')
+            ->mark('reply')
+            ->schema(
+                Note::make(static fn(Ticket $ticket): string => $ticket->body),
+                Textarea::make('body')->label('Answer')->required()->max(10_000),
+                Toggle::make('close')->label('Close the ticket'),
+            )
+            ->visible(static fn(Ticket $ticket): bool => $ticket->is_open)
+            ->run(ReplyToTicket::class)
+            ->done('Answer sent');
+    }
+
+    public static function close(): Action
+    {
+        return Action::make('close')
+            ->mark('lock')
+            ->color('gray')
+            ->confirm('Close without an answer?')
+            ->visible(static fn(Ticket $ticket): bool => $ticket->is_open)
+            ->run(static fn(Ticket $ticket) => $ticket->save(['is_open' => false]))
+            ->done('Ticket closed');
+    }
+
+    public static function reopen(): Action
+    {
+        return Action::make('reopen')
+            ->mark('unlock')
+            ->visible(static fn(Ticket $ticket): bool => !$ticket->is_open)
+            ->run(static fn(Ticket $ticket) => $ticket->save(['is_open' => true]))
+            ->done('Ticket is open again');
     }
 }

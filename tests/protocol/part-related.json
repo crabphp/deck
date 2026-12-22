@@ -69,9 +69,48 @@
         }
     ],
     "sort": "title",
-    "actions": [],
-    "bulk": [],
-    "header": [],
+    "actions": [
+        {
+            "name": "download",
+            "label": "Download",
+            "mark": "download",
+            "quiet": true,
+            "newTab": true
+        },
+        {
+            "name": "edit",
+            "label": "Edit",
+            "mark": "edit",
+            "quiet": true
+        }
+    ],
+    "bulk": [
+        {
+            "name": "find-boxart",
+            "label": "Find boxart",
+            "mark": "search",
+            "queued": true
+        },
+        {
+            "name": "delete",
+            "label": "Delete",
+            "mark": "trash",
+            "color": "red",
+            "confirm": {
+                "title": "Delete the chosen games?",
+                "text": "This cannot be undone.",
+                "button": "Delete"
+            }
+        }
+    ],
+    "header": [
+        {
+            "name": "create",
+            "label": "New game",
+            "mark": "plus",
+            "form": true
+        }
+    ],
     "rows": [
         {
             "key": "7",
@@ -92,7 +131,14 @@
                     "tip": "20 Dec 2026, 12:00"
                 }
             ],
-            "can": []
+            "can": [
+                "download",
+                "edit"
+            ],
+            "links": {
+                "download": "http://127.0.0.1:8099/games/7/download",
+                "edit": "/r/games/7/edit"
+            }
         }
     ],
     "next": null,

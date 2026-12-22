@@ -14,6 +14,7 @@ use Crab\Database\DatabasePlugin;
 use Crab\Deck\Access;
 use Crab\Deck\Block;
 use Crab\Deck\DeckPlugin;
+use Crab\Deck\File\Files;
 use Crab\Deck\Form\Form;
 use Crab\Deck\Given;
 use Crab\Deck\Infolist\Infolist;
@@ -22,6 +23,7 @@ use Crab\Deck\Person;
 use Crab\Deck\Place;
 use Crab\Deck\Resource;
 use Crab\Deck\Session\SignedIn;
+use Crab\Storage\StoragePlugin;
 use Crab\Testing\Api;
 use Crab\Testing\FrozenClock;
 use Crab\Tide\Description;
@@ -48,10 +50,17 @@ abstract class PanelTestCase extends TestCase
             'database' => ['connections' => ['main' => ['dsn' => 'sqlite::memory:']]],
             'log' => ['path' => 'php://memory'],
             'cache' => ['store' => 'array'],
+            'storage' => ['default' => 'memory', 'disks' => ['memory' => ['driver' => 'memory']]],
             ...$config,
         ]));
         $app->container->instance(Clock::class, new FrozenClock(self::NOW));
-        $app->register(new CachePlugin(), new DatabasePlugin(), new TidePlugin(), new DeckPlugin($show));
+        $app->register(
+            new CachePlugin(),
+            new DatabasePlugin(),
+            new StoragePlugin(),
+            new TidePlugin(),
+            new DeckPlugin($show),
+        );
         if ($access !== null) {
             $app->container->instance(Access::class, $access);
             $app->container->instance(SignedIn::class, new ByHeader());
@@ -121,6 +130,16 @@ abstract class PanelTestCase extends TestCase
         $row = $infolist->read(Book::query(), $book);
         self::assertInstanceOf(Book::class, $row);
         return $infolist->draw($row, Given::to(new Person('1', 'Ada'), new Everyone()))[0] ?? [];
+    }
+
+    protected function given(string $person): Given
+    {
+        return Given::to(new Person($person, ucfirst($person)), new Everyone());
+    }
+
+    protected function files(): Files
+    {
+        return $this->app([])->container->get(Files::class);
     }
 
     protected function refusal(\Closure $do): string

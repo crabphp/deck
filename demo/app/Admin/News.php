@@ -5,37 +5,43 @@ declare(strict_types=1);
 namespace Demo\Admin;
 
 use Crab\Contracts\Clock\Clock;
+use Crab\Contracts\Storage\Storage;
 use Crab\Deck\Form\Form;
 use Crab\Deck\Form\State;
 use Crab\Deck\Infolist\Infolist;
 use Crab\Deck\Input\DateTimePicker;
+use Crab\Deck\Input\MarkdownEditor;
 use Crab\Deck\Input\Select;
 use Crab\Deck\Input\Textarea;
 use Crab\Deck\Input\TextInput;
 use Crab\Deck\Input\Toggle;
+use Crab\Deck\Input\Upload;
 use Crab\Deck\Layout\Aside;
-use Crab\Deck\Layout\Note;
 use Crab\Deck\Layout\Section;
+use Crab\Deck\Person;
 use Crab\Deck\Resource;
+use Crab\Deck\Show\Code;
 use Crab\Deck\Show\Icon;
+use Crab\Deck\Show\Image;
 use Crab\Deck\Show\Text;
 use Crab\Deck\Table\SelectFilter;
 use Crab\Deck\Table\Table;
 use Crab\Tide\ModelQuery;
+use Demo\Actions\StoreCover;
 use Demo\Models\Kind;
 use Demo\Models\Post;
 use Demo\Slug;
 
 /**
- * Its form is the trial of live fields: a title that writes the slug, a kind
- * that changes the sections there are, and a switch that shows a date.
+ * Its form has live fields: a title that writes the slug, a kind that changes
+ * the sections there are, and a switch that shows a date and asks for the text.
  */
 final class News extends Resource
 {
     public string $model = Post::class;
     public string $group = 'Library';
     public string $mark = 'news';
-    public array $can = ['create'];
+    public array $can = ['create', 'edit', 'delete'];
 
     public function table(Table $table): Table
     {
@@ -68,10 +74,31 @@ final class News extends Resource
             ->perPage(10);
     }
 
+    /**
+     * Whoever writes it is its author.
+     *
+     * @param array<string, mixed> $values
+     * @return array<string, mixed>
+     */
+    public function saving(array $values, State $state, Person $person): array
+    {
+        return $state->isNew() ? [...$values, 'author' => $person->name] : $values;
+    }
+
     public function infolist(Infolist $infolist): Infolist
     {
         return $infolist->schema(
-            Section::make()->schema(Text::make('title')->big(), Text::make('summary')->placeholder('Not written yet')),
+            Section::make()->schema(
+                Image::make('cover.path')
+                    ->label('Cover')
+                    ->format(
+                        static fn(string $value, Storage $storage): string => $storage->disk('public')->url($value),
+                    )
+                    ->placeholder('No cover'),
+                Text::make('title')->big(),
+                Text::make('summary')->placeholder('Not written yet'),
+                Code::make('body')->label('Text')->placeholder('Not written yet'),
+            ),
             Aside::make('Publishing')->schema(
                 Text::make('kind')->badge(['release' => 'green', 'event' => 'blue']),
                 Text::make('section')->format(
@@ -79,6 +106,7 @@ final class News extends Resource
                 ),
                 Icon::make('is_published')->label('Published')->yesNo(),
                 Text::make('published_at')->label('Published on')->placeholder('Not yet'),
+                Text::make('author')->placeholder('Unknown'),
                 Text::make('slug')->mono()->copyable(),
             ),
         );
@@ -87,18 +115,24 @@ final class News extends Resource
     public function form(Form $form): Form
     {
         return $form->schema(
-            Note::make('This form is a trial. What you write is not saved.'),
             Section::make('Content')->schema(
                 TextInput::make('title')
                     ->required()
+                    ->max(255)
                     ->placeholder('What happened')
-                    ->live(static fn(State $state) => $state->byHand('slug')
-                        ? null
-                        : $state->set('slug', Slug::of($state->title))),
+                    ->live(static fn(State $state) => $state->isNew() && !$state->byHand('slug')
+                        ? $state->set('slug', Slug::of($state->title))
+                        : null),
                 TextInput::make('slug')
                     ->required()
-                    ->help('The end of its address. It follows the title until you change it.'),
-                Textarea::make('summary')->required(static fn(State $state): bool => $state->is_published),
+                    ->max(255)
+                    ->regex('^[a-z0-9]+(-[a-z0-9]+)*$', 'takes small letters, digits and dashes')
+                    ->unique()
+                    ->help('The end of its address. In a new post it follows the title until you change it.'),
+                Textarea::make('summary')->max(500)->help('A few words for the list of news.'),
+                MarkdownEditor::make('body')
+                    ->label('Text')
+                    ->required(static fn(State $state): bool => $state->is_published),
             ),
             Section::make('Where it goes')
                 ->columns(2)
@@ -120,6 +154,12 @@ final class News extends Resource
                     ->required(static fn(State $state): bool => $state->is_published)
                     ->visible(static fn(State $state): bool => $state->is_published),
             ),
+            Aside::make('Cover')->schema(Upload::make('cover')
+                ->images()
+                ->max('12 MB')
+                ->help('JPEG, PNG or WebP, up to 12 MB.')
+                ->store(StoreCover::class)
+                ->current(static fn(Post $post, StoreCover $covers): ?string => $covers->urlOf($post))),
         );
     }
 }

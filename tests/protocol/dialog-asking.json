@@ -1,0 +1,20 @@
+{
+    "title": "Unban Ada Nguyễn?",
+    "button": "Unban",
+    "color": "gray",
+    "blocks": [],
+    "form": {
+        "resource": "players",
+        "key": "1",
+        "action": "unban",
+        "at": "row",
+        "button": "Unban",
+        "values": {},
+        "state": {
+            "hidden": [],
+            "required": [],
+            "options": {},
+            "switches": {}
+        }
+    }
+}

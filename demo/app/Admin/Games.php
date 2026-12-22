@@ -4,15 +4,25 @@ declare(strict_types=1);
 
 namespace Demo\Admin;
 
+use Crab\Contracts\Config\Config;
+use Crab\Deck\Action\Action;
+use Crab\Deck\Action\DeleteAction;
+use Crab\Deck\Action\EditAction;
+use Crab\Deck\Action\LinkAction;
+use Crab\Deck\Form\Form;
 use Crab\Deck\Infolist\Infolist;
+use Crab\Deck\Input\Select;
+use Crab\Deck\Input\TextInput;
 use Crab\Deck\Layout\Aside;
 use Crab\Deck\Layout\Section;
 use Crab\Deck\Resource;
+use Crab\Deck\Show\Image;
 use Crab\Deck\Show\Text;
 use Crab\Deck\Table\Related;
 use Crab\Deck\Table\SelectFilter;
 use Crab\Deck\Table\Table;
 use Crab\Deck\Table\YesNoFilter;
+use Demo\Actions\FindBoxart;
 use Demo\Models\Game;
 
 final class Games extends Resource
@@ -20,6 +30,7 @@ final class Games extends Resource
     public string $model = Game::class;
     public string $group = 'Library';
     public string $mark = 'gamepad';
+    public array $can = ['create', 'edit', 'delete'];
 
     public function table(Table $table): Table
     {
@@ -39,10 +50,43 @@ final class Games extends Resource
                     ->copyable()
                     ->searchable()
                     ->toggleable(shown: false),
+                Image::make('boxart')->toggleable(),
             )
             ->filters(SelectFilter::make('system'), YesNoFilter::make('played_at')->label('Played'))
             ->defaultSort('created_at', 'desc')
+            ->actions(
+                LinkAction::make('download')
+                    ->mark('download')
+                    ->quiet()
+                    ->url(
+                        static fn(Game $game, Config $config): string => "{$config->get(
+                            'app.url',
+                        )}/games/{$game->id}/download",
+                    )
+                    ->newTab()
+                    // A game never played was never sent whole.
+                    ->enabled(static fn(Game $game): bool => $game->played_at !== null),
+                EditAction::make()->quiet(),
+            )
+            ->bulkActions(
+                Action::make('find-boxart')->mark('search')->queued()->run(FindBoxart::class),
+                DeleteAction::make(),
+            )
             ->empty('No games yet.');
+    }
+
+    public function form(Form $form): Form
+    {
+        return $form->schema(Section::make()->schema(
+            TextInput::make('title')->required()->max(255),
+            Select::make('system')->required()->placeholder('Choose one'),
+            Select::make('player.name')->required()->placeholder('Whose is it?'),
+            TextInput::make('sha1')
+                ->label('SHA-1')
+                ->required()
+                ->regex('^[0-9a-f]{40}$', 'must be 40 letters a to f and digits'),
+            TextInput::make('size')->label('Size in bytes')->required()->min(1),
+        ));
     }
 
     public function infolist(Infolist $infolist): Infolist
@@ -55,25 +99,13 @@ final class Games extends Resource
                     Text::make('system')->badge(['gba' => 'blue', 'psx' => 'amber']),
                     Text::make('player.name')
                         ->label('Player')
-                        ->link(static fn(Game $game): string => "/admin/r/players/{$game->player_id}"),
+                        ->link(static fn(Game $game): string => Players::to($game->player_id)),
                     Text::make('size')->fileSize(),
                 ),
             Section::make('Technical details')
                 ->closed()
                 ->schema(Text::make('sha1')->label('SHA-1')->mono()->copyable()),
-            // Every one is of this game, so that column would say one thing in each row.
-            Related::make('saves', Saves::class)->table(
-                static fn(Table $table): Table => $table
-                    ->columns(
-                        Text::make('player.name')->label('Player')->searchable()->sortable(),
-                        Text::make('note'),
-                        Text::make('slot')->sortable(),
-                        Text::make('kind')->badge(),
-                        Text::make('created_at')->label('Made')->since()->sortable(),
-                    )
-                    ->defaultSort('created_at', 'desc')
-                    ->perPage(10),
-            ),
+            Related::make('saves', Saves::class),
             Aside::make('Record')->schema(
                 Text::make('id')->mono(),
                 Text::make('created_at')->label('Added'),

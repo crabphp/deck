@@ -18,7 +18,7 @@ class DateTimePicker extends Input
     /**
      * As a browser's own field for a date and time writes one.
      */
-    private const string FORM = '!Y-m-d\TH:i';
+    protected const string FORM = 'Y-m-d\TH:i';
 
     public function is(): string
     {
@@ -30,11 +30,14 @@ class DateTimePicker extends Input
         if ($sent === null || $sent === '') {
             return null;
         }
-        $date = is_string($sent) ? \DateTimeImmutable::createFromFormat(self::FORM, $sent) : false;
+        $date = is_string($sent) ? \DateTimeImmutable::createFromFormat('!' . static::FORM, $sent) : false;
         // A day the calendar does not have, 30 February, is read as another one.
-        return $date !== false && $date->format('Y-m-d\TH:i') === $sent
+        return $date !== false && $date->format(static::FORM) === $sent
             ? $date
-            : throw new \InvalidArgumentException('takes a date and time, such as 2026-01-31T12:00');
+            : throw new \InvalidArgumentException(
+                'takes a ' . $this->kind() . ', such as '
+                    . new \DateTimeImmutable('2026-01-31 12:00')->format(static::FORM),
+            );
     }
 
     public function send(mixed $value): string
@@ -43,9 +46,17 @@ class DateTimePicker extends Input
             $value === null => '',
             $value instanceof \DateTimeInterface => \DateTimeImmutable::createFromInterface($value)
                 ->setTimezone(new \DateTimeZone(date_default_timezone_get()))
-                ->format('Y-m-d\TH:i'),
+                ->format(static::FORM),
             default => throw $this->cannotHold($value),
         };
+    }
+
+    /**
+     * What it takes, in words.
+     */
+    protected function kind(): string
+    {
+        return 'date and time';
     }
 
     protected function describe(Given $given): array

@@ -1,0 +1,206 @@
+{
+    "title": "Edit Lunar Harbor",
+    "blocks": [
+        {
+            "is": "section",
+            "in": [
+                {
+                    "is": "text-input",
+                    "id": "0.0",
+                    "name": "name",
+                    "label": "Name",
+                    "live": true,
+                    "max": 255
+                },
+                {
+                    "is": "text-input",
+                    "id": "0.1",
+                    "name": "slug",
+                    "label": "Slug",
+                    "max": 255
+                },
+                {
+                    "is": "radio",
+                    "id": "0.2",
+                    "name": "system",
+                    "label": "System",
+                    "options": [
+                        {
+                            "value": "nes",
+                            "label": "NES"
+                        },
+                        {
+                            "value": "snes",
+                            "label": "SNES"
+                        },
+                        {
+                            "value": "gb",
+                            "label": "GB"
+                        },
+                        {
+                            "value": "gba",
+                            "label": "GBA"
+                        },
+                        {
+                            "value": "n64",
+                            "label": "N64"
+                        },
+                        {
+                            "value": "psx",
+                            "label": "PlayStation"
+                        }
+                    ]
+                },
+                {
+                    "is": "markdown",
+                    "id": "0.3",
+                    "name": "about",
+                    "label": "About",
+                    "placeholder": "What kind of game it is",
+                    "max": 20000
+                }
+            ]
+        },
+        {
+            "is": "section",
+            "title": "Releases",
+            "in": [
+                {
+                    "is": "repeater",
+                    "id": "1.0",
+                    "name": "releases",
+                    "label": "Releases",
+                    "in": [
+                        {
+                            "is": "text-input",
+                            "id": "1.0.0",
+                            "name": "version",
+                            "label": "Version",
+                            "placeholder": "1.0",
+                            "max": 40
+                        },
+                        {
+                            "is": "text-input",
+                            "id": "1.0.1",
+                            "name": "sha1",
+                            "label": "SHA-1"
+                        },
+                        {
+                            "is": "date",
+                            "id": "1.0.2",
+                            "name": "released_on",
+                            "label": "Released"
+                        }
+                    ],
+                    "columns": 3,
+                    "add": "Add release",
+                    "min": 1,
+                    "start": {
+                        "version": "",
+                        "sha1": "",
+                        "released_on": ""
+                    }
+                }
+            ]
+        },
+        {
+            "is": "aside",
+            "title": "Box",
+            "in": [
+                {
+                    "is": "upload",
+                    "id": "2.0",
+                    "name": "boxart",
+                    "label": "Boxart",
+                    "accept": [
+                        "image/jpeg",
+                        "image/png",
+                        "image/webp",
+                        "image/gif",
+                        "image/avif"
+                    ],
+                    "image": true,
+                    "max": 5242880
+                }
+            ]
+        },
+        {
+            "is": "aside",
+            "title": "More",
+            "in": [
+                {
+                    "is": "select",
+                    "id": "3.0",
+                    "name": "tags",
+                    "label": "Tags",
+                    "options": [
+                        {
+                            "value": "1",
+                            "label": "Calm"
+                        },
+                        {
+                            "value": "2",
+                            "label": "Race"
+                        }
+                    ],
+                    "many": true
+                },
+                {
+                    "is": "select",
+                    "id": "3.1",
+                    "name": "player_id",
+                    "label": "Found by",
+                    "placeholder": "Nobody",
+                    "search": true
+                }
+            ]
+        }
+    ],
+    "form": {
+        "resource": "catalogue",
+        "key": "1",
+        "button": "Save",
+        "values": {
+            "name": "Lunar Harbor",
+            "slug": "lunar-harbor",
+            "system": "gba",
+            "about": "A **calm** game.",
+            "releases": [
+                {
+                    "key": "1",
+                    "values": {
+                        "version": "1.0",
+                        "sha1": "356a192b7913b04c54574d18c28d46e6395428ab",
+                        "released_on": ""
+                    }
+                }
+            ],
+            "boxart": [],
+            "tags": [
+                "1"
+            ],
+            "player_id": "1"
+        },
+        "state": {
+            "hidden": [],
+            "required": [
+                "name",
+                "slug",
+                "system",
+                "releases",
+                "releases.version",
+                "releases.sha1"
+            ],
+            "options": {
+                "player_id": [
+                    {
+                        "value": "1",
+                        "label": "Ada Nguyễn"
+                    }
+                ]
+            },
+            "switches": {}
+        }
+    },
+    "actions": []
+}

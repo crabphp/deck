@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Demo\Models;
 
+use Crab\Tide\HasOne;
 use Crab\Tide\Model;
 use Crab\Tide\Table;
 
@@ -20,6 +21,11 @@ final class Post extends Model
     public Kind $kind;
     public string $section;
     public ?string $summary;
+    public ?string $body;
+    public ?string $author;
     public bool $is_published;
     public ?\DateTimeImmutable $published_at;
+
+    #[HasOne]
+    public ?Cover $cover;
 }

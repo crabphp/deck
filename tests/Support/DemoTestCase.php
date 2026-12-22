@@ -80,7 +80,24 @@ abstract class DemoTestCase extends TestCase
         $app->container->instance(Clock::class, new FrozenClock(self::NOW));
         $app->container->instance(Store::class, new ArrayStore());
         $app->container->instance(DatabaseContract::class, $this->db);
-        foreach (['news', 'tickets', 'saves', 'games', 'players', 'deck_sessions'] as $table) {
+        foreach ([
+            'entry_tag',
+            'tags',
+            'releases',
+            'catalogue',
+            'replies',
+            'covers',
+            'news',
+            'tickets',
+            'saves',
+            'games',
+            'players',
+            'deck_sessions',
+            'deck_files',
+            'deck_runs',
+            'deck_run_rows',
+            'jobs',
+        ] as $table) {
             $this->db->execute("drop table if exists {$table}");
         }
         foreach (glob(dirname(__DIR__, 2) . '/demo/database/migrations/*.php') ?: [] as $file) {

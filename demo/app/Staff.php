@@ -16,7 +16,7 @@ use Demo\Admin\Welcome;
 
 /**
  * Two people, both with the password "password": admin, who may see
- * everything, and support, who may see players and tickets only.
+ * and do everything, and support, who may see players and tickets, and answer tickets.
  */
 final readonly class Staff implements Access
 {
@@ -41,6 +41,10 @@ final readonly class Staff implements Access
 
     public function may(Person $person, string $do, Resource|Page $on, ?Model $row): bool
     {
-        return $person->id === 'admin' || in_array($on::class, [Welcome::class, Players::class, Tickets::class], true);
+        return match (true) {
+            $person->id === 'admin' => true,
+            $on instanceof Tickets => in_array($do, ['see', 'reply', 'close', 'reopen'], true),
+            default => $do === 'see' && ($on instanceof Players || $on instanceof Welcome),
+        };
     }
 }

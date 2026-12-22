@@ -33,7 +33,7 @@ final class FormTest extends PanelTestCase
 
     public function testANewFormSaysWhatItHoldsAndWhatIsShown(): void
     {
-        $open = $this->form()->open(new Person('ada', 'Ada'));
+        $open = $this->form()->open($this->given('ada'), $this->files());
         self::assertEquals((object) [...self::EMPTY, 'note' => 'Hello Ada'], $open['values']);
         self::assertSame(['2', '4.0'], $open['state']['hidden']);
         self::assertSame(['title', 'level'], $open['state']['required']);
@@ -49,7 +49,7 @@ final class FormTest extends PanelTestCase
 
     public function testASwitchSaysAtOnceWhatItShowsAndRequires(): void
     {
-        $switches = (array) $this->form()->open(new Person('ada', 'Ada'))['state']['switches'];
+        $switches = (array) $this->form()->open($this->given('ada'), $this->files())['state']['switches'];
         self::assertSame(
             [
                 'on' => ['hidden' => ['4.0'], 'required' => ['title', 'sold_at', 'level']],
@@ -129,10 +129,13 @@ final class FormTest extends PanelTestCase
                 ->visible(static fn(Person $person): bool => $person->id === 'staff')
                 ->schema(TextInput::make('note')->default('for staff')),
         );
-        $staff = new Person('staff', 'Staff');
-        $guest = new Person('guest', 'Guest');
-        self::assertCount(2, $form->open($staff)['blocks']);
-        self::assertStringNotContainsStringIgnoringCase('staff', (string) json_encode($form->open($guest)));
+        $staff = $this->given('staff');
+        $guest = $this->given('guest');
+        self::assertCount(2, $form->open($staff, $this->files())['blocks']);
+        self::assertStringNotContainsStringIgnoringCase(
+            'staff',
+            (string) json_encode($form->open($guest, $this->files())),
+        );
         $changed = $form->change($staff, ['title' => 'a', 'note' => ''], ['title'], []);
         self::assertEquals((object) ['note' => 'set by the title'], $changed['set']);
         // The guest's title still runs, and what it set elsewhere is not told.
@@ -231,6 +234,6 @@ final class FormTest extends PanelTestCase
      */
     private function change(array $sent, array $changed, array $byHand = []): array
     {
-        return $this->form()->change(new Person('ada', 'Ada'), $sent, $changed, $byHand);
+        return $this->form()->change($this->given('ada'), $sent, $changed, $byHand);
     }
 }

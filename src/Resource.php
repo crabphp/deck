@@ -23,12 +23,17 @@ use Crab\Tide\Model;
  *         }
  *     }
  *
- * Three more methods are read when a resource has them. They are given what
+ * Four more methods are read when a resource has them. They are given what
  * they name by its type, services included, so they are not declared here:
  *
  *     public function query(UserQuery $users): UserQuery      which rows there are at all
  *     public function title(User $user): string               what one is called, in place of $title
  *     public function badge(TicketQuery $tickets): int        the number in the menu, when it is not 0
+ *     public function saving(array $values, State $state, Person $person): array
+ *                                                             what is written, with what nobody fills in
+ *
+ * One that is close to these names and is none of them is taken for a
+ * misspelling, and the server does not start.
  *
  * It is made once a worker and asked for each part once, and what it
  * answers is kept for every request. So it holds no request, person or row,
@@ -62,11 +67,22 @@ abstract class Resource
     public string $mark = '';
 
     /**
-     * What can be done to a row besides looking at it: "create", "edit", "delete".
+     * What can be done to a row besides looking at it: "create", "edit", "delete". The buttons for it are there by
+     * themselves, and Access::may() is asked for each person and row.
      *
      * @var list<string>
      */
     public array $can = [];
+
+    /**
+     * The page of a row, for link(), rowLink() and Done: Players::to($game->player_id).
+     */
+    final public static function to(int|string $key): string
+    {
+        return (
+            '/r/' . Panel::slug(new \ReflectionClass(static::class)->getShortName()) . '/' . rawurlencode((string) $key)
+        );
+    }
 
     public function table(Table $table): Table
     {

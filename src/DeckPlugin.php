@@ -13,18 +13,30 @@ use Crab\Contracts\Routing\Router;
 use Crab\Deck\Commands\Check;
 use Crab\Deck\Commands\Install;
 use Crab\Deck\Http\ChangeForm;
+use Crab\Deck\Http\DeleteRow;
+use Crab\Deck\Http\DoAct;
 use Crab\Deck\Http\Gate;
 use Crab\Deck\Http\NeverKept;
+use Crab\Deck\Http\Preview;
+use Crab\Deck\Http\SaveNew;
+use Crab\Deck\Http\SaveRow;
+use Crab\Deck\Http\SaysFields;
+use Crab\Deck\Http\ShowAct;
 use Crab\Deck\Http\ShowApp;
 use Crab\Deck\Http\ShowAsset;
+use Crab\Deck\Http\ShowEdit;
+use Crab\Deck\Http\ShowFile;
 use Crab\Deck\Http\ShowList;
 use Crab\Deck\Http\ShowNew;
+use Crab\Deck\Http\ShowOptions;
 use Crab\Deck\Http\ShowPage;
 use Crab\Deck\Http\ShowPanel;
 use Crab\Deck\Http\ShowPart;
 use Crab\Deck\Http\ShowRow;
+use Crab\Deck\Http\ShowRun;
 use Crab\Deck\Http\SignIn;
 use Crab\Deck\Http\SignOut;
+use Crab\Deck\Http\TakeFile;
 use Crab\Deck\Session\SignedIn;
 use Crab\Deck\Session\Visitor;
 use Crab\Http\SameOrigin;
@@ -84,7 +96,7 @@ final readonly class DeckPlugin implements Plugin
                     $router->delete('/session', SignOut::class);
                 });
             $router
-                ->middleware(NeverKept::class, Gate::class, SameOrigin::class)
+                ->middleware(NeverKept::class, Gate::class, SameOrigin::class, SaysFields::class)
                 ->prefix('/api')
                 ->group(static function (Router $router): void {
                     $router->get('/panel', ShowPanel::class);
@@ -92,8 +104,19 @@ final readonly class DeckPlugin implements Plugin
                     $router->get('/part', ShowPart::class);
                     $router->get('/r/{resource}', ShowList::class);
                     $router->get('/r/{resource}/new', ShowNew::class);
+                    $router->post('/r/{resource}', SaveNew::class);
                     $router->get('/r/{resource}/{key}', ShowRow::class);
+                    $router->patch('/r/{resource}/{key}', SaveRow::class);
+                    $router->delete('/r/{resource}/{key}', DeleteRow::class);
+                    $router->get('/r/{resource}/{key}/edit', ShowEdit::class);
+                    $router->get('/act', ShowAct::class);
+                    $router->post('/act', DoAct::class);
+                    $router->get('/runs/{run}', ShowRun::class);
                     $router->post('/live', ChangeForm::class);
+                    $router->get('/options', ShowOptions::class);
+                    $router->post('/files', TakeFile::class);
+                    $router->get('/file', ShowFile::class);
+                    $router->post('/preview', Preview::class);
                 });
             $router->get('/assets/{file}', ShowAsset::class);
             // Every other address is a screen, which the interface draws.
