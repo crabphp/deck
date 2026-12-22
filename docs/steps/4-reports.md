@@ -43,3 +43,17 @@ interface Chart { title: string; text?: string; is: "line" | "bar"; labels: stri
 ## Done when
 
 As before: merged, built, CI green, `docs/steps/4-report-php.md` and `4-report-ui.md`, everything started is stopped, `PHP DONE` or `UI DONE`. The PHP report ends with the table of Rebit's admin once more, in which nothing is missing, or says what is and why.
+
+## Changes to the protocol
+
+Made by `deck-php`, and agreed with `deck-ui`. The types and what each means are in `src/Protocol/Protocol.php`.
+
+1. **Two sets of filters.** In the browser's address and in `GET /api/p/{page}` a page's filters are `filter[name]`, as a list's. In `GET /api/part` they are `on[name]`, and `filter[name]` stays the part's own, so that a page and a list on it may both have a "plan".
+2. **`Filter.kept`**: one that always has a value and cannot be taken off. A page's or a chart's filter with a default is one, as what it is for would otherwise be asked with nothing.
+3. **`Filter.search`** with `GET /api/options?resource=&filter=&q=`, or with `owner` and `part`, or `page` and `part`, for a list inside a page. `options` then has only what is chosen.
+4. **`page` in place of `resource`** wherever it is said which form or action is meant. An action of a page, or of a section in it, has `at=page` and no key; one of a list on a page has `page` and `part`, and no `owner`.
+5. **`Series.shown`** is always there, with the unit in it. **No second axis**: two charts beside each other on the same days say it better. **`Series.color`** only where it means something.
+6. **Blocks that load later** have `wide`, `anchor`, `every` and `height`, on a row's page too.
+7. **`Deck-Again: 1`** is sent with what is asked for again by `every`, and does not prolong the session.
+8. **`Save.opened`**: what each changed repeater held when the form was opened. PHP finds out from it what was taken away and what was changed, so nothing is lost of what another did meanwhile. `FormStart.values` has it already: it is sent back as it came.
+9. **`Value.html`** beside the plain text; **`Section.text`**, **`List.text`**, **`Screen.text`**; **`radio.inline`**; **`upload.cut`**, `true` or a `Ratio`.

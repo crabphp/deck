@@ -23,6 +23,7 @@ export interface Value {
   copy?: string;
   image?: string;
   code?: "json" | "text";
+  html?: string;
 }
 
 /** One choice of a select. */
@@ -59,9 +60,10 @@ export interface SignIn {
   password: string;
 }
 
-/** GET /api/r/{resource}, and /api/part?resource=&key=&id= for one inside a row's page. Both take q, sort, filter[name] and after. */
+/** GET /api/r/{resource}, and GET /api/part for one inside a page. Both take q, sort, filter[name] and after. */
 export interface List {
   title: string;
+  text?: string;
   search?: string;
   columns: Column[];
   filters: Filter[];
@@ -104,15 +106,60 @@ export interface Filter {
   name: string;
   label: string;
   options?: Option[];
+  search?: true;
+  kept?: true;
   value: string | null;
 }
 
 /** GET /api/p/{page}, /api/r/{resource}/{key}, /api/r/{resource}/new and /api/r/{resource}/{key}/edit: one screen. */
 export interface Screen {
   title: string;
+  text?: string;
+  filters?: Filter[];
   blocks: Block[];
   form?: FormStart;
   actions: Act[];
+}
+
+/** GET /api/part?page=&id=, or ?resource=&key=&id= on a row's page, for a block "stats": some numbers. Every part of a page is asked for so. It takes the page's filters as on[name], and filter[name] is a filter of its own. */
+export interface Stats {
+  title: string;
+  text?: string;
+  stats: Stat[];
+}
+
+/** A number, written as it is shown, with some words under it and how it went lately. */
+export interface Stat {
+  label: string;
+  value: string;
+  text?: string;
+  color?: Color;
+  mark?: Mark;
+  trend?: number[];
+  link?: string;
+}
+
+/** The same for a block "chart". Each series has a value for each label, or null where there is none. "min" and "max" are the ends of the axis when it is said where they are, and "unit" is what is counted. What is stacked may have values below nothing, which are stacked downwards. */
+export interface Chart {
+  title: string;
+  text?: string;
+  is: "line" | "bar";
+  labels: string[];
+  series: Series[];
+  unit?: string;
+  min?: number;
+  max?: number;
+  stacked?: true;
+  filters?: Filter[];
+  empty?: string;
+}
+
+/** One line, or the bars of one colour. "shown" has each value as it is written, unit and all. A "color" is only there when it means something; any other is the interface's to choose. */
+export interface Series {
+  name: string;
+  values: (number | null)[];
+  shown: (string | null)[];
+  color?: Color;
 }
 
 /** Something to do. One with a "link" is a link. One with a "form" is asked for with GET /api/act when it is pressed, which has the dialog to show, be it one without fields. One with "confirm" alone has its dialog here. "quiet" shows the mark alone, with the label for those who hear it. On a screen "off" is one that cannot be used now; in a list the row says so. */
@@ -137,7 +184,7 @@ export interface Confirm {
   button: string;
 }
 
-/** GET /api/act?resource=&action=&at=, with key, or with owner and part, as they apply: the dialog of an action. For several rows it has no key. */
+/** GET /api/act?resource=&action=&at=, or page= in place of resource=, with key, or with owner and part, as they apply: the dialog of an action. For several rows it has no key. */
 export interface ActForm {
   title: string;
   text?: string;
@@ -147,9 +194,10 @@ export interface ActForm {
   form: FormStart;
 }
 
-/** POST /api/act: does it, to the rows of these keys: one with at=row and at=page, one or more with at=bulk, none with at=header. It answers Done, or 422 with the form's errors. "once" is a text of the browser's own making, at least 16 characters of A-Z, a-z, 0-9, "-" and "_", new for each time something is meant to be done, and the same when it is only sent again: what was done already is then not done twice, and answered as it was. After an error that has a status it may be used again. */
+/** POST /api/act: does it, to the rows of these keys: one with at=row and at=page, one or more with at=bulk, none with at=header and on a page that is about no row. It answers Done, or 422 with the form's errors. "once" is a text of the browser's own making, at least 16 characters of A-Z, a-z, 0-9, "-" and "_", new for each time something is meant to be done, and the same when it is only sent again: what was done already is then not done twice, and answered as it was. After an error that has a status it may be used again. */
 export interface ActNow {
-  resource: string;
+  resource?: string;
+  page?: string;
   action: string;
   at: At;
   owner?: string;
@@ -159,10 +207,11 @@ export interface ActNow {
   once: string;
 }
 
-/** POST /api/r/{resource} makes a row and PATCH /api/r/{resource}/{key} changes one; both answer Done. The values are the whole form's, and "changed" names those that are not what the form opened with, by whoever: only they are written. A new row is written whole. DELETE /api/r/{resource}/{key} has no body and answers Done. */
+/** POST /api/r/{resource} makes a row and PATCH /api/r/{resource}/{key} changes one; both answer Done. The values are the whole form's, and "changed" names those that are not what the form opened with, by whoever: only they are written. A new row is written whole. DELETE /api/r/{resource}/{key} has no body and answers Done. "opened" is what each repeater in "changed" held when the form was opened, as it was sent: only rows that were in it then are deleted by being left out, and only what is not as it was then is written, so nothing that another added or changed meanwhile is lost. */
 export interface Save {
   values: Record<string, FieldValue>;
   changed: string[];
+  opened?: Record<string, Item[]>;
   once: string;
 }
 
@@ -193,7 +242,8 @@ export interface Run {
 
 /** What a form holds when it is opened, and which it is. "button" is what saves it or does it. "files" are those its upload fields hold already, by their ids. */
 export interface FormStart {
-  resource: string;
+  resource?: string;
+  page?: string;
   key?: string;
   action?: string;
   at?: At;
@@ -205,6 +255,12 @@ export interface FormStart {
   files?: Record<string, File>;
 }
 
+/** The shape of a picture: 16 by 9. */
+export interface Ratio {
+  width: number;
+  height: number;
+}
+
 /** A file of a form. POST /api/files answers one: a multipart form with the fields that say which form it is (resource, key, action, at, owner, part), "field" and "file". It waits an hour to be saved, for whoever sent it. "image" is an address to show it by, as src takes it. */
 export interface File {
   id: string;
@@ -213,13 +269,13 @@ export interface File {
   image?: string;
 }
 
-/** A row of a repeater. One that is there already has a key, and one left out is deleted. */
+/** A row of a repeater. One that is there already has a key, and one left out that the form was opened with is deleted. */
 export interface Item {
   key?: string;
   values: Record<string, FieldValue>;
 }
 
-/** GET /api/options, with the fields that say which form it is, "field" and "q": what a select with "search" offers for it, some 50 at most. In a repeater the field is "releases.system". */
+/** GET /api/options, with the fields that say which form it is, "field" and "q": what a select with "search" offers for it, some 50 at most. In a repeater the field is "releases.system". For a filter with "search" there is "filter" in place of "field", and no action: the resource, or the page or the owner with the part, say whose filter it is. */
 export interface Options {
   options: Option[];
 }
@@ -251,7 +307,8 @@ export interface FormState {
 
 /** POST /api/live: the live fields that changed since the last answer, with the whole form and which it is. */
 export interface Change {
-  resource: string;
+  resource?: string;
+  page?: string;
   key?: string;
   action?: string;
   at?: At;
@@ -286,6 +343,7 @@ export interface SectionBlock {
   is: "section";
   id?: string;
   title?: string;
+  text?: string;
   columns?: number;
   closed?: boolean;
   actions?: Act[];
@@ -406,6 +464,7 @@ export interface RadioBlock {
   help?: string;
   live?: boolean;
   options: Option[];
+  inline?: true;
 }
 
 export interface ToggleBlock {
@@ -447,6 +506,7 @@ export interface UploadBlock {
   image?: true;
   max: number;
   kept?: true;
+  cut?: true | Ratio;
 }
 
 export interface RepeaterBlock {
@@ -469,24 +529,40 @@ export interface TableBlock {
   is: "table";
   id: string;
   title: string;
+  wide?: true;
+  anchor?: string;
+  every?: number;
+  height?: number;
 }
 
 export interface RelatedBlock {
   is: "related";
   id: string;
   title: string;
+  wide?: true;
+  anchor?: string;
+  every?: number;
+  height?: number;
 }
 
 export interface StatsBlock {
   is: "stats";
   id: string;
   title: string;
+  wide?: true;
+  anchor?: string;
+  every?: number;
+  height?: number;
 }
 
 export interface ChartBlock {
   is: "chart";
   id: string;
   title: string;
+  wide?: true;
+  anchor?: string;
+  every?: number;
+  height?: number;
 }
 
 /** Anything a screen is made of. */

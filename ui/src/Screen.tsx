@@ -113,7 +113,7 @@ export function Drawn({ path = '', screen, from, panel, again = () => {} }: { pa
               finish(answer, true);
               if (answer.to === undefined) again();
             }}
-            cancel={() => goBack(form.key === undefined ? `/r/${encodeURIComponent(form.resource)}` : pageOf(form))}
+            cancel={() => goBack(form.key === undefined ? listOf(form) : pageOf(form))}
           >
             {body}
           </Form>
@@ -123,10 +123,12 @@ export function Drawn({ path = '', screen, from, panel, again = () => {} }: { pa
   );
 }
 
-const pageOf = ({ resource, key = '' }: FormStart): string => `/r/${encodeURIComponent(resource)}/${encodeURIComponent(key)}`;
+/** A form that is a screen is always a resource's. */
+const listOf = ({ resource = '' }: FormStart): string => `/r/${encodeURIComponent(resource)}`;
+const pageOf = (form: FormStart): string => `${listOf(form)}/${encodeURIComponent(form.key ?? '')}`;
 
 const save = (form: FormStart, saved: Saved): Promise<Done> =>
-  form.key === undefined ? send<Done>(`/r/${encodeURIComponent(form.resource)}`, 'POST', { ...saved }) : send<Done>(pageOf(form), 'PATCH', { ...saved });
+  form.key === undefined ? send<Done>(listOf(form), 'POST', { ...saved }) : send<Done>(pageOf(form), 'PATCH', { ...saved });
 
 /** The screen's heading. A new screen is told to a screen reader by going to it. */
 export function Title({ text, from, panel, children }: { text: string; from?: MenuItem | undefined; panel: string; children?: ReactNode }) {

@@ -1,0 +1,22 @@
+{
+    "title": "Winter sale",
+    "blocks": [
+        {
+            "is": "section",
+            "title": "Content",
+            "text": "As the client shows it.",
+            "in": [
+                {
+                    "is": "text",
+                    "name": "body",
+                    "label": "Body",
+                    "value": {
+                        "text": "## Sale\n\n**Half** the price until [Monday](https://example.com).",
+                        "html": "<h2>Sale</h2>\n<p><strong>Half</strong> the price until <a href=\"https://example.com\" rel=\"noopener noreferrer\" target=\"_blank\">Monday</a>.</p>\n"
+                    }
+                }
+            ]
+        }
+    ],
+    "actions": []
+}

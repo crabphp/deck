@@ -32,6 +32,8 @@ final class Protocol
                 'copy?' => 'string',
                 'image?' => 'string',
                 'code?' => '"json" | "text"',
+                // Markdown as HTML, of a text on a page and never in a list. PHP made every tag of it; "text" is what was written.
+                'html?' => 'string',
             ],
         ],
         'Option' => ['One choice of a select.', ['value' => 'string', 'label' => 'string']],
@@ -57,26 +59,43 @@ final class Protocol
      * Which form or action is meant. The server writes it into what it sends, and the browser sends it back as it is.
      */
     private const array PLACE = [
-        'resource' => 'string',
+        // The one or the other: what a resource has, and what a page has that is about no row. An action of such a page is asked
+        // for with page, action and at=page, and has no key.
+        'resource?' => 'string',
+        'page?' => 'string',
         // The row it is about; for a new row, a header or several rows there is none.
         'key?' => 'string',
         // An action's name and where it stands; without them it is the form of the resource itself.
         'action?' => 'string',
         'at?' => 'At',
-        // In a list inside a row's page: that row's key, and the list's id. The resource is then the page's.
+        // In a list inside a row's page: that row's key, and the list's id. The resource is then the page's. In a list on a page
+        // that is about no row there is the page and the list's id, and no owner.
         'owner?' => 'string',
         'part?' => 'string',
     ];
 
     /**
-     * What loads later has only its place on the page and its title.
+     * What loads later has only its place on the page, its title and its shape.
      */
-    private const array LATER = ['id' => 'string', 'title' => 'string'];
+    private const array LATER = [
+        'id' => 'string',
+        'title' => 'string',
+        // As wide as the page, where others stand beside one another.
+        'wide?' => 'true',
+        // What a link to it names: "#money" on the page itself, "/p/growth#money" from elsewhere.
+        'anchor?' => 'string',
+        // Seconds after which it is asked for again, with the header "Deck-Again: 1", so that a page that is only left open does
+        // not keep its person signed in.
+        'every?' => 'number',
+        // About how high it will be, in pixels; of a chart, how high its drawing is.
+        'height?' => 'number',
+    ];
 
     private const array BLOCKS = [
         'section' => [
             'id?' => 'string',
             'title?' => 'string',
+            'text?' => 'string',
             'columns?' => 'number',
             'closed?' => 'boolean',
             // Those of a row's page, asked for with at=page like those at its head. No two of a page have one name.
@@ -109,7 +128,8 @@ final class Protocol
             'many?' => 'true',
             'search?' => 'true',
         ],
-        'radio' => [...self::INPUTS, 'options' => 'Option[]'],
+        // One that is "inline" has its choices beside one another.
+        'radio' => [...self::INPUTS, 'options' => 'Option[]', 'inline?' => 'true'],
         'toggle' => self::INPUTS,
         'date' => self::INPUTS,
         'date-time' => [...self::INPUTS, 'zone' => 'string'],
@@ -121,6 +141,8 @@ final class Protocol
             'image?' => 'true',
             'max' => 'number',
             'kept?' => 'true',
+            // The picture can be cut before it is sent: freely, or only in this shape. What is sent is an ordinary file.
+            'cut?' => 'true | Ratio',
         ],
         // Rows of fields. "in" is one row, whose fields have their own names, "sha1"; in an error they are found by the row's
         // place in what was sent, "releases.0.sha1", and in state.required and state.options without it, "releases.sha1",
@@ -160,9 +182,10 @@ final class Protocol
             ['name' => 'string', 'password' => 'string'],
         ],
         'List' => [
-            'GET /api/r/{resource}, and /api/part?resource=&key=&id= for one inside a row\'s page. Both take q, sort, filter[name] and after.',
+            'GET /api/r/{resource}, and GET /api/part for one inside a page. Both take q, sort, filter[name] and after.',
             [
                 'title' => 'string',
+                'text?' => 'string',
                 // What can be searched, in words for the empty field; without it nothing can.
                 'search?' => 'string',
                 'columns' => 'Column[]',
@@ -212,12 +235,62 @@ final class Protocol
                 'name' => 'string',
                 'label' => 'string',
                 'options?' => 'Option[]',
+                // There are too many to send: "options" has only what is chosen, and GET /api/options what there is.
+                'search?' => 'true',
+                // It always has a value, as what it is for needs one: it can be set otherwise, and not taken off.
+                'kept?' => 'true',
                 'value' => 'string | null',
             ],
         ],
         'Screen' => [
             'GET /api/p/{page}, /api/r/{resource}/{key}, /api/r/{resource}/new and /api/r/{resource}/{key}/edit: one screen.',
-            ['title' => 'string', 'blocks' => 'Block[]', 'form?' => 'FormStart', 'actions' => 'Act[]'],
+            [
+                'title' => 'string',
+                'text?' => 'string',
+                // Only of a page that is about no row: what all of it is narrowed by. GET /api/p/{page} takes them as filter[name], as a
+                // list does, and each part of the page is asked for with them as on[name].
+                'filters?' => 'Filter[]',
+                'blocks' => 'Block[]',
+                'form?' => 'FormStart',
+                'actions' => 'Act[]',
+            ],
+        ],
+        'Stats' => [
+            'GET /api/part?page=&id=, or ?resource=&key=&id= on a row\'s page, for a block "stats": some numbers. Every part of a page is asked for so. It takes the page\'s filters as on[name], and filter[name] is a filter of its own.',
+            ['title' => 'string', 'text?' => 'string', 'stats' => 'Stat[]'],
+        ],
+        'Stat' => [
+            'A number, written as it is shown, with some words under it and how it went lately.',
+            [
+                'label' => 'string',
+                'value' => 'string',
+                'text?' => 'string',
+                'color?' => 'Color',
+                'mark?' => 'Mark',
+                'trend?' => 'number[]',
+                'link?' => 'string',
+            ],
+        ],
+        'Chart' => [
+            'The same for a block "chart". Each series has a value for each label, or null where there is none. "min" and "max" are the ends of the axis when it is said where they are, and "unit" is what is counted. What is stacked may have values below nothing, which are stacked downwards.',
+            [
+                'title' => 'string',
+                'text?' => 'string',
+                'is' => '"line" | "bar"',
+                'labels' => 'string[]',
+                'series' => 'Series[]',
+                'unit?' => 'string',
+                'min?' => 'number',
+                'max?' => 'number',
+                'stacked?' => 'true',
+                'filters?' => 'Filter[]',
+                // Said when there is nothing to draw.
+                'empty?' => 'string',
+            ],
+        ],
+        'Series' => [
+            'One line, or the bars of one colour. "shown" has each value as it is written, unit and all. A "color" is only there when it means something; any other is the interface\'s to choose.',
+            ['name' => 'string', 'values' => '(number | null)[]', 'shown' => '(string | null)[]', 'color?' => 'Color'],
         ],
         'Act' => [
             'Something to do. One with a "link" is a link. One with a "form" is asked for with GET /api/act when it is pressed, which has the dialog to show, be it one without fields. One with "confirm" alone has its dialog here. "quiet" shows the mark alone, with the label for those who hear it. On a screen "off" is one that cannot be used now; in a list the row says so.',
@@ -240,7 +313,7 @@ final class Protocol
             ['title' => 'string', 'text?' => 'string', 'button' => 'string'],
         ],
         'ActForm' => [
-            'GET /api/act?resource=&action=&at=, with key, or with owner and part, as they apply: the dialog of an action. For several rows it has no key.',
+            'GET /api/act?resource=&action=&at=, or page= in place of resource=, with key, or with owner and part, as they apply: the dialog of an action. For several rows it has no key.',
             [
                 'title' => 'string',
                 'text?' => 'string',
@@ -251,9 +324,10 @@ final class Protocol
             ],
         ],
         'ActNow' => [
-            'POST /api/act: does it, to the rows of these keys: one with at=row and at=page, one or more with at=bulk, none with at=header. It answers Done, or 422 with the form\'s errors. "once" is a text of the browser\'s own making, at least 16 characters of A-Z, a-z, 0-9, "-" and "_", new for each time something is meant to be done, and the same when it is only sent again: what was done already is then not done twice, and answered as it was. After an error that has a status it may be used again.',
+            'POST /api/act: does it, to the rows of these keys: one with at=row and at=page, one or more with at=bulk, none with at=header and on a page that is about no row. It answers Done, or 422 with the form\'s errors. "once" is a text of the browser\'s own making, at least 16 characters of A-Z, a-z, 0-9, "-" and "_", new for each time something is meant to be done, and the same when it is only sent again: what was done already is then not done twice, and answered as it was. After an error that has a status it may be used again.',
             [
-                'resource' => 'string',
+                'resource?' => 'string',
+                'page?' => 'string',
                 'action' => 'string',
                 'at' => 'At',
                 'owner?' => 'string',
@@ -264,8 +338,13 @@ final class Protocol
             ],
         ],
         'Save' => [
-            'POST /api/r/{resource} makes a row and PATCH /api/r/{resource}/{key} changes one; both answer Done. The values are the whole form\'s, and "changed" names those that are not what the form opened with, by whoever: only they are written. A new row is written whole. DELETE /api/r/{resource}/{key} has no body and answers Done.',
-            ['values' => 'Record<string, FieldValue>', 'changed' => 'string[]', 'once' => 'string'],
+            'POST /api/r/{resource} makes a row and PATCH /api/r/{resource}/{key} changes one; both answer Done. The values are the whole form\'s, and "changed" names those that are not what the form opened with, by whoever: only they are written. A new row is written whole. DELETE /api/r/{resource}/{key} has no body and answers Done. "opened" is what each repeater in "changed" held when the form was opened, as it was sent: only rows that were in it then are deleted by being left out, and only what is not as it was then is written, so nothing that another added or changed meanwhile is lost.',
+            [
+                'values' => 'Record<string, FieldValue>',
+                'changed' => 'string[]',
+                'opened?' => 'Record<string, Item[]>',
+                'once' => 'string',
+            ],
         ],
         'Done' => [
             'It is done, as far as it could be. Without "to" what is seen is asked for again. "failed" are the rows it could not be done to, and "run" is one that goes on, for GET /api/runs/{id}.',
@@ -296,16 +375,17 @@ final class Protocol
                 'files?' => 'Record<string, File>',
             ],
         ],
+        'Ratio' => ['The shape of a picture: 16 by 9.', ['width' => 'number', 'height' => 'number']],
         'File' => [
             'A file of a form. POST /api/files answers one: a multipart form with the fields that say which form it is (resource, key, action, at, owner, part), "field" and "file". It waits an hour to be saved, for whoever sent it. "image" is an address to show it by, as src takes it.',
             ['id' => 'string', 'name' => 'string', 'size?' => 'number', 'image?' => 'string'],
         ],
         'Item' => [
-            'A row of a repeater. One that is there already has a key, and one left out is deleted.',
+            'A row of a repeater. One that is there already has a key, and one left out that the form was opened with is deleted.',
             ['key?' => 'string', 'values' => 'Record<string, FieldValue>'],
         ],
         'Options' => [
-            'GET /api/options, with the fields that say which form it is, "field" and "q": what a select with "search" offers for it, some 50 at most. In a repeater the field is "releases.system".',
+            'GET /api/options, with the fields that say which form it is, "field" and "q": what a select with "search" offers for it, some 50 at most. In a repeater the field is "releases.system". For a filter with "search" there is "filter" in place of "field", and no action: the resource, or the page or the owner with the part, say whose filter it is.',
             ['options' => 'Option[]'],
         ],
         'Preview' => [
