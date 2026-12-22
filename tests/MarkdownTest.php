@@ -84,7 +84,7 @@ final class MarkdownTest extends TestCase
         yield 'a link in a link' => [
             '[a [b](https://e.com/"x) c](https://e.com) [![x](https://e.com/a.png "x" onerror=)](https://e.com)',
         ];
-        yield 'code that holds a mark of ours' => ["\x02" . "0\x03 `<b>` \x020\x03"];
+        yield 'code that holds a mark of ours' => ["\x02\x30\x03 `<b>` \x02\x30\x03"];
         yield 'a picture that runs' => ['![x](javascript:alert(1)) ![y](data:image/svg+xml,<svg/onload=alert(1)>)'];
         yield 'a language that is a tag' => ["```\"><script>\na\n```"];
         yield 'no text at all' => ["\xff\xfe<b>\xc3"];

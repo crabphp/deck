@@ -71,6 +71,9 @@ abstract class PanelTestCase extends TestCase
         $db->execute(
             'create table books (id integer primary key, author_id integer, title text not null, note text, level text not null, mood integer not null, in_print integer not null, size integer not null, price real not null, cover text, meta text not null, token text not null, sold_at text)',
         );
+        $db->execute(
+            'create table deck_files (id integer primary key, token text not null, person text not null, used_for text not null, name text not null, type text not null, size integer not null, ends_at integer not null)',
+        );
         $db->table('authors')->insertMany([
             ['id' => 1, 'name' => 'Ada', 'secret' => 'ada-secret'],
             ['id' => 2, 'name' => 'Grace', 'secret' => 'grace-secret'],
