@@ -354,13 +354,16 @@ final class ListTest extends DemoTestCase
         // The session, then the rows, then each relation, computed value, count and page of keys.
         yield 'players: rows, storage, how many' => ['r/players', 1 + 3];
         yield 'players by what is computed: and the keys' => ['r/players?sort=-storage', 1 + 4];
-        yield 'games: rows, players' => ['r/games', 1 + 2];
-        yield 'games by their player: and the keys' => ['r/games?sort=player.name&q=a', 1 + 3];
+        yield 'games: rows, players, whether many own them' => ['r/games', 1 + 3];
+        yield 'games by their player: and the keys' => ['r/games?sort=player.name&q=a', 1 + 4];
         yield 'tickets: rows, players, how many' => ['r/tickets', 1 + 3];
         yield 'news: rows' => ['r/news', 1 + 1];
         yield 'saves: rows, games, players' => ['r/saves', 1 + 3];
         yield 'a player: the row, a favourite, storage' => ['r/players/1', 1 + 3];
-        yield 'a player\'s games: the row, a favourite, the games' => ['part?resource=players&key=1&id=3', 1 + 3];
+        yield 'a player\'s games: the row, a favourite, the games, whether many own them' => [
+            'part?resource=players&key=1&id=3',
+            1 + 4,
+        ];
     }
 
     #[DataProvider('counted')]

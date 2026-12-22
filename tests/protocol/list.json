@@ -205,7 +205,10 @@
             "key": "27",
             "to": "/r/players/27",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 27 🎮"
                 },
@@ -247,7 +250,10 @@
             "key": "26",
             "to": "/r/players/26",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 26 🎮"
                 },
@@ -289,7 +295,10 @@
             "key": "25",
             "to": "/r/players/25",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 25 🎮"
                 },
@@ -331,7 +340,10 @@
             "key": "24",
             "to": "/r/players/24",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 24 🎮"
                 },
@@ -373,7 +385,10 @@
             "key": "23",
             "to": "/r/players/23",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 23 🎮"
                 },
@@ -415,7 +430,10 @@
             "key": "22",
             "to": "/r/players/22",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 22 🎮"
                 },
@@ -457,7 +475,10 @@
             "key": "21",
             "to": "/r/players/21",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 21 🎮"
                 },
@@ -499,7 +520,10 @@
             "key": "20",
             "to": "/r/players/20",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 20 🎮"
                 },
@@ -541,7 +565,10 @@
             "key": "19",
             "to": "/r/players/19",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 19 🎮"
                 },
@@ -583,7 +610,10 @@
             "key": "18",
             "to": "/r/players/18",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 18 🎮"
                 },
@@ -625,7 +655,10 @@
             "key": "17",
             "to": "/r/players/17",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 17 🎮"
                 },
@@ -667,7 +700,10 @@
             "key": "16",
             "to": "/r/players/16",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 16 🎮"
                 },
@@ -709,7 +745,10 @@
             "key": "15",
             "to": "/r/players/15",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 15 🎮"
                 },
@@ -751,7 +790,10 @@
             "key": "14",
             "to": "/r/players/14",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 14 🎮"
                 },
@@ -793,7 +835,10 @@
             "key": "13",
             "to": "/r/players/13",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 13 🎮"
                 },
@@ -835,7 +880,10 @@
             "key": "12",
             "to": "/r/players/12",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 12 🎮"
                 },
@@ -877,7 +925,10 @@
             "key": "11",
             "to": "/r/players/11",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 11 🎮"
                 },
@@ -919,7 +970,10 @@
             "key": "10",
             "to": "/r/players/10",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 10 🎮"
                 },
@@ -961,7 +1015,10 @@
             "key": "9",
             "to": "/r/players/9",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 9 🎮"
                 },
@@ -1003,7 +1060,10 @@
             "key": "8",
             "to": "/r/players/8",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 8 🎮"
                 },
@@ -1045,7 +1105,10 @@
             "key": "7",
             "to": "/r/players/7",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 7 🎮"
                 },
@@ -1087,7 +1150,10 @@
             "key": "6",
             "to": "/r/players/6",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 6 🎮"
                 },
@@ -1129,7 +1195,10 @@
             "key": "5",
             "to": "/r/players/5",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 5 🎮"
                 },
@@ -1171,7 +1240,10 @@
             "key": "4",
             "to": "/r/players/4",
             "cells": [
-                null,
+                {
+                    "text": "Picture",
+                    "image": "/avatars/none.svg"
+                },
                 {
                     "text": "山田 太郎 4 🎮"
                 },

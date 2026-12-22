@@ -186,7 +186,8 @@ final class SaveTest extends DemoTestCase
             [...$values, 'body' => 'Here'],
             ['is_published', 'published_at', 'body'],
         )->assertStatus(200);
-        self::assertSame('2030-01-01 10:00', $this->post('a-new-post')->published_at?->format('Y-m-d H:i'));
+        // Written at the panel's clock, seven hours ahead of the one it is kept by.
+        self::assertSame('2030-01-01 03:00', $this->post('a-new-post')->published_at?->format('Y-m-d H:i'));
         // A draft again: the date stays as it was, as nobody could see it to take it away.
         $values = $admin->get("/admin/api/r/news/{$post->id}/edit")->json('form.values');
         $this->change(
@@ -613,7 +614,8 @@ final class SaveTest extends DemoTestCase
             ->assertStatus(200)
             ->json('options');
         self::assertSame(['4'], array_column($found, 'value'));
-        self::assertSame([], array_column($admin->get($address . rawurlencode('%'))->json('options'), 'value'));
+        // "100%_real" is the only one with that letter in it.
+        self::assertSame(['10'], array_column($admin->get($address . rawurlencode('%'))->json('options'), 'value'));
         self::assertLessThanOrEqual(50, count($admin->get($address)->json('options')));
         self::assertSame(404, $this->as('support')->get($address)->status);
         self::assertSame(401, $this->visitor()->get($address)->status);

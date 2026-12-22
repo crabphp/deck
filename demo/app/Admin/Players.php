@@ -46,7 +46,7 @@ final class Players extends Resource
     {
         return $table
             ->columns(
-                Image::make('avatar')->label('Picture'),
+                self::avatar(),
                 Text::make('name')->searchable()->sortable(),
                 PlanBadge::make()->sortable(),
                 Icon::make('is_verified')->label('Verified')->yesNo(),
@@ -146,7 +146,7 @@ final class Players extends Resource
             Section::make()->schema(
                 Columns::make(2)->schema(
                     Text::make('name')->big(),
-                    Image::make('avatar')->label('Picture'),
+                    self::avatar(),
                     PlanBadge::make(),
                     Text::make('email')
                         ->copyable()
@@ -227,6 +227,14 @@ final class Players extends Resource
                     ->color(static fn(int $value): ?string => $value > 2 ? 'orange' : null),
             ),
         )->actions(self::ban(), self::unban(), EditAction::make());
+    }
+
+    /**
+     * Whoever has no picture is shown as one of the others are.
+     */
+    private static function avatar(): Image
+    {
+        return Image::make('avatar')->label('Picture')->fallback('/avatars/none.svg');
     }
 
     /**

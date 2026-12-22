@@ -62,6 +62,14 @@
             "value": null
         },
         {
+            "is": "select",
+            "name": "player.name",
+            "label": "Player",
+            "options": [],
+            "search": true,
+            "value": null
+        },
+        {
             "is": "yes-no",
             "name": "played_at",
             "label": "Played",

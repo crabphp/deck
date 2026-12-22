@@ -62,7 +62,7 @@ final class Catalogue extends Resource
                     ->format(self::url(...))
                     ->placeholder('No boxart'),
                 Text::make('system')->badge(),
-                Text::make('about')->placeholder('Nothing written'),
+                Text::make('about')->markdown()->placeholder('Nothing written'),
             ),
             Table::make('Releases')
                 ->rows(static fn(Entry $entry): array => $entry->related('releases')->orderBy('id')->get())
@@ -97,26 +97,33 @@ final class Catalogue extends Resource
                     ->max(255)
                     ->regex('^[a-z0-9]+(-[a-z0-9]+)*$', 'takes small letters, digits and dashes')
                     ->unique(),
-                Radio::make('system')->required(),
+                Radio::make('system')->inline()->required(),
                 MarkdownEditor::make('about')->max(20_000)->placeholder('What kind of game it is'),
             ),
-            Section::make('Releases')->schema(
-                Repeater::make('releases')
-                    ->schema(
-                        TextInput::make('version')->required()->max(40)->placeholder('1.0'),
-                        TextInput::make('sha1')
-                            ->label('SHA-1')
-                            ->required()
-                            ->clean(static fn(string $value): string => strtolower($value))
-                            ->regex('^[0-9a-f]{40}$', 'must be 40 letters a to f and digits')
-                            ->unique(),
-                        DatePicker::make('released_on')->label('Released'),
-                    )
-                    ->columns(3)
-                    ->min(1),
-            ),
+            Section::make('Releases')
+                ->text('One for each version that was sold. Two cannot have one SHA-1.')
+                ->schema(
+                    Repeater::make('releases')
+                        ->schema(
+                            TextInput::make('version')->required()->max(40)->placeholder('1.0'),
+                            TextInput::make('sha1')
+                                ->label('SHA-1')
+                                ->required()
+                                ->clean(static fn(string $value): string => strtolower($value))
+                                ->regex('^[0-9a-f]{40}$', 'must be 40 letters a to f and digits')
+                                ->unique(),
+                            DatePicker::make('released_on')->label('Released'),
+                        )
+                        ->columns(3)
+                        ->min(1),
+                ),
             Aside::make('Box')->schema(
-                Upload::make('boxart')->images()->max('5 MB')->disk('public')->folder('boxarts'),
+                Upload::make('boxart')
+                    ->images()
+                    ->cut(3, 4)
+                    ->max('5 MB')
+                    ->disk('public')
+                    ->folder('boxarts'),
             ),
             Aside::make('More')->schema(
                 Select::make('tags.name'),

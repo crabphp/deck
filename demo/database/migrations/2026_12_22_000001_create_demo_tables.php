@@ -22,13 +22,13 @@ return new class implements Migration {
             $table->json('settings');
             $table->string('token', 64);
             $table->foreignId('favourite_id')->nullable();
-            $table->dateTime('seen_at')->nullable();
+            $table->dateTime('seen_at')->nullable()->index();
             $table->dateTime('banned_at')->nullable();
             $table->string('ban_reason')->nullable();
         });
         $schema->create('games', static function (Table $table) {
             $table->id();
-            $table->dateTime('created_at')->nullable();
+            $table->dateTime('created_at')->nullable()->index();
             $table->foreignId('player_id')->index();
             $table->string('title')->index();
             $table->string('system', 20)->index();
@@ -51,7 +51,7 @@ return new class implements Migration {
         });
         $schema->create('tickets', static function (Table $table) {
             $table->id();
-            $table->dateTime('created_at')->nullable();
+            $table->dateTime('created_at')->nullable()->index();
             $table->foreignId('player_id')->index();
             $table->string('subject');
             $table->text('body');

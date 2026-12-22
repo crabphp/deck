@@ -187,10 +187,12 @@ final class ProtocolTest extends TestCase
     private function demo(): App
     {
         putenv('DB_DSN=sqlite::memory:');
+        putenv('DEMO_ZONE=UTC');
         try {
             $app = require dirname(__DIR__) . '/demo/app.php';
         } finally {
             putenv('DB_DSN');
+            putenv('DEMO_ZONE');
         }
         self::assertInstanceOf(App::class, $app);
         $app->container->instance(Clock::class, new FrozenClock('2026-12-22 12:00:00'));
