@@ -13,14 +13,14 @@ const panel = read('panel') as Panel;
 /** A server with one person, who may be signed in or not. */
 let isIn = false;
 let asked: string[] = [];
-let who = panel.person.name;
+let who = panel.person;
 
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 5))));
 
 beforeEach(() => {
   isIn = false;
   asked = [];
-  who = panel.person.name;
+  who = panel.person;
   begun();
   vi.stubGlobal('fetch', async (path: string, { method, body }: { method: string; body?: string }) => {
     asked.push(`${method} ${decodeURIComponent(path)}`);
@@ -32,10 +32,10 @@ beforeEach(() => {
       }
       if ((JSON.parse(body ?? '') as { password: string }).password !== 'password') return said(422, { error: { status: 422, message: 'Wrong name or password.' } });
       isIn = true;
-      return said(200, { ...panel, person: { name: who } });
+      return said(200, { ...panel, person: who });
     }
     if (!isIn) return said(401, { error: { status: 401, message: 'Sign in.' } });
-    if (path === '/api/panel') return said(200, { ...panel, person: { name: who } });
+    if (path === '/api/panel') return said(200, { ...panel, person: who });
     return said(200, path.startsWith('/api/r/players?') ? read('list') : read('row'));
   });
 });
@@ -79,7 +79,7 @@ it('keeps what was open when a session ends, and asks again what was refused', a
   expect(asked.at(-1)).toBe('GET /api/r/players?q=ada');
 });
 
-it('shows another person nothing of the one before', async () => {
+it('shows another person nothing of the one before, be it one of the same name', async () => {
   isIn = true;
   go('/r/players', { replace: true });
   const page = await draw(<App />);
@@ -88,10 +88,9 @@ it('shows another person nothing of the one before', async () => {
   isIn = false;
   await act(async () => page.querySelector<HTMLElement>('th button')?.click());
   await settle();
-  who = 'Somebody else';
+  who = { ...panel.person, id: 'somebody else' };
   await signIn(page);
   expect(table?.isConnected).toBe(false);
-  expect(page.textContent).toContain('Somebody else');
 });
 
 it('signs out', async () => {

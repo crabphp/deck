@@ -40,7 +40,7 @@
 5. **The numbers in the menu** are asked for again while moving about, at most every 30 seconds.
 6. On a phone a card leaves out what is empty.
 
-No change was made to the protocol beyond those agreed and written in `1-looking.md`.
+The changes to the protocol are those agreed and written in `1-looking.md`. The last of them, the person's `id`, tells whoever signs in after a session ended from the one before.
 
 ## Not checked, or not good yet
 
@@ -48,11 +48,9 @@ No change was made to the protocol beyond those agreed and written in `1-looking
 - A real phone, a real screen reader, and a slow or lossy network.
 - **The built files are listed once in a worker**, so after a build the server must be started again.
 - A wide table at 1024 px scrolls within itself, and only the cut-off column shows that it does.
-- With another person signing in after a session ended, what was open is told apart by the person's name only, as the protocol has no id. Two people of one name would see what the other left open until they move on.
 - Nothing in the News list leads to the form for a new post; that is step 2.
 
 ## For the design
 
-1. Send the person's `id` with their name, for the reason above.
-2. A related list shows the column of the row it stands on: a game's saves each name the game. Deck could leave it out by itself.
-3. When a name is `big()` in an infolist and also the title, it stands on the page twice.
+1. A related list shows the column of the row it stands on: a game's saves each name the game. Deck could leave it out by itself.
+2. When a name is `big()` in an infolist and also the title, it stands on the page twice.

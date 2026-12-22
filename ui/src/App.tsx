@@ -57,7 +57,7 @@ export function App() {
   }, [path, first, panel, isOut]);
 
   const enter = (next: Panel) => {
-    if (panel !== null && panel.person.name !== next.person.name) {
+    if (panel !== null && panel.person.id !== next.person.id) {
       forgetAnswers();
       forgetAddresses();
       setPerson(person + 1);
