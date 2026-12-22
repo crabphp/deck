@@ -2,32 +2,81 @@
 
 declare(strict_types=1);
 
-// What Deck adds to a request, without the database: php tools/measure-requests.php
-// It asks the demo in this process, so neither a socket nor a browser is in the times.
+// How long the panel takes, and how much of it is the database: php tools/measure-requests.php
+// It asks the demo in this process, so neither a socket nor a browser is in the times. Fill the demo first.
 
-use Crab\Contracts\Database\Database;
-use Crab\Deck\Panel;
-use Crab\Deck\Person;
+use Crab\Cache\ArrayStore;
+use Crab\Contracts\Cache\Store;
+use Crab\Contracts\Database\Database as DatabaseContract;
+use Crab\Database\Database;
 use Crab\Http\Request;
-use Demo\Models\Player;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-const TIMES = 1_000;
+const TIMES = 300;
+
+final class TimedStatement extends PDOStatement
+{
+    public static float $spent = 0.0;
+    public static int $count = 0;
+
+    protected function __construct() {}
+
+    public function execute(?array $params = null): bool
+    {
+        return self::timed(fn(): bool => parent::execute($params));
+    }
+
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        // SQLite works out the rows as they are fetched.
+        return self::timed(fn(): array => parent::fetchAll($mode, ...$args), false);
+    }
+
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $orientation = PDO::FETCH_ORI_NEXT, int $offset = 0): mixed
+    {
+        return self::timed(fn(): mixed => parent::fetch($mode, $orientation, $offset), false);
+    }
+
+    private static function timed(Closure $do, bool $counts = true): mixed
+    {
+        $start = hrtime(true);
+        $answer = $do();
+        self::$spent += (hrtime(true) - $start) / 1e6;
+        self::$count += (int) $counts;
+        return $answer;
+    }
+}
 
 $app = require dirname(__DIR__) . '/demo/app.php';
-$ask = static function (string $method, string $path, string $body = '') use ($app): void {
-    $status = $app->handle(new Request(
+$app->container->instance(Store::class, new ArrayStore());
+$app->container->instance(DatabaseContract::class, new Database(static function (): PDO {
+    $pdo = new PDO(getenv('DB_DSN') ?: 'sqlite:' . dirname(__DIR__) . '/demo/storage/demo.sqlite', getenv('DB_USER') ?: null, getenv('DB_PASSWORD') ?: null);
+    $pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [TimedStatement::class]);
+    return $pdo;
+}, max: 1));
+$cookie = '';
+$ask = static function (string $method, string $path, string $body = '') use ($app, &$cookie): string {
+    $answer = $app->handle(new Request(
         $method,
         'http://127.0.0.1' . $path,
-        ['Accept' => 'application/json', 'Content-Type' => 'application/json', 'Sec-Fetch-Site' => 'same-origin'],
+        [
+            'Accept' => 'application/json',
+            'Content-Type' => 'application/json',
+            'Sec-Fetch-Site' => 'same-origin',
+            'Cookie' => $cookie,
+        ],
         $body,
         serverParams: ['REMOTE_ADDR' => '127.0.0.1'],
-    ))->getStatusCode();
-    if ($status >= 400) {
-        throw new RuntimeException("{$method} {$path} answered {$status}; run php demo/cua demo:fill first.");
+    ));
+    if ($answer->getStatusCode() >= 400) {
+        throw new RuntimeException("{$method} {$path} answered {$answer->getStatusCode()}: {$answer->getBody()}");
     }
+    $cookie = explode(';', $answer->getHeaderLine('Set-Cookie') ?: $cookie)[0];
+    return (string) $answer->getBody();
 };
+$ask('POST', '/admin/api/session', '{"name":"admin","password":"password"}');
+$next = json_decode($ask('GET', '/admin/api/r/games?sort=title'), true)['next'];
 $change = json_encode([
     'resource' => 'news',
     'turn' => 1,
@@ -38,32 +87,42 @@ $change = json_encode([
     'changed' => ['title', 'kind'],
     'byHand' => ['title'],
 ], JSON_THROW_ON_ERROR);
-$players = $app->container->get(Panel::class)->resource('players') ?? throw new LogicException('The demo has players.');
-$app->container->get(Database::class);
-$row = $players->infolist->read(Player::class, 1) ?? throw new RuntimeException('Run php demo/cua demo:fill first.');
-$person = new Person('1', 'Ada');
-
 $measured = [
-    'A route of the application alone' => static fn() => $ask('GET', '/'),
-    'GET  /api/panel' => static fn() => $ask('GET', '/admin/api/panel'),
-    'GET  /api/p/welcome' => static fn() => $ask('GET', '/admin/api/p/welcome'),
-    'GET  /api/r/news/new' => static fn() => $ask('GET', '/admin/api/r/news/new'),
-    'POST /api/live' => static fn() => $ask('POST', '/admin/api/live', $change),
-    'Drawing a player already read, as JSON' => static fn() => json_encode($players->infolist->draw($row, $person), JSON_THROW_ON_ERROR),
-    'GET  /api/r/players/1, database included' => static fn() => $ask('GET', '/admin/api/r/players/1'),
+    'A route of the application alone' => ['GET', '/'],
+    'The menu' => ['GET', '/admin/api/panel'],
+    'A page' => ['GET', '/admin/api/p/welcome'],
+    'A form' => ['GET', '/admin/api/r/news/new'],
+    'A live change' => ['POST', '/admin/api/live', $change],
+    'Players: 2,000, 25 shown, counted' => ['GET', '/admin/api/r/players'],
+    '  by storage, which is computed' => ['GET', '/admin/api/r/players?sort=-storage'],
+    '  searched' => ['GET', '/admin/api/r/players?q=ada+example'],
+    'Games: 10,000' => ['GET', '/admin/api/r/games'],
+    '  the second page by title' => ['GET', "/admin/api/r/games?sort=title&after={$next}"],
+    '  by their player' => ['GET', '/admin/api/r/games?sort=player.name'],
+    '  by a count' => ['GET', '/admin/api/r/games?sort=-saves_count'],
+    '  searched, their player too' => ['GET', '/admin/api/r/games?q=silva'],
+    'Saves: 5,000, made from the model' => ['GET', '/admin/api/r/saves'],
+    'A player' => ['GET', '/admin/api/r/players/1'],
+    '  their games' => ['GET', '/admin/api/part?resource=players&key=1&id=3'],
+    '  their games by system, from PHP' => ['GET', '/admin/api/part?resource=players&key=1&id=4'],
 ];
-printf("%-42s %10s %10s\n", TIMES . ' times each, in ms', 'median', 'slowest');
-foreach ($measured as $what => $do) {
+printf("%-38s %8s %10s %10s %10s\n", TIMES . ' times each, median ms', 'queries', 'all', 'database', 'the rest');
+foreach ($measured as $what => $asked) {
     // The first few read classes from disk, which a worker does once.
-    for ($i = 0; $i < 20; $i++) {
-        $do();
+    for ($i = 0; $i < 10; $i++) {
+        $ask(...$asked);
     }
-    $times = [];
+    $all = $rest = [];
     for ($i = 0; $i < TIMES; $i++) {
+        TimedStatement::$spent = 0.0;
+        TimedStatement::$count = 0;
         $start = hrtime(true);
-        $do();
-        $times[] = (hrtime(true) - $start) / 1e6;
+        $ask(...$asked);
+        $all[$i] = (hrtime(true) - $start) / 1e6;
+        $rest[$i] = $all[$i] - TimedStatement::$spent;
     }
-    sort($times);
-    printf("%-42s %10.3f %10.3f\n", $what, $times[intdiv(TIMES, 2)], $times[TIMES - 1]);
+    sort($all);
+    sort($rest);
+    $middle = intdiv(TIMES, 2);
+    printf("%-38s %8d %10.2f %10.2f %10.2f\n", $what, TimedStatement::$count, $all[$middle], $all[$middle] - $rest[$middle], $rest[$middle]);
 }
