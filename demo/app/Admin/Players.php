@@ -5,7 +5,15 @@ declare(strict_types=1);
 namespace Demo\Admin;
 
 use Crab\Deck\Access;
+use Crab\Deck\Action\Action;
+use Crab\Deck\Action\EditAction;
+use Crab\Deck\Form\Form;
+use Crab\Deck\Form\State;
 use Crab\Deck\Infolist\Infolist;
+use Crab\Deck\Input\Select;
+use Crab\Deck\Input\Textarea;
+use Crab\Deck\Input\TextInput;
+use Crab\Deck\Input\Toggle;
 use Crab\Deck\Layout\Aside;
 use Crab\Deck\Layout\Columns;
 use Crab\Deck\Layout\Note;
@@ -23,6 +31,7 @@ use Crab\Deck\Table\Table;
 use Crab\Deck\Table\ToggleFilter;
 use Crab\Deck\Table\YesNoFilter;
 use Crab\Tide\ModelQuery;
+use Demo\Actions\BanPlayer;
 use Demo\Models\Player;
 use Demo\Storage;
 
@@ -31,6 +40,7 @@ final class Players extends Resource
     public string $model = Player::class;
     public string $group = 'People';
     public string $mark = 'users';
+    public array $can = ['create', 'edit'];
 
     public function table(Table $table): Table
     {
@@ -76,13 +86,61 @@ final class Players extends Resource
             )
             ->defaultSort('seen_at', 'desc')
             ->counted()
+            ->actions(self::ban()->quiet(), self::unban()->quiet())
+            ->bulkActions(self::ban())
             ->empty('No player is like that.');
+    }
+
+    public function form(Form $form): Form
+    {
+        return $form->schema(Section::make()->schema(
+            TextInput::make('name')->required()->max(255),
+            TextInput::make('email')->email()->required()->max(255)->unique(),
+            Select::make('plan')->required()->default('free'),
+            TextInput::make('website')->url()->max(255)->placeholder('https://'),
+            Textarea::make('bio')->max(2_000),
+            Toggle::make('is_verified')->label('Verified'),
+        ));
+    }
+
+    /**
+     * What a new player has that nobody fills in.
+     *
+     * @param array<string, mixed> $values
+     * @return array<string, mixed>
+     */
+    public function saving(array $values, State $state): array
+    {
+        return $state->isNew() ? [...$values, 'settings' => [], 'token' => bin2hex(random_bytes(32))] : $values;
+    }
+
+    public static function ban(): Action
+    {
+        return Action::make('ban')
+            ->mark('ban')
+            ->danger()
+            ->confirm('Ban this player?', 'They are signed out everywhere and can no longer play.')
+            ->schema(TextInput::make('reason')->max(255)->help('Shown to the player when they sign in.'))
+            ->visible(static fn(Player $player): bool => $player->banned_at === null)
+            ->run(BanPlayer::class)
+            ->done('Player banned');
+    }
+
+    public static function unban(): Action
+    {
+        return Action::make('unban')
+            ->mark('unlock')
+            ->color('gray')
+            ->confirm(static fn(Player $player): string => "Unban {$player->name}?")
+            ->visible(static fn(Player $player): bool => $player->banned_at !== null)
+            ->run(static fn(Player $player) => $player->save(['banned_at' => null, 'ban_reason' => null]))
+            ->done('Player unbanned');
     }
 
     public function infolist(Infolist $infolist): Infolist
     {
         return $infolist->schema(
-            Note::make(static fn(Player $player): string => "Banned. {$player->ban_reason}")
+            Note::make(static fn(Player $player): string => trim("Banned. {$player->ban_reason}"))
                 ->color('red')
                 ->visible(static fn(Player $player): bool => $player->banned_at !== null),
             Section::make()->schema(
@@ -111,7 +169,7 @@ final class Players extends Resource
                         ->visible(self::seesGames(...)),
                     Text::make('favourite.title')
                         ->label('Favourite')
-                        ->link(static fn(Player $player): string => "/admin/r/games/{$player->favourite_id}")
+                        ->link(static fn(Player $player): string => Games::to((int) $player->favourite_id))
                         ->visible(self::seesGames(...)),
                 ),
             Related::make('games', Games::class)->table(
@@ -149,6 +207,15 @@ final class Players extends Resource
             Section::make('Technical details')
                 ->closed()
                 ->columns(2)
+                ->actions(
+                    Action::make('forget-settings')
+                        ->color('gray')
+                        ->mark('refresh')
+                        ->confirm('Forget these settings?', 'The player starts with those of a new one.')
+                        ->visible(static fn(Player $player): bool => $player->settings !== [])
+                        ->run(static fn(Player $player) => $player->save(['settings' => []]))
+                        ->done('Settings forgotten'),
+                )
                 ->schema(Text::make('id')->mono(), Code::make('settings')->copyable()),
             Aside::make('Record')->schema(
                 Text::make('created_at')->label('Joined')->dateTime('j M Y'),
@@ -159,7 +226,7 @@ final class Players extends Resource
                     ->icon(static fn(int $value): ?string => $value > 2 ? 'warning' : null)
                     ->color(static fn(int $value): ?string => $value > 2 ? 'orange' : null),
             ),
-        );
+        )->actions(self::ban(), self::unban(), EditAction::make());
     }
 
     /**

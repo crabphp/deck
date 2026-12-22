@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Demo\Models;
 
+use Crab\Tide\Count;
+use Crab\Tide\HasMany;
 use Crab\Tide\Model;
 
 final class Ticket extends Model
@@ -17,4 +19,11 @@ final class Ticket extends Model
     public bool $is_open;
 
     public Player $player;
+
+    /** @var list<Reply> */
+    #[HasMany(Reply::class)]
+    public array $replies;
+
+    #[Count('replies')]
+    public int $replies_count;
 }

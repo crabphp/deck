@@ -1,0 +1,32 @@
+{
+    "title": "Ban this player?",
+    "text": "They are signed out everywhere and can no longer play.",
+    "button": "Ban",
+    "color": "red",
+    "blocks": [
+        {
+            "is": "text-input",
+            "id": "0",
+            "name": "reason",
+            "label": "Reason",
+            "help": "Shown to the player when they sign in.",
+            "max": 255
+        }
+    ],
+    "form": {
+        "resource": "players",
+        "key": "30",
+        "action": "ban",
+        "at": "page",
+        "button": "Ban",
+        "values": {
+            "reason": ""
+        },
+        "state": {
+            "hidden": [],
+            "required": [],
+            "options": {},
+            "switches": {}
+        }
+    }
+}

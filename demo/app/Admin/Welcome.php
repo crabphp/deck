@@ -19,21 +19,25 @@ final class Welcome extends Page
             Note::make(static fn(Person $person): string => "Hello, {$person->name}.")->color('blue'),
             Section::make('What there is to try')->schema(
                 Note::make(
-                    'Players: search, sort by any head, filter, and open one. Player 1 has the longest page, and player 3 is banned.',
+                    'Players: search, sort by any head, filter, and open one. Player 1 has the longest page, and player 3 is banned. Ban one with a reason: a player on Pro is not banned without.',
                 ),
-                Note::make('Tickets: those that are open are shown first. Take the filter off to see all.'),
-                Note::make('Games and Saves: 10,000 and 5,000 rows. Saves says nothing in PHP but its model.')->visible(
-                    static fn(Person $person): bool => $person->id === 'admin',
-                ),
-                Note::make('News: a new post is the trial of live fields. Nothing is saved yet.')->visible(
-                    static fn(Person $person): bool => $person->id === 'admin',
-                ),
+                Note::make('Tickets: answer one, close several at once, open one again.'),
+                Note::make(
+                    'Games: choose some and find their boxart, which goes on while you do something else. One in seven has none.',
+                )->visible(self::isAdmin(...)),
+                Note::make(
+                    'Catalogue: a game with its releases, its box and its tags in one form. Two releases cannot have one SHA-1.',
+                )->visible(self::isAdmin(...)),
+                Note::make(
+                    'News: the title writes the slug, the kind changes the sections, and what is published needs a text and a date.',
+                )->visible(self::isAdmin(...)),
+                Note::make('Saves: nothing is said in PHP but the model.')->visible(self::isAdmin(...)),
             ),
-            Section::make('What is not here yet')
-                ->closed()
-                ->schema(Note::make('Changing anything: actions, saving and deleting are the next step.')->color(
-                    'gray',
-                )),
         ];
+    }
+
+    private static function isAdmin(Person $person): bool
+    {
+        return $person->id === 'admin';
     }
 }

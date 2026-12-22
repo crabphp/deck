@@ -9,7 +9,7 @@
         "required": [
             "title",
             "slug",
-            "summary",
+            "body",
             "kind",
             "section",
             "published_at"
@@ -37,7 +37,7 @@
                     "required": [
                         "title",
                         "slug",
-                        "summary",
+                        "body",
                         "kind",
                         "section",
                         "published_at"
@@ -45,7 +45,7 @@
                 },
                 "off": {
                     "hidden": [
-                        "3.1"
+                        "2.1"
                     ],
                     "required": [
                         "title",

@@ -6,6 +6,7 @@ namespace Crab\Deck;
 
 use Crab\Contracts\Database\Field;
 use Crab\Deck\Form\Form;
+use Crab\Deck\Form\State;
 use Crab\Deck\Infolist\Infolist;
 use Crab\Deck\Layout\Layout;
 use Crab\Deck\Show\Mark;
@@ -16,6 +17,7 @@ use Crab\Deck\Table\Part;
 use Crab\Deck\Table\Source;
 use Crab\Deck\Table\Table;
 use Crab\Tide\Description;
+use Crab\Tide\ModelQuery;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -161,13 +163,23 @@ final readonly class Panel
         $label = $resource->label === '' ? Words::label($short) : $resource->label;
         $place = new Place($class, 'table', [Part::class], [Person::class], false, $model, $container, $services);
         $queries = $model->query;
-        $asks = static fn(string $method, array $types): ?Call => (
+        $asks = static fn(string $method, array $types, array $names = []): ?Call => (
             method_exists($resource, $method)
-                ? $place->in($method . '()')->giving($types)->call([$resource, $method](...), 'its parameters')
+                ? $place->in($method . '()')->giving($types)->call([$resource, $method](...), 'its parameters', $names)
                 : null
         );
+        self::checkMethods($resource);
         $source = new Source($model, $model->key, $label, $asks('query', [$queries, Person::class]));
-        $listed = new Listed(self::slug($short), $resource, $queries);
+        $one = Words::label(new \ReflectionClass($model->model)->getShortName());
+        $listed = new Listed(
+            self::slug($short),
+            $resource,
+            $model,
+            $label,
+            $one,
+            $asks('title', [$model->model, Person::class]) ?? self::title($class, $resource->title, $model),
+            $asks('saving', [State::class, Person::class], ['values']),
+        );
         $undone = $resource->table(Table::make($label));
         if (!$undone->hasColumns()) {
             $undone = new FromModel($model, $made)->table($undone);
@@ -175,7 +187,7 @@ final readonly class Panel
         return new DescribedResource(
             $listed->name,
             $label,
-            Words::label(new \ReflectionClass($model->model)->getShortName()),
+            $one,
             $resource->group === '' ? null : $resource->group,
             self::mark($class, $resource->mark),
             $resource,
@@ -184,7 +196,6 @@ final readonly class Panel
             $source,
             $undone,
             $undone->of($listed, $source, $place),
-            $asks('title', [$model->model, Person::class]) ?? self::title($class, $resource->title, $model),
             $asks('badge', [$queries, Person::class]),
         );
     }
@@ -222,14 +233,96 @@ final readonly class Panel
                     $container,
                     $services,
                     resources: $resources,
+                    listed: $described->listed,
                 ),
             ),
-            $described
-                ->resource
-                ->form(new Form())
+            self::formOf($described)
                 ->prepare(
                     new Place($class, 'form', Form::FAMILIES, [Person::class], true, $model, $container, $services),
                 ),
+        );
+    }
+
+    /**
+     * The form a resource says, or one made from the model when it says that its rows can be filled in and not how.
+     */
+    private static function formOf(DescribedResource $described): Form
+    {
+        $form = $described->resource->form(new Form());
+        $can = array_intersect(['create', 'edit'], $described->resource->can);
+        return $form->isEmpty() && $can !== [] ? new FromModel($described->model)->form($form) : $form;
+    }
+
+    /**
+     * Refuses a method that was meant to be one Deck reads: written otherwise, not public, or answering something else.
+     */
+    private static function checkMethods(Resource $resource): void
+    {
+        $reflection = new \ReflectionClass($resource);
+        $known = ['query', 'title', 'badge', 'saving', 'table', 'form', 'infolist'];
+        foreach ($reflection->getMethods() as $method) {
+            $name = $method->getName();
+            if ($method->getDeclaringClass()->getName() === Resource::class || str_starts_with($name, '__')) {
+                continue;
+            }
+            if (!in_array($name, $known, true)) {
+                $meant = array_find($known, static fn(string $one): bool => self::isClose($name, $one));
+                if ($meant !== null && $method->isPublic()) {
+                    throw new \LogicException(
+                        "{$reflection->getName()}::{$name}() is read by nobody; did you mean {$meant}()? If it is a method of your own, name it less alike, or make it private.",
+                    );
+                }
+                continue;
+            }
+            if (!$method->isPublic()) {
+                throw new \LogicException("{$reflection->getName()}::{$name}() is read by Deck; make it public.");
+            }
+            $gives = match ($name) {
+                'query' => [ModelQuery::class, 'static', 'self'],
+                'title' => ['string', 'null'],
+                'badge' => ['int', 'string', 'null'],
+                'saving' => ['array'],
+                default => null,
+            };
+            $type = $method->getReturnType();
+            foreach ($gives === null || $type === null ? [] : self::typesOf($type) as $one) {
+                if (!in_array($one, $gives, true) && !is_a($one, ModelQuery::class, true)) {
+                    throw new \LogicException(
+                        "{$reflection->getName()}::{$name}() gives {$type}, and Deck reads "
+                        . ($name === 'query' ? 'the query it was given' : implode(' or ', array_diff($gives, ['null'])))
+                        . ' from it.',
+                    );
+                }
+            }
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function typesOf(\ReflectionType $type): array
+    {
+        $types = $type instanceof \ReflectionUnionType ? $type->getTypes() : [$type];
+        $names = array_map(static fn(\ReflectionType $one): string => ltrim((string) $one, '?'), $types);
+        return $type->allowsNull() ? array_values(array_unique([...$names, 'null'])) : $names;
+    }
+
+    /**
+     * Whether one name is likely the other misspelt: another case, a letter or two too many, too few or wrong, or two
+     * that changed places.
+     */
+    private static function isClose(string $name, string $known): bool
+    {
+        $name = strtolower($name);
+        $sorted = static function (string $text): string {
+            $letters = str_split($text);
+            sort($letters);
+            return implode('', $letters);
+        };
+        return (
+            levenshtein($name, $known) <= (strlen($known) > 5 ? 2 : 1)
+            || strlen($name) === strlen($known)
+            && $sorted($name) === $sorted($known)
         );
     }
 

@@ -16,7 +16,8 @@ use Crab\Deck\Show\Words;
  * The list of another resource, of the rows that belong to the one the page
  * is about: Related::make('games', Games::class). Its columns, filters and
  * search come with it, and whoever may not see that resource does not see
- * this either.
+ * this either. A column that says of each row whose it is, is left out here,
+ * unless table() names the columns.
  *
  * It is named after a relation of the model. Named after none, query() says which rows.
  */
@@ -112,16 +113,18 @@ final class Related extends Part
             );
         }
         $copy = parent::prepare($place);
-        $table = $other->undone;
-        if ($this->change !== null) {
-            $table = ($this->change)($table);
+        $owner = $relation === null ? null : new Owner($relation, $other->model);
+        $table = $this->change === null ? $other->undone : ($this->change)($other->undone);
+        if ($owner !== null && $table->hasColumnsOf($other->undone)) {
+            // Nobody named the columns for this place, and one that says the same in each row says nothing.
+            $table = $table->withoutOwner($owner->fixed(), $other->model);
         }
         $further = $copy->option('query');
         $copy->of = $other->resource;
         $copy->table = $table->of(
             $other->listed,
             $other->source->of($model->model, $relation?->name, $further instanceof Call ? $further : null),
-            $place->in("{$place->in}, {$this->named()}"),
+            $place->in("{$place->in}, {$this->named()}")->relatedTo($owner),
         );
         return $copy;
     }
@@ -137,17 +140,26 @@ final class Related extends Part
         );
     }
 
+    /**
+     * The table as it is here, to do something to its rows.
+     *
+     * @internal
+     */
+    public function shownTable(): Table
+    {
+        return $this->table ?? throw new \LogicException("{$this->named()} was asked before it was prepared.");
+    }
+
     public function answer(Given $given, Asked $asked): array
     {
-        $table = $this->table ?? throw new \LogicException("{$this->named()} was asked before it was prepared.");
-        return $table->read($given, $asked, $this->title($given));
+        return $this->shownTable()->read($given, $asked, $this->title($given));
     }
 
     protected function call(string $option, \Closure $closure, Place $place): Call
     {
         $other = $place->resources[$this->resource] ?? null;
         return $option === 'query' && $other !== null
-            ? $place->giving([$other->listed->query, ...$place->types])->call($closure, "query() of {$this->named()}")
+            ? $place->giving([$other->model->query, ...$place->types])->call($closure, "query() of {$this->named()}")
             : parent::call($option, $closure, $place);
     }
 

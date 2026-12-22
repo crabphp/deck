@@ -119,6 +119,26 @@ final readonly class Reader
     }
 
     /**
+     * The rows of these keys that are within reach, by key and in the keys' order, read as a page of the list is.
+     *
+     * @param list<int|string> $keys
+     * @return array<int|string, Model>
+     */
+    public function rows(array $keys, Given $given): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+        $query = $this->source->start($given);
+        $this->load($query);
+        $rows = array_fill_keys($keys, null);
+        foreach ($query->whereIn($this->source->key->column, $keys)->get() as $row) {
+            $rows[$this->source->keyOf($row)] = $row;
+        }
+        return array_filter($rows);
+    }
+
+    /**
      * Makes the query one of the keys and of the value the rows are put in order by, and tells what that is called.
      */
     private function sorted(ModelQuery $query, Order $order): string

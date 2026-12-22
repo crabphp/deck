@@ -1,0 +1,196 @@
+{
+    "title": "Games",
+    "search": "Title, player or SHA-1",
+    "columns": [
+        {
+            "name": "title",
+            "label": "Title",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "system",
+            "label": "System",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "player.name",
+            "label": "Player",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "size",
+            "label": "Size",
+            "is": "text",
+            "sortable": true,
+            "end": true
+        },
+        {
+            "name": "played_at",
+            "label": "Last played",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "saves_count",
+            "label": "Saves",
+            "is": "text",
+            "sortable": true,
+            "end": true,
+            "toggleable": true
+        },
+        {
+            "name": "created_at",
+            "label": "Added",
+            "is": "text",
+            "sortable": true,
+            "toggleable": true
+        },
+        {
+            "name": "sha1",
+            "label": "SHA-1",
+            "is": "text",
+            "mono": true,
+            "toggleable": true,
+            "off": true
+        },
+        {
+            "name": "boxart",
+            "label": "Boxart",
+            "is": "image",
+            "toggleable": true
+        }
+    ],
+    "filters": [
+        {
+            "is": "select",
+            "name": "system",
+            "label": "System",
+            "options": [
+                {
+                    "value": "nes",
+                    "label": "NES"
+                },
+                {
+                    "value": "snes",
+                    "label": "SNES"
+                },
+                {
+                    "value": "gb",
+                    "label": "GB"
+                },
+                {
+                    "value": "gba",
+                    "label": "GBA"
+                },
+                {
+                    "value": "n64",
+                    "label": "N64"
+                },
+                {
+                    "value": "psx",
+                    "label": "PlayStation"
+                }
+            ],
+            "value": null
+        },
+        {
+            "is": "yes-no",
+            "name": "played_at",
+            "label": "Played",
+            "value": null
+        }
+    ],
+    "sort": "-created_at",
+    "actions": [
+        {
+            "name": "download",
+            "label": "Download",
+            "mark": "download",
+            "quiet": true,
+            "newTab": true
+        },
+        {
+            "name": "edit",
+            "label": "Edit",
+            "mark": "edit",
+            "quiet": true
+        }
+    ],
+    "bulk": [
+        {
+            "name": "find-boxart",
+            "label": "Find boxart",
+            "mark": "search",
+            "queued": true
+        },
+        {
+            "name": "delete",
+            "label": "Delete",
+            "mark": "trash",
+            "color": "red",
+            "confirm": {
+                "title": "Delete the chosen games?",
+                "text": "This cannot be undone.",
+                "button": "Delete"
+            }
+        }
+    ],
+    "header": [
+        {
+            "name": "create",
+            "label": "New game",
+            "mark": "plus",
+            "link": "/r/games/new"
+        }
+    ],
+    "rows": [
+        {
+            "key": "7",
+            "to": "/r/games/7",
+            "cells": [
+                {
+                    "text": "Lunar Harbor"
+                },
+                {
+                    "text": "GBA",
+                    "badge": "blue"
+                },
+                {
+                    "text": "Ada Nguyễn"
+                },
+                {
+                    "text": "8.0 MB"
+                },
+                {
+                    "text": "2 days ago",
+                    "tip": "20 Dec 2026, 12:00"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "1 Feb 2026"
+                },
+                {
+                    "text": "902ba3cda188…",
+                    "copy": "902ba3cda1883801594b6e1b452790cc53948fda",
+                    "tip": "902ba3cda1883801594b6e1b452790cc53948fda"
+                },
+                null
+            ],
+            "can": [
+                "download",
+                "edit"
+            ],
+            "links": {
+                "download": "http://127.0.0.1:8099/games/7/download",
+                "edit": "/r/games/7/edit"
+            }
+        }
+    ],
+    "next": null,
+    "empty": "No games yet."
+}

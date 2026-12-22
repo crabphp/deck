@@ -107,7 +107,7 @@
                     "label": "Favourite",
                     "value": {
                         "text": "Lunar Harbor",
-                        "link": "/admin/r/games/7"
+                        "link": "/r/games/7"
                     }
                 }
             ]
@@ -132,6 +132,19 @@
             "title": "Technical details",
             "columns": 2,
             "closed": true,
+            "actions": [
+                {
+                    "name": "forget-settings",
+                    "label": "Forget settings",
+                    "mark": "refresh",
+                    "color": "gray",
+                    "confirm": {
+                        "title": "Forget these settings?",
+                        "text": "The player starts with those of a new one.",
+                        "button": "Forget settings"
+                    }
+                }
+            ],
             "in": [
                 {
                     "is": "text",
@@ -194,5 +207,22 @@
             ]
         }
     ],
-    "actions": []
+    "actions": [
+        {
+            "name": "unban",
+            "label": "Unban",
+            "mark": "unlock",
+            "color": "gray",
+            "confirm": {
+                "title": "Unban Ada Nguyễn?",
+                "button": "Unban"
+            }
+        },
+        {
+            "name": "edit",
+            "label": "Edit",
+            "mark": "edit",
+            "link": "/r/players/1/edit"
+        }
+    ]
 }

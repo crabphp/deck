@@ -67,8 +67,44 @@
         }
     ],
     "sort": "-created_at",
-    "actions": [],
-    "bulk": [],
+    "actions": [
+        {
+            "name": "reply",
+            "label": "Reply",
+            "mark": "reply",
+            "quiet": true,
+            "form": true
+        },
+        {
+            "name": "close",
+            "label": "Close",
+            "mark": "lock",
+            "color": "gray",
+            "quiet": true,
+            "confirm": {
+                "title": "Close without an answer?",
+                "button": "Close"
+            }
+        },
+        {
+            "name": "reopen",
+            "label": "Reopen",
+            "mark": "unlock",
+            "quiet": true
+        }
+    ],
+    "bulk": [
+        {
+            "name": "close",
+            "label": "Close",
+            "mark": "lock",
+            "color": "gray",
+            "confirm": {
+                "title": "Close without an answer?",
+                "button": "Close"
+            }
+        }
+    ],
     "header": [],
     "rows": [],
     "next": null,

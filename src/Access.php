@@ -23,7 +23,8 @@ interface Access
 
     /**
      * @param string $do "see", "create", "edit", "delete", or an action's name.
-     * @param Model|null $row The row it is about, when it is about one.
+     * @param Model|null $row The row it is about. Without one it is asked whether the person may do it at all: an
+     *     action is not shown over a list to whom that is refused, and is asked for again with each row.
      */
     public function may(Person $person, string $do, Resource|Page $on, ?Model $row): bool;
 }

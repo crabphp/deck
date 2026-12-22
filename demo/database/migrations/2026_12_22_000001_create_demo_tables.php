@@ -35,6 +35,7 @@ return new class implements Migration {
             $table->string('sha1', 40);
             $table->bigInteger('size');
             $table->dateTime('played_at')->nullable();
+            $table->string('boxart')->nullable();
         });
         $schema->create('saves', static function (Table $table) {
             $table->id();
@@ -65,14 +66,69 @@ return new class implements Migration {
             $table->string('kind', 20);
             $table->string('section', 20);
             $table->text('summary')->nullable();
+            $table->text('body')->nullable();
+            $table->string('author')->nullable();
             $table->boolean('is_published');
             $table->dateTime('published_at')->nullable();
+        });
+        $schema->create('covers', static function (Table $table) {
+            $table->id();
+            $table->dateTime('created_at')->nullable();
+            $table->foreignId('post_id')->unique();
+            $table->string('path');
+            $table->string('name');
+            $table->integer('size');
+        });
+        $schema->create('replies', static function (Table $table) {
+            $table->id();
+            $table->dateTime('created_at')->nullable();
+            $table->foreignId('ticket_id')->index();
+            $table->string('staff');
+            $table->text('body');
+        });
+        $schema->create('catalogue', static function (Table $table) {
+            $table->id();
+            $table->dateTime('created_at')->nullable();
+            $table->string('name');
+            $table->string('slug')->unique();
+            $table->string('system', 20);
+            $table->text('about')->nullable();
+            $table->string('boxart')->nullable();
+            $table->foreignId('player_id')->nullable();
+        });
+        $schema->create('releases', static function (Table $table) {
+            $table->id();
+            $table->foreignId('entry_id')->index();
+            $table->string('version', 40);
+            $table->string('sha1', 40)->unique();
+            $table->dateTime('released_on')->nullable();
+        });
+        $schema->create('tags', static function (Table $table) {
+            $table->id();
+            $table->string('name');
+        });
+        $schema->create('entry_tag', static function (Table $table) {
+            $table->foreignId('entry_id');
+            $table->foreignId('tag_id');
+            $table->primary(['entry_id', 'tag_id']);
         });
     }
 
     public function down(Schema $schema): void
     {
-        foreach (['news', 'tickets', 'saves', 'games', 'players'] as $table) {
+        foreach ([
+            'entry_tag',
+            'tags',
+            'releases',
+            'catalogue',
+            'replies',
+            'covers',
+            'news',
+            'tickets',
+            'saves',
+            'games',
+            'players',
+        ] as $table) {
             $schema->drop($table);
         }
     }

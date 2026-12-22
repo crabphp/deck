@@ -5,6 +5,8 @@
         "title": "Hello, World",
         "slug": "",
         "summary": "",
+        "body": "",
+        "cover": [],
         "kind": "event",
         "section": "client",
         "is_published": true,

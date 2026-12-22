@@ -33,6 +33,19 @@ abstract class Group extends Layout
         return $this->blocks;
     }
 
+    /**
+     * The same layout with these in it, which are prepared.
+     *
+     * @internal
+     * @param list<Block> $blocks
+     */
+    public function holding(array $blocks): static
+    {
+        $copy = clone $this;
+        $copy->blocks = $blocks;
+        return $copy;
+    }
+
     public function prepare(Place $place): static
     {
         $copy = parent::prepare($place);

@@ -29,6 +29,12 @@
             "mark": "gamepad"
         },
         {
+            "label": "Catalogue",
+            "to": "/r/catalogue",
+            "group": "Library",
+            "mark": "box"
+        },
+        {
             "label": "News",
             "to": "/r/news",
             "group": "Library",

@@ -18,6 +18,7 @@ final class Game extends Model
     public string $sha1;
     public int $size;
     public ?\DateTimeImmutable $played_at;
+    public ?string $boxart;
 
     public Player $player;
 

@@ -26,7 +26,6 @@ final readonly class DescribedResource
      * @param string $label In the menu: "Battle results".
      * @param string $one What one row is called: "Battle result".
      * @param Table $undone The table as the resource describes it, for the related lists, each of which changes it and prepares its own.
-     * @param Call|string|null $title The method that titles a row, or the property that does.
      * @param Call|null $badge What gives the number in the menu.
      */
     public function __construct(
@@ -41,7 +40,6 @@ final readonly class DescribedResource
         public Source $source,
         public Table $undone,
         public Table $table,
-        private Call|string|null $title,
         private ?Call $badge,
         public Infolist $infolist = new Infolist(),
         public Form $form = new Form(),
@@ -56,17 +54,11 @@ final readonly class DescribedResource
     }
 
     /**
-     * What a row is called at the head of its page: "Ada Nguyen", or "Player 7" when nothing says more.
+     * What a row is called at the head of its page.
      */
     public function titleOf(Model $row, Given $given): string
     {
-        $title = match (true) {
-            $this->title instanceof Call => $this->title->with($given->with($row)),
-            $this->title === null => null,
-            default => $row->{$this->title},
-        };
-        $title = trim((string) $title);
-        return $title === '' ? "{$this->one} {$this->source->keyOf($row)}" : $title;
+        return $this->listed->titleOf($row, $given);
     }
 
     public function badge(Given $given): ?string

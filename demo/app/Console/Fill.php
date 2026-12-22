@@ -25,6 +25,7 @@ final class Fill implements Command
     private const int SAVES = 5_000;
     private const int TICKETS = 600;
     private const int NEWS = 40;
+    private const int CATALOGUE = 30;
     private const int AT_ONCE = 500;
 
     private const array FIRST = [
@@ -99,6 +100,7 @@ final class Fill implements Command
         'Tower',
         'Voyage',
     ];
+    private const array TAGS = ['Adventure', 'Calm', 'Puzzle', 'Race', 'Shooter', 'Two players'];
     private const array SYSTEMS = ['nes', 'snes', 'gb', 'gba', 'n64', 'psx'];
 
     /**
@@ -165,6 +167,22 @@ final class Fill implements Command
             $this->many($db, 'saves', intdiv(self::SAVES, $of), $this->save(...));
             $this->many($db, 'tickets', intdiv(self::TICKETS, $of), $this->ticket(...));
             $this->many($db, 'news', self::NEWS, $this->news(...));
+            $this->many($db, 'tags', count(self::TAGS), static fn(int $id): array => [
+                'id' => $id,
+                'name' => self::TAGS[$id - 1],
+            ]);
+            $this->many($db, 'catalogue', self::CATALOGUE, $this->entry(...));
+            $this->many($db, 'releases', self::CATALOGUE * 2, static fn(int $id): array => [
+                'id' => $id,
+                'entry_id' => intdiv($id + 1, 2),
+                'version' => ($id % 2) === 1 ? '1.0' : '1.1',
+                'sha1' => sha1("release {$id}"),
+                'released_on' => ($id % 3) === 0 ? null : (1990 + ($id % 12)) . '-0' . (1 + ($id % 9)) . '-14 00:00:00',
+            ]);
+            $this->many($db, 'entry_tag', self::CATALOGUE, static fn(int $id): array => [
+                'entry_id' => $id,
+                'tag_id' => 1 + ($id % count(self::TAGS)),
+            ]);
         });
     }
 
@@ -287,12 +305,35 @@ final class Fill implements Command
             'kind' => $kind->value,
             'section' => (string) array_key_first($kind->sections()),
             'summary' => $published ? 'What changed, and what comes next.' : null,
+            'body' => $published
+                ? "## What changed\n\n- faster *saves*\n- a [new page](https://example.com) for help"
+                : null,
+            'author' => 'Ada Admin',
             'is_published' => $published,
             'published_at' => match (true) {
                 !$published => null,
                 ($id % 10) === 1 => $this->clock->now()->modify("+{$id} days")->format('Y-m-d H:i:s'),
                 default => $this->ago(300),
             },
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function entry(int $id): array
+    {
+        $name = self::ADJECTIVES[$id % 12] . ' ' . self::NOUNS[intdiv($id, 12) % 12] . ($id > 11 ? " {$id}" : '');
+        return [
+            'id' => $id,
+            'created_at' => $this->ago(700),
+            'name' => $name,
+            'slug' => Slug::of($name),
+            'system' => self::SYSTEMS[$id % 6],
+            'about' => ($id % 4) === 0
+                ? null
+                : "A game of **{$name}**:\n\n- one or two players\n- saves to the cartridge",
+            'player_id' => ($id % 3) === 0 ? null : mt_rand(1, $this->players),
         ];
     }
 

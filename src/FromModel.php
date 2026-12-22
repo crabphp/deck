@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Crab\Deck;
 
-use Crab\Contracts\Config\Config;
 use Crab\Contracts\Database\Field;
+use Crab\Deck\Form\Form;
 use Crab\Deck\Infolist\Infolist;
+use Crab\Deck\Input\DateTimePicker;
+use Crab\Deck\Input\Select;
+use Crab\Deck\Input\Textarea;
+use Crab\Deck\Input\TextInput;
+use Crab\Deck\Input\Toggle;
 use Crab\Deck\Layout\Aside;
 use Crab\Deck\Layout\Section;
 use Crab\Deck\Show\Code;
@@ -25,7 +30,7 @@ use Crab\Tide\RelationKind;
 
 /**
  * The parts a resource says nothing of, made from its model: a table, its
- * filters and an infolist. Nothing that is #[Hidden] is ever in them.
+ * filters, an infolist and a form. Nothing that is #[Hidden] is ever in them.
  *
  * @internal
  */
@@ -46,6 +51,11 @@ final readonly class FromModel
      * When a row was made and changed, which is told apart from what it is.
      */
     private const array TIMES = ['created_at', 'updated_at'];
+
+    /**
+     * What is likely to have several lines.
+     */
+    private const array LONG = ['body', 'bio', 'content', 'description', 'summary', 'text', 'message', 'notes'];
 
     /**
      * @param array<class-string<Resource>, Resource> $resources Those of the panel.
@@ -135,6 +145,40 @@ final readonly class FromModel
     }
 
     /**
+     * A field for each property people may write: all but the key, the times, and what is a list or hidden. What the row
+     * belongs to is chosen by what it is called.
+     */
+    public function form(Form $form): Form
+    {
+        $belongs = [];
+        foreach ($this->model->relations as $name => $relation) {
+            if ($relation->hidden || $relation->kind !== RelationKind::BelongsTo || $relation->related === null) {
+                continue;
+            }
+            $related = Description::of($relation->related);
+            $title = $related->key === null ? null : self::title($related);
+            if ($title !== null) {
+                $belongs[$relation->keys()->local] = Select::make("{$name}.{$title}")->placeholder('None');
+            }
+        }
+        $inputs = [];
+        foreach ($this->model->columns as $name => $column) {
+            $isKey = $name === $this->model->key?->name;
+            if ($column->hidden || $isKey || $column->type === Field::CAST || in_array($name, self::TIMES, true)) {
+                continue;
+            }
+            $input = $belongs[$column->column] ?? match ($column->type) {
+                Field::BOOL => Toggle::make($name)->label(self::asked($name)),
+                Field::ENUM => Select::make($name)->placeholder('Choose one'),
+                Field::DATE => DateTimePicker::make($name),
+                default => in_array($name, self::LONG, true) ? Textarea::make($name) : TextInput::make($name),
+            };
+            $inputs[] = $input->required(!$column->nullable && $column->type !== Field::BOOL);
+        }
+        return $inputs === [] ? $form : $form->schema(Section::make()->schema(...$inputs));
+    }
+
+    /**
      * Each property that may be shown, by name, as its type is best shown.
      *
      * @return array<string, Show>
@@ -208,10 +252,7 @@ final readonly class FromModel
                 continue;
             }
             $key = "{$name}_id";
-            $to = '/r/' . Panel::slug(new \ReflectionClass($resource)->getShortName()) . '/';
-            $leads[$key] = static fn(Model $row, Config $config): string => (
-                rtrim((string) $config->get('deck.path'), '/') . $to . rawurlencode((string) $row->{$key})
-            );
+            $leads[$key] = static fn(Model $row): string => $resource::to($row->{$key});
         }
         return $leads;
     }

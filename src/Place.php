@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Crab\Deck;
 
+use Crab\Deck\Action\Act;
+use Crab\Deck\Form\Form;
 use Crab\Deck\Form\State;
 use Crab\Deck\Table\Filter;
+use Crab\Deck\Table\Listed;
+use Crab\Deck\Table\Owner;
 use Crab\Tide\Description;
 use Crab\Tide\ModelQuery;
 use Psr\Container\ContainerInterface;
@@ -32,6 +36,10 @@ final readonly class Place
      * @param list<class-string>|null $once In a table, what is given to what is said once for all its rows, such as a
      *     column's label; null anywhere else.
      * @param class-string<ModelQuery>|null $query In a table of a model, the class of its queries.
+     * @param Listed|null $listed The resource whose rows are here, or whose row the page is about.
+     * @param string|null $at Where an action stands that is put here, one of Act's; null where none can.
+     * @param bool $related Whether this is another resource's list, on the page of a row.
+     * @param Owner|null $owner In such a list, how its rows belong to that row; null when only a query says which they are.
      */
     public function __construct(
         public string $of,
@@ -47,6 +55,10 @@ final readonly class Place
         public array $names = [],
         public ?array $once = null,
         public ?string $query = null,
+        public ?Listed $listed = null,
+        public ?string $at = null,
+        public bool $related = false,
+        public ?Owner $owner = null,
     ) {}
 
     public function child(int $index): self
@@ -60,9 +72,10 @@ final readonly class Place
      * @param Description|null $model What its rows are; null when PHP makes them, and closures are given each as $row.
      * @param class-string<ModelQuery>|null $query
      */
-    public function columns(?Description $model, ?string $query): self
+    public function columns(?Description $model, ?string $query, ?Listed $listed = null): self
     {
         return $this->but([
+            'listed' => $listed,
             'families' => [Show\Show::class],
             'types' => $model === null ? $this->types : [$model->model, ...$this->types],
             'once' => $this->types,
@@ -78,6 +91,59 @@ final readonly class Place
     public function filters(): self
     {
         return $this->but(['families' => [Filter::class], 'types' => $this->once ?? [], 'names' => []]);
+    }
+
+    /**
+     * Where another resource's list stands on the page of a row.
+     */
+    public function relatedTo(?Owner $owner): self
+    {
+        return $this->but(['related' => true, 'owner' => $owner]);
+    }
+
+    /**
+     * Where the actions of a table are: on its rows, over several, or at its head.
+     */
+    public function actions(string $at): self
+    {
+        $types = $at === Act::HEADER ? $this->once ?? $this->types : $this->types;
+        return $this->but(['families' => [Act::class], 'at' => $at, 'types' => $types, 'names' => []]);
+    }
+
+    /**
+     * Where the actions of a row's page are, at its head or in a section.
+     */
+    public function pageActions(): self
+    {
+        return $this->but(['families' => [Act::class], 'at' => Act::PAGE]);
+    }
+
+    /**
+     * Where the fields of a form are.
+     *
+     * @param list<class-string> $types
+     * @param Description|null $model What the form writes; null when what it holds is given to an action.
+     */
+    public function form(array $types, ?Description $model): self
+    {
+        return $this->but([
+            'families' => Form::FAMILIES,
+            'types' => $types,
+            'live' => true,
+            'model' => $model,
+            'names' => [],
+            'once' => null,
+            'at' => null,
+            'id' => '',
+        ]);
+    }
+
+    /**
+     * Where the fields of one row of a repeater are.
+     */
+    public function rowsOf(Description $model): self
+    {
+        return $this->but(['live' => false, 'model' => $model, 'families' => [Input\Input::class]]);
     }
 
     /**
