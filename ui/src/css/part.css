@@ -119,4 +119,8 @@ body:has(.narrows) .part { scroll-margin-top: 72px; }
   main { margin: 0 !important; padding: 0 !important; }
   .card, .spot { break-inside: avoid; box-shadow: none; }
   .list.card { break-inside: auto; }
+  /* The paper has another width than the window a chart was drawn for. */
+  .plot { height: auto !important; }
+  .plot > svg { width: 100%; height: auto; max-height: 90vh; }
+  :root { color-scheme: light !important; }
 }

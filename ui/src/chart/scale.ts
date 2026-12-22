@@ -143,7 +143,9 @@ export function labelsUnder(labels: string[], slot: number, measure: (text: stri
       return { labels: short.map((label, at) => ({ at, lines: [label] })), slanted: true, height: Math.ceil(reach * Math.SQRT1_2) + 12 };
     }
   }
-  const every = stepOf(Math.ceil((widest + 20) / slot), labels.length);
+  // At the edge the last is moved in by up to half its length, and the one before it needs its room all the same.
+  const apart = Math.max(widest + 20, widest * 1.5 + 8 - Math.min(slot / 2, 26));
+  const every = stepOf(Math.ceil(apart / slot), labels.length);
   // The last is the one that is looked for, so it is counted back from there.
   return { labels: all.filter(({ at }) => (labels.length - 1 - at) % every === 0), slanted: false, height: LINE };
 }

@@ -3,6 +3,7 @@ import type { Asked } from '../answer';
 import type { ChartBlock, RelatedBlock, StatsBlock, TableBlock } from '../protocol';
 import { isEnded } from '../session';
 import { heightOf, keepHeight } from './heights';
+import { onAll } from './print';
 import { WhereContext } from './where';
 
 export type PartBlock = TableBlock | RelatedBlock | StatsBlock | ChartBlock;
@@ -49,6 +50,7 @@ export function Part({ block, guess, bones, children }: { block: PartBlock; gues
     watch.observe(box);
     return () => watch.disconnect();
   }, [name, guess]);
+  useEffect(() => onAll(() => setSeen(true)), []);
   useEffect(() => {
     const box = place.current;
     if (!isThere || box === null) return;

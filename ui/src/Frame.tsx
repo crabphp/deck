@@ -3,6 +3,7 @@ import { Corner } from './act/Corner';
 import { leaving, linkTo } from './address';
 import { root, said } from './api';
 import { IconOf, MarkOf } from './Marks';
+import { followPrinting } from './part/print';
 import { Menu } from './parts/Menu';
 import { Tips } from './parts/Tips';
 import type { MenuItem, Panel } from './protocol';
@@ -34,6 +35,7 @@ export function Frame({ children, ...around }: Around & { children: ReactNode })
     wide.addEventListener('change', close);
     return () => wide.removeEventListener('change', close);
   }, []);
+  useEffect(followPrinting, []);
   useEffect(() => {
     const search = (event: KeyboardEvent) => {
       if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;

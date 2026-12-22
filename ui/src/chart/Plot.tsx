@@ -109,7 +109,7 @@ export function Plot({ chart, inks, shown, lit, height }: Props) {
       onPointerLeave={(event) => event.pointerType === 'mouse' && setAt(null)}
       onBlur={() => setAt(null)}
     >
-      <svg width={width} height={height} aria-hidden="true">
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
         {scale.ticks.map((tick, index) => (
           <g key={tick}>
             <line className={tick === nothing ? 'base' : 'line'} x1={frame.left} x2={frame.left + frame.width} y1={Math.round(frame.y(tick)) + 0.5} y2={Math.round(frame.y(tick)) + 0.5} />
