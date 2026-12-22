@@ -10,7 +10,9 @@ use Crab\Contracts\Container\Container;
 use Crab\Contracts\Definitions;
 use Crab\Contracts\Plugin;
 use Crab\Contracts\Routing\Router;
+use Crab\Contracts\Schedule\Schedule;
 use Crab\Deck\Commands\Check;
+use Crab\Deck\Commands\Clean;
 use Crab\Deck\Commands\Install;
 use Crab\Deck\Http\ChangeForm;
 use Crab\Deck\Http\DeleteRow;
@@ -55,6 +57,8 @@ use Crab\Http\SameOrigin;
  *     name     what it is called; the application's name when null
  *     session  seconds a session lasts without being used; 12 hours
  *     zone     the time zone dates are shown and written in, "Asia/Ho_Chi_Minh"; the application's, app.timezone, when null
+ *
+ * With SchedulePlugin before it, `deck:clean` runs every hour.
  *
  * Who is signed in is kept in a table, whose migration `deck:install`
  * writes, and how often signing in was tried in the cache.
@@ -143,6 +147,10 @@ final readonly class DeckPlugin implements Plugin
         if ($container->has(Console::class)) {
             $container->get(Console::class)->add('deck:check', Check::class);
             $container->get(Console::class)->add('deck:install', Install::class);
+            $container->get(Console::class)->add('deck:clean', Clean::class);
+            if ($container->has(Schedule::class)) {
+                $container->get(Schedule::class)->command('deck:clean')->hourly();
+            }
         }
     }
 }

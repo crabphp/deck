@@ -136,18 +136,22 @@ final readonly class Files
         return "{$this->path}/api/file?" . http_build_query([...$place, 'field' => $upload->name, 'id' => $id]);
     }
 
-    private function clear(): void
+    /**
+     * Clears away the files nobody saved in time, so many at most, and says how many there were.
+     */
+    public function clear(int $most = self::CLEARED): int
     {
         $old = $this->db
             ->table(self::TABLE)
             ->where('ends_at', '<=', $this->now())
             ->orderBy('ends_at')
-            ->limit(self::CLEARED)
+            ->limit($most)
             ->pluck('token');
         foreach ($old as $id) {
             $this->disk()->delete(self::FOLDER . '/' . $id);
             $this->db->table(self::TABLE)->where('token', $id)->delete();
         }
+        return count($old);
     }
 
     private function now(): int

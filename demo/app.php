@@ -8,6 +8,7 @@ use Crab\Queue\QueuePlugin;
 use Crab\Tide\TidePlugin;
 use Demo\Admin\Catalogue;
 use Demo\Admin\Games;
+use Demo\Admin\Growth;
 use Demo\Admin\News;
 use Demo\Admin\Players;
 use Demo\Admin\Saves;
@@ -25,6 +26,7 @@ return App::configure(__DIR__)
         TidePlugin::class,
         new DeckPlugin([
             Welcome::class,
+            Growth::class,
             Players::class,
             Tickets::class,
             Games::class,

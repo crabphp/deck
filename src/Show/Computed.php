@@ -45,6 +45,16 @@ class Computed extends Text
         return $this->with('sortBy', $sql)->sortable();
     }
 
+    public function prepare(Place $place): static
+    {
+        if ($place->model === null && $place->once === null || $this->option('hasState', false)) {
+            throw $place->mistake(
+                "{$this->named()} is computed for rows, and there are none here; give a Text its state().",
+            );
+        }
+        return parent::prepare($place);
+    }
+
     /**
      * The values of these rows, by the rows' keys.
      *
@@ -101,11 +111,6 @@ class Computed extends Text
 
     protected function check(Place $place, DescribedColumn $column): void
     {
-        if ($place->model === null && $place->once === null || $this->option('hasState', false)) {
-            throw $place->mistake(
-                "{$this->named()} is computed for rows, and there are none here; give a Text its state().",
-            );
-        }
         if (!$this->option('compute') instanceof Call) {
             throw $place->mistake("{$this->named()} says nothing of how it is computed; give it a closure.");
         }

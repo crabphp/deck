@@ -121,6 +121,10 @@ final class ProtocolTest extends TestCase
             ],
             'options-found' => ['Options', $ask('GET', '/admin/api/options?resource=games&field=player_id&q=ada')],
             'preview-made' => ['Preview', $ask('POST', '/admin/api/preview', ['text' => "# A\n\n- **b** <i>\n"])],
+            'report' => ['Screen', $ask('GET', '/admin/api/p/growth')],
+            'report-stats' => ['Stats', $ask('GET', '/admin/api/part?page=growth&id=0&on[window]=90')],
+            'report-chart' => ['Chart', $ask('GET', '/admin/api/part?page=growth&id=2')],
+            'report-list' => ['List', $ask('GET', '/admin/api/part?page=growth&id=12')],
             'failure' => ['Failure', $ask('GET', '/admin/api/r/players/999')],
         ];
         // Written by hand, for states that would take much to come by: the interface's tests rest on what is in them.

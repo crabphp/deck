@@ -16,7 +16,7 @@ final readonly class Filled
 {
     /**
      * @param array<string, mixed> $values By property, as the row holds each: only of the fields that are to be written.
-     * @param list<array{Input, mixed}> $later The fields that write something else than a column of the row, with what they hold.
+     * @param list<array{Input, mixed, 2?: list<string>}> $later The fields that write something else than a column of the row, with what they hold, and of a repeater the rows that are taken away.
      * @param array<string, File> $files Those that were sent, by their fields' names.
      * @param array<string, mixed> $told Everything written, by field, for whoever is told of it. What is hidden is not in it.
      * @param list<string> $fields Every field of the form, written or not.

@@ -1,0 +1,52 @@
+{
+    "title": "Came and went",
+    "text": "Players who joined, and below the line those who were banned, by week.",
+    "is": "bar",
+    "labels": [
+        "23 Nov",
+        "30 Nov",
+        "7 Dec",
+        "14 Dec",
+        "21 Dec"
+    ],
+    "series": [
+        {
+            "name": "Joined",
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "shown": [
+                "0 players",
+                "0 players",
+                "0 players",
+                "0 players",
+                "0 players"
+            ],
+            "color": "green"
+        },
+        {
+            "name": "Banned",
+            "values": [
+                0,
+                -1,
+                0,
+                0,
+                -2
+            ],
+            "shown": [
+                "0 players",
+                "-1 player",
+                "0 players",
+                "0 players",
+                "-2 players"
+            ],
+            "color": "red"
+        }
+    ],
+    "unit": "players",
+    "stacked": true
+}

@@ -107,9 +107,12 @@ final class Words
 
     /**
      * A number with what it counts: "12.5%", "3 hours", "USD 1,204.50".
+     *
+     * @param string|null $one What a single one is called, where that is another word.
      */
-    public static function amount(int|float $value, ?string $unit = null): string
+    public static function amount(int|float $value, ?string $unit = null, ?string $one = null): string
     {
+        $unit = $one !== null && abs($value) === 1 ? $one : $unit;
         if ($unit !== null && preg_match('/^[A-Z]{3}$/D', $unit) === 1) {
             return $unit . ' ' . number_format($value, in_array($unit, self::WHOLE, true) ? 0 : 2);
         }

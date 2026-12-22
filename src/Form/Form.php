@@ -177,6 +177,7 @@ final class Form
      * @param string $form What it is called, for the files that were sent for it.
      * @param list<mixed>|null $changed The fields that are not as the form opened; null when all are to be written.
      * @param Model|null $row The row it changes.
+     * @param array<array-key, mixed> $opened What each repeater that changed held when the form was opened.
      * @throws Refused for a name this person's form does not have.
      * @throws Invalid for what is not filled in as it asks.
      */
@@ -187,6 +188,7 @@ final class Form
         array $sent,
         ?array $changed = null,
         ?Model $row = null,
+        array $opened = [],
     ): Filled {
         [$on, $inputs, $values] = $this->take($given, $sent, $changed ?? []);
         $first = new State($values, new: $row === null);
@@ -195,7 +197,14 @@ final class Form
         }
         $state = new State($values, new: $row === null);
         $with = $given->with($state);
-        $checking = new Checking($with, $row, $files, $form);
+        $gone = [];
+        foreach ($row === null ? [] : $inputs as $name => $input) {
+            if ($input instanceof Repeater && in_array($name, $changed ?? [], true)) {
+                $had = $this->had($input, $opened[$name] ?? null);
+                [$values[$name], $gone[$name]] = $input->since($values[$name], $had, $given->with($first));
+            }
+        }
+        $checking = new Checking($with, $row, $files, $form, gone: $gone);
         $hidden = self::shown($on, $with)['hidden'];
         $problems = $columns = $later = $told = $sentFiles = [];
         foreach ($on as [$block, $around]) {
@@ -234,7 +243,7 @@ final class Form
             }
             $typed = $block->typed($value);
             if ($block->isAfter()) {
-                $later[] = [$block, $value];
+                $later[] = [$block, $value, $gone[$block->name] ?? []];
             } else {
                 $columns[$block->name] = $typed;
             }
@@ -252,7 +261,7 @@ final class Form
             $sentFiles,
             $told,
             array_keys($values),
-            fn(): Filled => $this->check($given, $files, $form, $sent, $changed, $row),
+            fn(): Filled => $this->check($given, $files, $form, $sent, $changed, $row, $opened),
         );
     }
 
@@ -378,6 +387,23 @@ final class Form
             }
         }
         return [$on, $inputs, $values];
+    }
+
+    /**
+     * What a repeater held when the form was opened, as the browser sends it back.
+     *
+     * @return list<array{key: string|null, values: array<string, mixed>}>
+     */
+    private function had(Repeater $repeater, mixed $sent): array
+    {
+        if ($sent === null) {
+            throw new Refused("Nothing says what \"{$repeater->name}\" held when the form was opened.");
+        }
+        try {
+            return $repeater->accept($sent);
+        } catch (\InvalidArgumentException $error) {
+            throw new Refused("What \"{$repeater->name}\" held {$error->getMessage()}.", previous: $error);
+        }
     }
 
     /**

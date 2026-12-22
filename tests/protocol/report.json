@@ -1,0 +1,160 @@
+{
+    "title": "Growth",
+    "text": "Players, what they pay and what they play. Counted every 15 minutes, and made up like everything here.",
+    "filters": [
+        {
+            "is": "select",
+            "name": "window",
+            "label": "Period",
+            "options": [
+                {
+                    "value": "7",
+                    "label": "7 days"
+                },
+                {
+                    "value": "30",
+                    "label": "30 days"
+                },
+                {
+                    "value": "90",
+                    "label": "90 days"
+                },
+                {
+                    "value": "all",
+                    "label": "All time"
+                }
+            ],
+            "kept": true,
+            "value": "30"
+        },
+        {
+            "is": "toggle",
+            "name": "paying",
+            "label": "Newest: only who pays",
+            "value": null
+        }
+    ],
+    "blocks": [
+        {
+            "is": "stats",
+            "id": "0",
+            "title": "Players and money",
+            "wide": true,
+            "anchor": "money"
+        },
+        {
+            "is": "chart",
+            "id": "1",
+            "title": "Earned a month",
+            "anchor": "monthly",
+            "height": 280
+        },
+        {
+            "is": "chart",
+            "id": "2",
+            "title": "Came and went",
+            "anchor": "came",
+            "height": 280
+        },
+        {
+            "is": "chart",
+            "id": "3",
+            "title": "Played, by system",
+            "anchor": "played",
+            "height": 280
+        },
+        {
+            "is": "chart",
+            "id": "4",
+            "title": "Active players",
+            "height": 280
+        },
+        {
+            "is": "table",
+            "id": "5",
+            "title": "How far they came",
+            "anchor": "funnel"
+        },
+        {
+            "is": "chart",
+            "id": "6",
+            "title": "How far they came, drawn"
+        },
+        {
+            "is": "table",
+            "id": "7",
+            "title": "Top games",
+            "anchor": "games"
+        },
+        {
+            "is": "table",
+            "id": "8",
+            "title": "Systems",
+            "anchor": "systems"
+        },
+        {
+            "is": "chart",
+            "id": "9",
+            "title": "Added each day",
+            "wide": true,
+            "height": 220
+        },
+        {
+            "is": "section",
+            "title": "Who joined, by plan",
+            "text": "In this period.",
+            "columns": 2,
+            "actions": [
+                {
+                    "name": "all-players",
+                    "label": "All players",
+                    "mark": "arrow-right-01",
+                    "color": "gray",
+                    "link": "/r/players"
+                }
+            ],
+            "in": [
+                {
+                    "is": "stats",
+                    "id": "10.0",
+                    "title": "Players"
+                },
+                {
+                    "is": "text",
+                    "name": "counted_at",
+                    "label": "Counted",
+                    "value": {
+                        "text": "just now",
+                        "tip": "22 Dec 2026, 12:00"
+                    }
+                }
+            ]
+        },
+        {
+            "is": "table",
+            "id": "11",
+            "title": "What to do next",
+            "anchor": "focus"
+        },
+        {
+            "is": "related",
+            "id": "12",
+            "title": "Newest players",
+            "wide": true,
+            "anchor": "newest",
+            "every": 60
+        },
+        {
+            "is": "note",
+            "text": "Nobody pays for anything here: the prices are the demo's own.",
+            "color": "gray"
+        }
+    ],
+    "actions": [
+        {
+            "name": "refresh",
+            "label": "Refresh",
+            "mark": "refresh"
+        }
+    ]
+}

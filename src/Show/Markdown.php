@@ -52,7 +52,7 @@ final readonly class Markdown
             return $address;
         }
         // "//elsewhere.com" and "/\elsewhere.com" are other sites, not addresses of this one.
-        if (preg_match('~^/(?![/\\\\])[^\x00-\x20\\\\]*$~D', $address) !== 1) {
+        if (preg_match('~^/(?![/\\\\]|%5c)[^\x00-\x20\\\\]*$~iD', $address) !== 1) {
             return null;
         }
         return str_starts_with($address, $this->path . '/') ? $address : $this->path . $address;

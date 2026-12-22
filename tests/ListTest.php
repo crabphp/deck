@@ -379,7 +379,7 @@ final class ListTest extends DemoTestCase
         $support = $this->as('support');
         $admin = $this->as('admin');
         self::assertSame(
-            ['Welcome', 'Players', 'Tickets'],
+            ['Home', 'Players', 'Tickets'],
             array_column($support->get('/admin/api/panel')->json('menu'), 'label'),
         );
         foreach ([

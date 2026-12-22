@@ -60,10 +60,12 @@ final class Chart extends Part
 
     /**
      * What is counted: "%", "hours", or a currency's code, "USD", which writes each value as money.
+     *
+     * @param string|null $one What a single one is called: unit('hours', 'hour').
      */
-    public function unit(string|\Closure $unit): self
+    public function unit(string|\Closure $unit, ?string $one = null): self
     {
-        return $this->with('unit', $unit);
+        return $this->with('unit', $unit)->with('one', $one);
     }
 
     /**
@@ -265,7 +267,7 @@ final class Chart extends Part
         return match (true) {
             $this->option('fileSize') !== null => Words::fileSize($value),
             $this->option('format') !== null => (string) $this->value('format', $given->and('value', $value)),
-            default => Words::amount($value, $unit === null ? null : (string) $unit),
+            default => Words::amount($value, $unit === null ? null : (string) $unit, $this->option('one')),
         };
     }
 

@@ -1,0 +1,53 @@
+{
+    "title": "Players and money",
+    "text": "Since 24 Sep 2026.",
+    "stats": [
+        {
+            "label": "Joined",
+            "value": "0",
+            "text": "Nothing to compare with",
+            "trend": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "label": "Paying now",
+            "value": "27",
+            "text": "The same as the 90 days before"
+        },
+        {
+            "label": "Earned a month",
+            "value": "USD 269.73",
+            "text": "The same as the 90 days before"
+        },
+        {
+            "label": "A paying player brings",
+            "value": "USD 9.99",
+            "text": "a month"
+        },
+        {
+            "label": "Who pays",
+            "value": "45%",
+            "text": "of all players"
+        },
+        {
+            "label": "Banned",
+            "value": "3",
+            "mark": "user-block-01",
+            "link": "/r/players?filter[banned_at]=yes"
+        }
+    ]
+}

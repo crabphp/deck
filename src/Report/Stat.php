@@ -36,10 +36,12 @@ final readonly class Stat
 
     /**
      * What is counted: "%", "hours", or a currency's code, "USD", which writes it as money.
+     *
+     * @param string|null $one What a single one is called: unit('hours', 'hour').
      */
-    public function unit(string $unit): self
+    public function unit(string $unit, ?string $one = null): self
     {
-        return $this->with('unit', $unit);
+        return $this->with('unit', $unit)->with('one', $one);
     }
 
     /**
@@ -136,7 +138,7 @@ final readonly class Stat
             $this->value === null, $this->value === '' => self::UNKNOWN,
             is_string($this->value) => $this->value,
             isset($this->said['fileSize']) => Words::fileSize($this->value),
-            default => Words::amount($this->value, $this->said['unit'] ?? null),
+            default => Words::amount($this->value, $this->said['unit'] ?? null, $this->said['one'] ?? null),
         };
     }
 

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Crab\Deck\Tests;
 
+use Crab\Console\Output;
 use Crab\Contracts\Clock\Clock;
+use Crab\Contracts\Console\Console;
 use Crab\Deck\Tests\Support\DemoTestCase;
 use Crab\Testing\Api;
 use Crab\Testing\ApiResponse;
@@ -267,6 +269,103 @@ final class SaveTest extends DemoTestCase
             ->assertJson('error.fields', ['releases' => ['Releases is required.']]);
     }
 
+    #[DataProvider('drivers')]
+    public function testTwoWhoEditTheSameRowsLoseNothingOfEachOther(string $driver): void
+    {
+        $this->start($driver);
+        $admin = $this->as('admin');
+        $to = (string) $this->create($admin, 'catalogue', $this->entry())->json('to');
+        $id = (int) basename($to);
+        $at = "catalogue/{$id}";
+        $values = $admin->get("/admin/api{$to}/edit")->json('form.values');
+        $opened = $values['releases'];
+        [$first, $second] = $opened;
+        $row = static fn(string $version): array => [
+            'values' => ['version' => $version, 'sha1' => sha1($version), 'released_on' => ''],
+        ];
+        // Another adds one and changes the first, while this form is open.
+        $theirs = $first;
+        $theirs['values']['version'] = '1.0a';
+        $this->change(
+            $admin,
+            $at,
+            [...$values, 'releases' => [$theirs, $second, $row('3.0')]],
+            ['releases'],
+        )->assertStatus(200);
+        // This one gives the first a date, takes the second away and adds one.
+        $first['values']['released_on'] = '2021-05-06';
+        $this->change(
+            $admin,
+            $at,
+            [...$values, 'releases' => [$first, $row('2.0')]],
+            ['releases'],
+            $opened,
+        )->assertStatus(200);
+        $releases = $this->releases($id);
+        self::assertSame(['1.0a', '3.0', '2.0'], array_column($releases, 'version'));
+        self::assertSame('2021-05-06', $releases[0]->released_on?->format('Y-m-d'));
+        // What another took meanwhile is taken, though it is not in this form.
+        $this
+            ->change($admin, $at, [...$values, 'releases' => [$first, $row('3.0')]], ['releases'], $opened)
+            ->assertStatus(422)
+            ->assertJson('error.fields', ['releases.1.sha1' => ['SHA-1 is taken already.']]);
+        // The second is gone by now. Kept in this form it is said, and taken away here too it is no trouble.
+        $this
+            ->change($admin, $at, [...$values, 'releases' => $opened], ['releases'], $opened)
+            ->assertStatus(422)
+            ->assertJson('error.fields', ['releases.1.version' => [
+                'This row was deleted by someone else meanwhile. Take it away here too, or add it anew.',
+            ]]);
+        $this->change($admin, $at, [...$values, 'releases' => [$opened[0]]], ['releases'], $opened)->assertStatus(200);
+        self::assertSame(['1.0a', '3.0', '2.0'], array_column($this->releases($id), 'version'));
+    }
+
+    public function testWhatARepeaterHeldIsAskedForAndIsNoWayToOtherRows(): void
+    {
+        $this->start();
+        $admin = $this->as('admin');
+        $values = $admin->get('/admin/api/r/catalogue/1/edit')->json('form.values');
+        $before = $this->db->table('releases')->orderBy('id')->get();
+        $other = (string) $this->db->first('select id from releases where entry_id = 2')['id'];
+        $send = static fn(array $opened): ApiResponse => $admin->patch('/admin/api/r/catalogue/1', [
+            'values' => $values,
+            'changed' => ['releases'],
+            'once' => self::press(),
+            ...$opened,
+        ]);
+        $send([])->assertStatus(422);
+        $send(['opened' => 'x'])->assertStatus(422);
+        $send(['opened' => ['releases' => 'x']])->assertStatus(422);
+        $send(['opened' => ['releases' => []]])->assertStatus(422);
+        // One named as taken away that is another entry's stays where it is.
+        $send([
+            'opened' => ['releases' => [...$values['releases'], [...$values['releases'][0], 'key' => $other]]],
+        ])->assertStatus(200);
+        self::assertSame($before, $this->db->table('releases')->orderBy('id')->get());
+    }
+
+    public function testWhatNobodySavedIsClearedByTheClockToo(): void
+    {
+        $this->start();
+        $admin = $this->as('admin');
+        $this->picture($admin, 'catalogue', 'boxart');
+        $clean = function (): string {
+            $out = fopen('php://memory', 'w+');
+            self::assertIsResource($out);
+            self::assertSame(0, $this->app->container->get(Console::class)->run(
+                ['deck:clean'],
+                new Output($out, $out),
+            ));
+            return (string) stream_get_contents($out, offset: 0);
+        };
+        self::assertStringContainsString('Cleared 0 files, 0 sessions', $clean());
+        self::assertCount(1, $this->kept('files/deck-waiting'));
+        $this->app->container->get(Clock::class)->advance('3601 seconds');
+        self::assertStringContainsString('Cleared 1 files', $clean());
+        self::assertSame([], $this->kept('files/deck-waiting'));
+        self::assertSame([], $this->db->table('deck_files')->get());
+    }
+
     /**
      * @return iterable<string, array{\Closure(list<array<string, mixed>>, int): mixed}>
      */
@@ -484,6 +583,7 @@ final class SaveTest extends DemoTestCase
                 'tags' => ['1'],
             ],
             'changed' => ['name', 'boxart', 'releases', 'tags'],
+            'opened' => ['releases' => $form->json('form.values.releases')],
             'once' => $press,
         ];
         $admin->patch("/admin/api{$to}", $sent)->assertStatus(500);
@@ -552,11 +652,17 @@ final class SaveTest extends DemoTestCase
      * @param array<string, mixed> $values
      * @param list<mixed> $changed
      */
-    private function change(Api $api, string $row, array $values, array $changed): ApiResponse
+    private function change(Api $api, string $row, array $values, array $changed, ?array $opened = null): ApiResponse
     {
         return $api->patch("/admin/api/r/{$row}", [
             'values' => $values,
             'changed' => $changed,
+            ...(
+                in_array('releases', $changed, true)
+                    ? ['opened' => [
+                        'releases' => $opened ?? $api->get("/admin/api/r/{$row}/edit")->json('form.values.releases'),
+                    ]] : []
+            ),
             'once' => self::press(),
         ]);
     }
