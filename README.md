@@ -21,7 +21,7 @@ Sign in as `admin`, who may do everything, or as `support`, who sees players and
 ->withPlugins([TidePlugin::class, new DeckPlugin([Players::class, Games::class])])
 ```
 
-1. Bind a class of yours to `Crab\Deck\Access`: who may sign in, and what each may see. Without it Deck starts only with `app.debug` on, and answers only the machine it runs on.
+1. Bind a class of yours to `Crab\Deck\Access`: who may sign in, and what each may see. Without it Deck starts only with `app.debug` on, and answers only the machine it runs on. Give a `Person` a `stamp`, such as the hash of their password, and a change of it signs them out everywhere.
 2. `php cua deck:install`, then `php cua migrate`, for Deck's tables: who is signed in, files that wait to be saved, and actions that go on in the queue. Do both again after an update.
 3. Behind a proxy, set `app.url` to the public address. When it is `https://...`, the cookie is sent over HTTPS alone.
 

@@ -60,7 +60,7 @@ final readonly class SignIn
             throw new HttpException(422, 'That name and password do not go together.');
         }
         $this->tries->forget($name);
-        $cookie = $this->sessions->begin($request, $person->id);
+        $cookie = $this->sessions->begin($request, $person->id, $person->stamp);
         return Response::json($this->panel->of($person))->withCookie($cookie);
     }
 }

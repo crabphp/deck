@@ -16,7 +16,7 @@ use Crab\Contracts\Database\Migrator;
 final readonly class Install implements Command
 {
     /**
-     * What each writes: the name of the migration, and its tables. They are apart, as the second came later.
+     * What each writes: the name of the migration, and its tables. They are apart, as each came later than the one before.
      */
     private const array MIGRATIONS = [
         'create_deck_sessions_table' => <<<'PHP'
@@ -64,14 +64,31 @@ final readonly class Install implements Command
                 $table->unique(['run', 'place']);
             });
             PHP,
+        'add_stamp_to_deck_sessions_table' => <<<'PHP'
+            $schema->table('deck_sessions', static function (Table $table) {
+                // The SHA-256 of what ends the session when it changes, such as the hash of the person's password.
+                $table->string('stamp', 64)->nullable();
+            });
+            PHP,
     ];
 
     /**
-     * The tables each makes, to be dropped when it is rolled back.
+     * What takes each back.
      */
-    private const array TABLES = [
-        'create_deck_sessions_table' => ['deck_sessions'],
-        'create_deck_work_tables' => ['deck_run_rows', 'deck_runs', 'deck_files'],
+    private const array BACK = [
+        'create_deck_sessions_table' => <<<'PHP'
+            $schema->drop('deck_sessions');
+            PHP,
+        'create_deck_work_tables' => <<<'PHP'
+            $schema->drop('deck_run_rows');
+            $schema->drop('deck_runs');
+            $schema->drop('deck_files');
+            PHP,
+        'add_stamp_to_deck_sessions_table' => <<<'PHP'
+            $schema->table('deck_sessions', static function (Table $table) {
+                $table->dropColumn('stamp');
+            });
+            PHP,
     ];
 
     private const string MIGRATION = <<<'PHP'
@@ -110,11 +127,10 @@ final readonly class Install implements Command
     {
         $any = false;
         foreach (self::MIGRATIONS as $name => $up) {
-            $down = implode("\n", array_map(
-                static fn(string $table): string => "\$schema->drop('{$table}');",
-                self::TABLES[$name],
-            ));
-            $text = strtr(self::MIGRATION, ['%UP%' => self::indented($up), '%DOWN%' => self::indented($down)]);
+            $text = strtr(self::MIGRATION, [
+                '%UP%' => self::indented($up),
+                '%DOWN%' => self::indented(self::BACK[$name]),
+            ]);
             [$file, $written] = $this->migrator->install($name, $text);
             $output->line($written ? "Created {$file}" : "Your migrations already have {$file}; nothing was written.");
             $any = $any || $written;

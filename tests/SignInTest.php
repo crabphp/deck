@@ -209,6 +209,51 @@ final class SignInTest extends DemoTestCase
         $admin->get('/admin/api/panel')->assertStatus(401);
     }
 
+    public function testAStampThatChangesEndsEverySessionOfThatPerson(): void
+    {
+        $access = new class implements Access {
+            public ?string $stamp = 'first';
+
+            public function signIn(string $name, #[\SensitiveParameter] string $password): ?Person
+            {
+                return $this->person($name);
+            }
+
+            public function person(string $id): ?Person
+            {
+                return new Person($id, $id, $id === 'admin' ? $this->stamp : null);
+            }
+
+            public function may(Person $person, string $do, Resource|Page $on, ?Model $row): bool
+            {
+                return true;
+            }
+        };
+        $this->app->container->instance(Access::class, $access);
+        [$here, $there, $other] = [$this->as('admin'), $this->as('admin'), $this->as('support')];
+        $here->get('/admin/api/panel')->assertStatus(200);
+        self::assertStringNotContainsString(
+            'first',
+            (string) json_encode($this->db->select('select * from deck_sessions')),
+        );
+
+        $access->stamp = 'second';
+        $here->get('/admin/api/panel')->assertStatus(401);
+        $there->get('/admin/api/panel')->assertStatus(401);
+        $other->get('/admin/api/panel')->assertStatus(200);
+        $access->stamp = 'first';
+        $here->get('/admin/api/panel')->assertStatus(401);
+        $this->as('admin')->get('/admin/api/panel')->assertStatus(200);
+
+        // Nor does one from before stamps go on.
+        $this->db->execute('update deck_sessions set stamp = null');
+        $this->as('admin')->get('/admin/api/panel')->assertStatus(200);
+        self::assertCount(
+            1,
+            $this->db->select("select * from deck_sessions where person = 'admin' and stamp is not null"),
+        );
+    }
+
     public function testTooManyTriesForOneNameWaitWhateverTheAddressAndTheNamesSpelling(): void
     {
         $this->quick();

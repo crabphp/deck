@@ -12,7 +12,7 @@ use Crab\Http\Cookie;
 
 /**
  * Who is signed in, in the table deck_sessions: the hash of a random token,
- * the person's id, and when it ends. The token itself is only in the
+ * the person's id and the hash of their stamp, and when it ends. The token itself is only in the
  * browser's cookie, so whoever reads the table can sign in as nobody.
  *
  * @internal
@@ -44,20 +44,21 @@ final readonly class Sessions
     /**
      * A new session, with a token that was never used before.
      */
-    public function begin(Request $request, string $person): Cookie
+    public function begin(Request $request, string $person, #[\SensitiveParameter] ?string $stamp = null): Cookie
     {
         $now = $this->now();
         // Whoever signs in again ends what they had here, and nobody else will clear those that have ended.
         $this->end($request);
         $this->asked(fn(): int => $this->db->table(self::TABLE)->where('ends_at', '<=', $now)->delete());
         $token = bin2hex(random_bytes(32));
-        $this->db
+        $this->asked(fn() => $this->db
             ->table(self::TABLE)
             ->insert([
                 'token' => self::hash($token),
                 'person' => $person,
+                'stamp' => $stamp === null ? null : self::hash($stamp),
                 'ends_at' => $now + $this->lasts,
-            ]);
+            ]));
         return $this->cookie($request, $token);
     }
 
@@ -70,9 +71,11 @@ final readonly class Sessions
     }
 
     /**
-     * The id of the person whose session the request is of, or null.
+     * The session the request is of, or null: the id of its person, and the hash of the stamp they had.
+     *
+     * @return array{person: string, stamp: string|null}|null
      */
-    public function person(Request $request): ?string
+    public function of(Request $request): ?array
     {
         $token = $this->token($request);
         if ($token === null) {
@@ -89,15 +92,31 @@ final readonly class Sessions
         if ($session === null) {
             return null;
         }
+        $found = [
+            'person' => (string) $session['person'],
+            'stamp' => $session['stamp'] === null ? null : (string) $session['stamp'],
+        ];
         // What a page asks again by itself is no sign that anyone is there.
         if ($request->getHeaderLine('Deck-Again') === '1') {
-            return (string) $session['person'];
+            return $found;
         }
         $ends = $now + $this->lasts;
         if (($ends - (int) $session['ends_at']) >= min(self::MOVED_EVERY, intdiv($this->lasts, 2))) {
             $this->db->table(self::TABLE)->where('token', self::hash($token))->update(['ends_at' => $ends]);
         }
-        return (string) $session['person'];
+        return $found;
+    }
+
+    /**
+     * Whether a session began with this stamp. One from before there were stamps did not.
+     *
+     * @param array{person: string, stamp: string|null} $session
+     */
+    public static function isStamped(array $session, #[\SensitiveParameter] ?string $stamp): bool
+    {
+        return $stamp === null
+            ? $session['stamp'] === null
+            : $session['stamp'] !== null && hash_equals($session['stamp'], self::hash($stamp));
     }
 
     public function end(Request $request): void
@@ -171,13 +190,18 @@ final readonly class Sessions
         try {
             return $ask();
         } catch (\RuntimeException $error) {
-            if (preg_match('/no such table|doesn\'t exist/i', $error->getMessage()) !== 1) {
+            if (
+                preg_match(
+                    '/no such table|doesn\'t exist|unknown column|no such column|has no column/i',
+                    $error->getMessage(),
+                ) !== 1
+            ) {
                 throw $error;
             }
             throw new \LogicException(
                 'Deck keeps who is signed in in the table '
                 . self::TABLE
-                . ', which is not there: run `php cua deck:install`, then `php cua migrate`.',
+                . ', which is not there or is of an older Deck: run `php cua deck:install`, then `php cua migrate`.',
                 previous: $error,
             );
         }
