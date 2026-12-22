@@ -165,6 +165,21 @@ final class SignInTest extends DemoTestCase
         self::assertCount(1, $this->db->select('select * from deck_sessions'));
     }
 
+    public function testWhatAPageAsksAgainByItselfKeepsNobodySignedIn(): void
+    {
+        $admin = $this->as('admin');
+        $clock = $this->app->container->get(Clock::class);
+        self::assertInstanceOf(FrozenClock::class, $clock);
+        foreach ([
+            '2026-12-22 20:00:00' => 200,
+            '2026-12-22 23:59:59' => 200,
+            '2026-12-23 00:00:01' => 401,
+        ] as $time => $status) {
+            $clock->set($time);
+            self::assertSame($status, $admin->get('/admin/api/panel', headers: ['Deck-Again' => '1'])->status, $time);
+        }
+    }
+
     public function testOneWhoMayNoLongerUseThePanelIsOutAtOnceAndForGood(): void
     {
         $access = new class implements Access {

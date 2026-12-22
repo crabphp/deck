@@ -111,6 +111,27 @@ final readonly class Runs
     }
 
     /**
+     * Forgets what was begun more than a week ago, and says how many there were.
+     */
+    public function clear(): int
+    {
+        $count = 0;
+        do {
+            $old = $this->db
+                ->table(self::RUNS)
+                ->where('begun_at', '<', $this->now() - self::KEPT)
+                ->limit(self::TOLD)
+                ->pluck('token');
+            foreach ($old as $token) {
+                $this->db->table(self::ROWS)->where('run', $token)->delete();
+                $this->db->table(self::RUNS)->where('token', $token)->delete();
+            }
+            $count += count($old);
+        } while ($old !== []);
+        return $count;
+    }
+
+    /**
      * How far a run is, for whoever began it; null for anyone else, and when there is none.
      *
      * @return array<string, mixed>|null

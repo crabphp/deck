@@ -1,0 +1,314 @@
+{
+    "title": "Newest players",
+    "text": "As they come: asked for again each minute.",
+    "search": "Name",
+    "columns": [
+        {
+            "name": "name",
+            "label": "Name",
+            "is": "text"
+        },
+        {
+            "name": "plan",
+            "label": "Plan",
+            "is": "text"
+        },
+        {
+            "name": "created_at",
+            "label": "Joined",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "storage",
+            "label": "Storage",
+            "is": "text",
+            "end": true
+        }
+    ],
+    "filters": [
+        {
+            "is": "select",
+            "name": "plan",
+            "label": "Plan",
+            "options": [
+                {
+                    "value": "free",
+                    "label": "Free"
+                },
+                {
+                    "value": "plus",
+                    "label": "Plus"
+                },
+                {
+                    "value": "pro",
+                    "label": "Pro"
+                }
+            ],
+            "value": null
+        }
+    ],
+    "sort": "-created_at",
+    "actions": [
+        {
+            "name": "ban",
+            "label": "Ban",
+            "mark": "user-block-01",
+            "color": "red",
+            "quiet": true,
+            "form": true
+        },
+        {
+            "name": "unban",
+            "label": "Unban",
+            "mark": "square-unlock-01",
+            "color": "gray",
+            "quiet": true,
+            "form": true
+        }
+    ],
+    "bulk": [],
+    "header": [
+        {
+            "name": "create",
+            "label": "New player",
+            "mark": "plus-sign",
+            "link": "/r/players/new"
+        }
+    ],
+    "rows": [
+        {
+            "key": "60",
+            "to": "/r/players/60",
+            "cells": [
+                {
+                    "text": "Player 60"
+                },
+                {
+                    "text": "Free",
+                    "badge": "gray"
+                },
+                {
+                    "text": "1 year ago",
+                    "tip": "1 Mar 2025, 08:30"
+                },
+                {
+                    "text": "0 B"
+                }
+            ],
+            "can": [
+                "ban"
+            ]
+        },
+        {
+            "key": "59",
+            "to": "/r/players/59",
+            "cells": [
+                {
+                    "text": "Player 59"
+                },
+                {
+                    "text": "Free",
+                    "badge": "gray"
+                },
+                {
+                    "text": "1 year ago",
+                    "tip": "1 Mar 2025, 08:30"
+                },
+                {
+                    "text": "0 B"
+                }
+            ],
+            "can": [
+                "ban"
+            ]
+        },
+        {
+            "key": "58",
+            "to": "/r/players/58",
+            "cells": [
+                {
+                    "text": "Player 58"
+                },
+                {
+                    "text": "Free",
+                    "badge": "gray"
+                },
+                {
+                    "text": "1 year ago",
+                    "tip": "1 Mar 2025, 08:30"
+                },
+                {
+                    "text": "0 B"
+                }
+            ],
+            "can": [
+                "ban"
+            ]
+        },
+        {
+            "key": "57",
+            "to": "/r/players/57",
+            "cells": [
+                {
+                    "text": "Player 57"
+                },
+                {
+                    "text": "Free",
+                    "badge": "gray"
+                },
+                {
+                    "text": "1 year ago",
+                    "tip": "1 Mar 2025, 08:30"
+                },
+                {
+                    "text": "0 B"
+                }
+            ],
+            "can": [
+                "ban"
+            ]
+        },
+        {
+            "key": "56",
+            "to": "/r/players/56",
+            "cells": [
+                {
+                    "text": "Player 56"
+                },
+                {
+                    "text": "Free",
+                    "badge": "gray"
+                },
+                {
+                    "text": "1 year ago",
+                    "tip": "1 Mar 2025, 08:30"
+                },
+                {
+                    "text": "0 B"
+                }
+            ],
+            "can": [
+                "ban"
+            ]
+        },
+        {
+            "key": "55",
+            "to": "/r/players/55",
+            "cells": [
+                {
+                    "text": "Player 55"
+                },
+                {
+                    "text": "Free",
+                    "badge": "gray"
+                },
+                {
+                    "text": "1 year ago",
+                    "tip": "1 Mar 2025, 08:30"
+                },
+                {
+                    "text": "0 B"
+                }
+            ],
+            "can": [
+                "ban"
+            ]
+        },
+        {
+            "key": "54",
+            "to": "/r/players/54",
+            "cells": [
+                {
+                    "text": "Player 54"
+                },
+                {
+                    "text": "Free",
+                    "badge": "gray"
+                },
+                {
+                    "text": "1 year ago",
+                    "tip": "1 Mar 2025, 08:30"
+                },
+                {
+                    "text": "0 B"
+                }
+            ],
+            "can": [
+                "ban"
+            ]
+        },
+        {
+            "key": "53",
+            "to": "/r/players/53",
+            "cells": [
+                {
+                    "text": "Player 53"
+                },
+                {
+                    "text": "Free",
+                    "badge": "gray"
+                },
+                {
+                    "text": "1 year ago",
+                    "tip": "1 Mar 2025, 08:30"
+                },
+                {
+                    "text": "0 B"
+                }
+            ],
+            "can": [
+                "ban"
+            ]
+        },
+        {
+            "key": "52",
+            "to": "/r/players/52",
+            "cells": [
+                {
+                    "text": "Player 52"
+                },
+                {
+                    "text": "Free",
+                    "badge": "gray"
+                },
+                {
+                    "text": "1 year ago",
+                    "tip": "1 Mar 2025, 08:30"
+                },
+                {
+                    "text": "0 B"
+                }
+            ],
+            "can": [
+                "ban"
+            ]
+        },
+        {
+            "key": "51",
+            "to": "/r/players/51",
+            "cells": [
+                {
+                    "text": "Player 51"
+                },
+                {
+                    "text": "Free",
+                    "badge": "gray"
+                },
+                {
+                    "text": "1 year ago",
+                    "tip": "1 Mar 2025, 08:30"
+                },
+                {
+                    "text": "0 B"
+                }
+            ],
+            "can": [
+                "ban"
+            ]
+        }
+    ],
+    "next": "WyJlZjExOTEzNSIsIjIwMjUtMDMtMDEgMDg6MzA6MDAiLDUxXQ",
+    "total": 60,
+    "empty": "No player is like that."
+}

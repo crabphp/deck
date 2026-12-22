@@ -1,17 +1,6 @@
 {
     "error": {
         "status": 422,
-        "message": "3 fields need another look.",
-        "fields": {
-            "name": [
-                "Name is required."
-            ],
-            "slug": [
-                "Slug takes small letters, digits and dashes."
-            ],
-            "releases.0.sha1": [
-                "SHA-1 must be 40 letters a to f and digits."
-            ]
-        }
+        "message": "Nothing says what \"releases\" held when the form was opened."
     }
 }

@@ -1,5 +1,5 @@
 {
-    "title": "Welcome",
+    "title": "Home",
     "blocks": [
         {
             "is": "note",
@@ -7,9 +7,40 @@
             "color": "blue"
         },
         {
+            "is": "stats",
+            "id": "1",
+            "title": "",
+            "wide": true,
+            "every": 60
+        },
+        {
+            "is": "chart",
+            "id": "2",
+            "title": "Games played",
+            "height": 240
+        },
+        {
+            "is": "chart",
+            "id": "3",
+            "title": "Active players",
+            "height": 240
+        },
+        {
+            "is": "related",
+            "id": "4",
+            "title": "Waiting for an answer",
+            "wide": true,
+            "every": 60
+        },
+        {
             "is": "section",
             "title": "What there is to try",
+            "text": "Each screen has something of its own.",
             "in": [
+                {
+                    "is": "note",
+                    "text": "Growth: a report with one filter for all of it, parts that load as they are seen, and links from one to another."
+                },
                 {
                     "is": "note",
                     "text": "Players: search, sort by any head, filter, and open one. Player 1 has the longest page, and player 3 is banned. Ban one with a reason: a player on Pro is not banned without."

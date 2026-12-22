@@ -62,6 +62,14 @@ final readonly class Sessions
     }
 
     /**
+     * Forgets the sessions that have ended, and says how many there were.
+     */
+    public function clear(): int
+    {
+        return $this->asked(fn(): int => $this->db->table(self::TABLE)->where('ends_at', '<=', $this->now())->delete());
+    }
+
+    /**
      * The id of the person whose session the request is of, or null.
      */
     public function person(Request $request): ?string

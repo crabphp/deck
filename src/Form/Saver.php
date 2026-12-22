@@ -84,9 +84,10 @@ final readonly class Saver
                     }
                 }
                 $row = $this->write($form, $row, $values, $with);
-                foreach ($filled->later as [$input, $value]) {
+                foreach ($filled->later as $one) {
+                    [$input, $value] = $one;
                     match (true) {
-                        $input instanceof Repeater => $input->write($row, $value, $given),
+                        $input instanceof Repeater => $input->write($row, $value, $one[2] ?? [], $given),
                         $input instanceof Select => $input->link($row, $value),
                         // A new row had no file to take away.
                         $input instanceof Upload && $input->isStored() && ($value !== null || !$new) => $input->hand(

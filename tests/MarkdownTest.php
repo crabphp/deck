@@ -107,12 +107,76 @@ final class MarkdownTest extends TestCase
 
     public function testALongAndNastyTextIsWrittenSoon(): void
     {
-        $markdown = new Markdown('/admin', false);
+        foreach ([false, true] as $library) {
+            $this->writes(new Markdown('/admin', $library));
+        }
+    }
+
+    private function writes(Markdown $markdown): void
+    {
         $start = hrtime(true);
         foreach (['*', '_', '`', '[', '![', '> ', '- ', '**a ', '[a](', '~~', '| ', "- a\n", '\\'] as $one) {
             $markdown->html(str_repeat($one, intdiv(20_000, strlen($one))));
         }
         self::assertLessThan(3.0, (hrtime(true) - $start) / 1e9);
+    }
+
+    /**
+     * @return iterable<string, array{string, string|null}>
+     */
+    public static function addresses(): iterable
+    {
+        yield 'the web' => ['https://e.com/a', 'https://e.com/a'];
+        yield 'a mail' => ['mailto:a@e.com', 'mailto:a@e.com'];
+        yield 'a screen of the panel' => ['/r/players/7', '/admin/r/players/7'];
+        yield 'one written whole' => ['/admin/r/players/7', '/admin/r/players/7'];
+        yield 'another site without its scheme' => ['//e.com', null];
+        yield 'the same as some browsers read it' => ['/\\e.com', null];
+        yield 'a file' => ['ftp://e.com', null];
+        yield 'a number to call' => ['tel:123', null];
+        yield 'what runs' => ['javascript:alert(1)', null];
+        yield 'beside the page' => ['e.html', null];
+    }
+
+    #[DataProvider('addresses')]
+    public function testALinkLeadsToTheWebAMailOrThePanel(string $address, ?string $to): void
+    {
+        foreach ([false, true] as $library) {
+            $html = new Markdown('/admin', $library)->html("[words]({$address})");
+            preg_match('/href="([^"]*)"/', $html, $match);
+            self::assertSame($to, $match[1] ?? null, $html);
+            self::assertStringContainsString('words', $html);
+            self::assertSame($to !== null && !str_starts_with($to, '/'), str_contains($html, 'target="_blank"'));
+        }
+    }
+
+    /**
+     * What an application that has league/commonmark shows, which writes some of it in other words.
+     */
+    #[DataProvider('attacks')]
+    public function testNothingRunsWithTheLibraryEither(string $text): void
+    {
+        $html = new Markdown('/admin', true)->html($text);
+        preg_match_all('/<[^>]*>/', $html, $tags);
+        foreach ($tags[0] as $tag) {
+            self::assertMatchesRegularExpression(
+                '#^</?(p|ul|ol|li|strong|em|code|pre|del|blockquote)>$|^</a>$|^<a (rel="noopener noreferrer" target="_blank" )?href="https?://[^"<>]*"( title="[^"<>]*")?>$|^<img src="https?://[^"<>]*" alt="[^"<>]*"( title="[^"<>]*")? />$|^<code class="[^"<>]*">$#',
+                $tag,
+            );
+        }
+        self::assertTrue(mb_check_encoding($html, 'UTF-8'));
+    }
+
+    public function testTheLibraryWritesGithubsMarkdown(): void
+    {
+        $markdown = new Markdown('/admin', true);
+        self::assertSame(
+            "<p><a rel=\"noopener noreferrer\" target=\"_blank\" href=\"https://e.com\">https://e.com</a> <del>a</del></p>\n",
+            $markdown->html('https://e.com ~~a~~'),
+        );
+        self::assertStringContainsString('<td>1</td>', $markdown->html("| a |\n|---|\n| 1 |"));
+        self::assertSame("<p>&lt;b&gt;a&lt;/b&gt;</p>\n", $markdown->html('<b>a</b>'));
+        self::assertSame("<p>a</p>\n", $markdown->html('![a](data:image/png;base64,x)'));
     }
 
     private static function link(string $to, string $words): string

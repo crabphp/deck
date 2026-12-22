@@ -269,6 +269,50 @@ class Repeater extends Input
         return $rows;
     }
 
+    /**
+     * What was done to the rows since the form was opened: each that was there then has "changed", the fields that hold
+     * something else now, and those that were left out are told by their keys. Nothing else is written, as what this
+     * form does not know of may be another person's work.
+     *
+     * @param list<array{key: string|null, values: array<string, mixed>}> $rows
+     * @param list<array{key: string|null, values: array<string, mixed>}> $opened As the form had them.
+     * @return array{list<array<string, mixed>>, list<string>}
+     * @throws Refused for a row the form was not opened with.
+     */
+    public function since(array $rows, array $opened, Given $given): array
+    {
+        $before = [];
+        foreach ($this->cleaned($opened, $given) as $row) {
+            if ($row['key'] !== null) {
+                $before[$row['key']] = $row['values'];
+            }
+        }
+        foreach ($rows as $index => $row) {
+            if ($row['key'] === null) {
+                continue;
+            }
+            $was = $before[$row['key']] ?? throw new Refused(
+                "The field \"{$this->name}\" has a row that was not in it when the form was opened.",
+            );
+            $changed = array_filter(
+                $this->in($row['values']),
+                static fn(Input $input): bool => (
+                    !array_key_exists($input->name, $was)
+                    || $input->send($row['values'][$input->name]) !== $input->send($was[$input->name])
+                ),
+            );
+            $rows[$index]['changed'] = array_map(
+                static fn(Input $input): string => $input->name,
+                array_values($changed),
+            );
+        }
+        $gone = array_diff(
+            array_map(strval(...), array_keys($before)),
+            array_filter(array_column($rows, 'key'), is_string(...)),
+        );
+        return [$rows, array_values($gone)];
+    }
+
     public function problems(mixed $value, Checking $checking): array
     {
         $rows = is_array($value) ? $value : [];
@@ -282,18 +326,33 @@ class Repeater extends Input
             $problems[''] = ["{$label} must have at most " . ($max === 1 ? 'one row' : "{$max} rows") . '.'];
         }
         $known = $checking->row === null ? [] : $this->rowsOf($checking->row);
-        $keys = array_map($this->keyOf(...), $known);
-        $sent = array_filter(array_column($rows, 'key'), is_string(...));
-        if (array_diff($sent, array_map(strval(...), $keys)) !== []) {
-            $problems[''] = ["{$label} has a row that is no longer there. Open the form again."];
+        $keys = [];
+        foreach ($known as $row) {
+            $keys[(string) $this->keyOf($row)] = $this->keyOf($row);
         }
-        // All of them are written again, so what one had may be another's now.
-        $within = new Checking($checking->given, null, $checking->files, $checking->form, $keys);
-        foreach ($this->inputsFor($checking->given) as $input) {
+        $inputs = $this->inputsFor($checking->given);
+        $gone = $checking->gone[$this->name] ?? [];
+        foreach ($rows as $index => $row) {
+            if ($row['key'] !== null && !isset($keys[$row['key']])) {
+                $problems["{$index}.{$inputs[0]->name}"] = [
+                    'This row was deleted by someone else meanwhile. Take it away here too, or add it anew.',
+                ];
+            }
+        }
+        foreach ($inputs as $input) {
             $seen = [];
+            $writes = static fn(array $row): bool => in_array($input->name, $row['changed'] ?? [$input->name], true);
+            // What these had may be another's now.
+            $freed = [...$gone, ...array_filter(array_column(array_filter($rows, $writes), 'key'), is_string(...))];
+            $besides = array_values(array_intersect_key($keys, array_flip($freed)));
+            $within = new Checking($checking->given, null, $checking->files, $checking->form, $besides);
             foreach ($rows as $index => $row) {
+                if (isset($problems["{$index}.{$input->name}"])) {
+                    continue;
+                }
                 $one = $row['values'][$input->name] ?? null;
                 $found = match (true) {
+                    !$writes($row) => [],
                     !$input->isBlank($one) => $input->problems($one, $within)[''] ?? [],
                     $input->isRequired($checking->given), !$input->mayBeBlank() => [
                         "{$input->heading($checking->given)} is required.",
@@ -324,29 +383,33 @@ class Repeater extends Input
     }
 
     /**
-     * Writes the rows, once the one they belong to is there. Those left out go first, as a new one may have what was
+     * Writes the rows, once the one they belong to is there. Those taken away go first, as a new one may have what was
      * theirs alone.
      *
-     * @param list<array{key: string|null, values: array<string, mixed>}> $value
+     * @param list<array{key: string|null, values: array<string, mixed>, changed?: list<string>}> $value
+     * @param list<string> $gone The keys of those that are taken away.
      */
-    public function write(Model $row, array $value, Given $given): void
+    public function write(Model $row, array $value, array $gone, Given $given): void
     {
         $owner = $this->owner ?? throw new \LogicException("{$this->named()} was written before it was prepared.");
         $known = [];
         foreach ($this->rowsOf($row) as $one) {
             $known[(string) $this->keyOf($one)] = $one;
         }
-        foreach (array_diff_key(
-            $known,
-            array_flip(array_filter(array_column($value, 'key'), is_string(...))),
-        ) as $gone) {
-            $gone->delete();
+        foreach (array_intersect_key($known, array_flip($gone)) as $one) {
+            $one->delete();
         }
         $fixed = $owner->values($given->with($row));
         foreach ($value as $item) {
             $one = $item['key'] === null ? $this->fresh() : $known[$item['key']] ?? null;
             // One that another person deleted meanwhile is not made again.
-            $one?->save([...$this->values($item), ...($one->stored() ? [] : $fixed)]);
+            $values = $this->values($item);
+            if ($one?->stored() === true) {
+                $values = array_intersect_key($values, array_flip($item['changed'] ?? array_keys($values)));
+            }
+            if ($one !== null && (!$one->stored() || $values !== [])) {
+                $one->save([...$values, ...($one->stored() ? [] : $fixed)]);
+            }
         }
     }
 
