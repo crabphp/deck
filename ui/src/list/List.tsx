@@ -1,15 +1,20 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Acting } from '../act/Acting';
+import { Acts, openOf } from '../act/Acts';
+import type { Asking, Place, Target } from '../act/doing';
 import type { Step } from '../address';
 import { useAnswer } from '../answer';
 import { MarkOf } from '../Marks';
 import { Trouble } from '../parts/Trouble';
-import type { Filter, List as Answer } from '../protocol';
+import { useNarrow as useSmall } from '../parts/narrow';
+import type { Done, Filter, List as Answer } from '../protocol';
 import { NotShown, Title } from '../Screen';
 import { Bones } from './Bones';
+import { useChosen, type ChosenRows } from './chosen';
 import { ColumnsMenu, useShown } from './ColumnsMenu';
 import { Filters, SortBy } from './Filters';
 import { changed, filterName, get } from './query';
-import { Rows } from './Rows';
+import { nameOf, Rows } from './Rows';
 import { Search } from './Search';
 
 export type SetList = (query: string, options?: { trail?: Step[]; replace?: boolean }) => void;
@@ -22,6 +27,8 @@ interface Props {
   panel?: string;
   /** The address that is asked, up to where the query goes. */
   source: string;
+  /** Whose actions are done here. */
+  place: Place;
   query: string;
   trail: Step[];
   set: SetList;
@@ -32,13 +39,31 @@ const NARROW = 600;
 
 const count = (number: number): string => number.toLocaleString('en');
 
-export function List({ id, label, panel, source, query, trail, set }: Props) {
+export function List({ id, label, panel, source, place, query, trail, set }: Props) {
   const { answer: list, old, busy, error, again } = useAnswer<Answer>(source + query);
   const [isNarrow, box] = useNarrow();
   const [shown, showColumn] = useShown(source, list?.columns ?? []);
   const title = useId();
   const usual = useRef(new Map<string, string | null>());
   const paged = useRef(false);
+  const chosen = useChosen();
+  const isSmall = useSmall();
+  /** After something was done, the row with the button one stood on may be gone. */
+  const acted = useRef<string[] | null>(null);
+
+  const isEmptyPage = list !== null && !old && !busy && list.rows.length === 0 && trail.length > 0;
+  useEffect(() => {
+    // The last rows of the last page were deleted: what comes before them is what there is.
+    const step = trail.at(-1);
+    if (isEmptyPage && step !== undefined) set(changed(query, { after: step.after === '' ? null : step.after }), { trail: trail.slice(0, -1), replace: true });
+  }, [isEmptyPage]);
+  useEffect(() => {
+    if (acted.current === null || busy || list === null) return;
+    const gone = acted.current.filter((key) => chosen.has(key) && !list.rows.some((row) => row.key === key));
+    if (gone.length > 0) chosen.drop(gone);
+    acted.current = null;
+    if (document.activeElement === document.body || document.activeElement === null) box.current?.focus({ preventScroll: true });
+  }, [list, busy, box]);
 
   useEffect(() => {
     if (list === null || old) return;
@@ -54,19 +79,34 @@ export function List({ id, label, panel, source, query, trail, set }: Props) {
 
   const isScreen = panel !== undefined;
   const name = list?.title ?? label;
+  const header = list?.header ?? [];
+  const heads = header.length > 0 && <Acts acts={header} at="header" targets={[]} main={isScreen} most={isSmall ? 2 : isScreen ? 4 : 3} />;
+  const done = ({ at, targets }: Asking, answer: Done) => {
+    acted.current = targets.map(({ key }) => key);
+    // Those it failed for stay chosen, to try again or to look at.
+    if (at === 'bulk') chosen.drop(targets.map(({ key }) => key).filter((key) => answer.failed?.some((row) => row.key === key) !== true));
+  };
   const around = (inside: ReactNode, columnsMenu: ReactNode = null) => (
-    <>
-      {isScreen && (name === undefined ? <span className="bone" /> : <Title text={name} panel={panel} />)}
-      <section ref={box} className="card list" aria-labelledby={isScreen ? undefined : title} aria-label={isScreen ? name : undefined} aria-busy={busy}>
+    <Acting place={place} done={done}>
+      {isScreen &&
+        (name === undefined ? (
+          <span className="bone" />
+        ) : (
+          <Title text={name} panel={panel}>
+            {heads}
+          </Title>
+        ))}
+      <section ref={box} tabIndex={-1} className="card list" aria-labelledby={isScreen ? undefined : title} aria-label={isScreen ? name : undefined} aria-busy={busy}>
         {!isScreen && (
           <div className="head">
             <h2 id={title}>{name}</h2>
+            {heads}
             {columnsMenu}
           </div>
         )}
         {inside}
       </section>
-    </>
+    </Acting>
   );
 
   if (error !== null && isScreen && (list === null || error.status === 404)) {
@@ -174,8 +214,11 @@ export function List({ id, label, panel, source, query, trail, set }: Props) {
           isNarrow={isNarrow}
           sort={sort}
           setSort={(next) => set(changed(query, { sort: next }))}
+          chosen={list.bulk.length > 0 ? chosen : null}
+          open={openOf(list.actions, isNarrow)}
         />
       )}
+      {list.bulk.length > 0 && <Bar acts={list.bulk} chosen={chosen} page={list.rows.map((row): Target => ({ key: row.key, name: nameOf(list, row) }))} most={isNarrow ? 2 : 4} />}
       {error === null && list.rows.length > 0 && (isScreen || pages || list.total !== undefined) && (
         <div className="foot">
           <span>{range}</span>
@@ -210,6 +253,29 @@ export function List({ id, label, panel, source, query, trail, set }: Props) {
       )}
     </>,
     menu,
+  );
+}
+
+/** What can be done with the rows that are chosen. It stays at the bottom of the window while one looks through them. */
+function Bar({ acts, chosen, page, most }: { acts: Answer['bulk']; chosen: ChosenRows; page: Target[]; most: number }) {
+  const { targets } = chosen;
+  const elsewhere = targets.filter(({ key }) => !page.some((row) => row.key === key)).length;
+  const says = targets.length === 0 ? '' : `${count(targets.length)} chosen${elsewhere === 0 ? '' : `, ${count(elsewhere)} not on this page`}`;
+  return (
+    <>
+      <span className="sr-only" role="status">
+        {says}
+      </span>
+      {targets.length > 0 && (
+        <div className="chosen" role="group" aria-label="The chosen rows">
+          <button type="button" className="plain" aria-label="Choose none" data-tip="Choose none" onClick={chosen.clear}>
+            <MarkOf mark="close" />
+          </button>
+          <span>{says}</span>
+          <Acts acts={acts} at="bulk" targets={targets} most={most} />
+        </div>
+      )}
+    </>
   );
 }
 

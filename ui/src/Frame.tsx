@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { linkTo } from './address';
+import { Corner } from './act/Corner';
+import { leaving, linkTo } from './address';
 import { root, said } from './api';
 import { MarkOf } from './Marks';
 import { Menu } from './parts/Menu';
@@ -79,6 +80,7 @@ export function Frame({ children, ...around }: Around & { children: ReactNode })
       <main id="main" tabIndex={-1}>
         {children}
       </main>
+      <Corner />
       <Tips />
     </>
   );
@@ -152,7 +154,9 @@ function Who({ name, leave }: { name: string; leave: () => Promise<void> }) {
           className="choice"
           onClick={() => {
             setError(null);
-            leave().catch((failure: unknown) => setError(said(failure)));
+            leaving(() => {
+              leave().catch((failure: unknown) => setError(said(failure)));
+            });
           }}
         >
           <MarkOf mark="out" />

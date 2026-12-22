@@ -62,6 +62,10 @@ main {
 main > * { max-width: 1240px; margin-inline: auto; }
 
 .heading { margin-bottom: 18px; }
+.heading > .line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 20px; }
+.heading h1 { flex: 1 1 260px; min-width: 0; }
+.heading .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.heading > .line:has(.acts) > h1 { padding-top: 2px; }
 .crumb { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 4px -5px; color: var(--muted); font-size: 13px; }
 .crumb:hover { color: var(--strong); }
 .crumb .mark { width: 16px; height: 16px; }

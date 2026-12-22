@@ -1,7 +1,8 @@
 import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { forgetAddresses, go, here, usePath } from './address';
-import { forgetAnswers } from './answer';
+import { followAgain, unfollowAll } from './act/runs';
+import { forgetAnswers, useVersion } from './answer';
 import { ask, root, said } from './api';
 import { Frame } from './Frame';
 import { ListScreen } from './list/ListScreen';
@@ -9,6 +10,7 @@ import type { Panel } from './protocol';
 import { Screen } from './Screen';
 import { begun, isEnded, subscribe } from './session';
 import { SignIn } from './SignIn';
+import { untellAll } from './parts/told';
 import { Trouble } from './parts/Trouble';
 
 /** PHP writes the panel's name in the page, so it is known before anyone has signed in. */
@@ -41,6 +43,18 @@ export function App() {
     return () => asking.abort();
   }, [tries, person]);
 
+  const version = useVersion();
+  useEffect(() => {
+    if (version === 0 || isEnded()) return;
+    askedAt.current = Date.now();
+    ask<Panel>('/panel').then(setPanel, () => {});
+  }, [version]);
+
+  const isIn = panel !== null;
+  useEffect(() => {
+    if (isIn) followAgain();
+  }, [isIn, person]);
+
   useEffect(() => {
     if (Date.now() - askedAt.current < STALE || isEnded()) return;
     askedAt.current = Date.now();
@@ -58,8 +72,7 @@ export function App() {
 
   const enter = (next: Panel) => {
     if (panel !== null && panel.person.id !== next.person.id) {
-      forgetAnswers();
-      forgetAddresses();
+      forget();
       setPerson(person + 1);
     }
     setPanel(next);
@@ -68,8 +81,7 @@ export function App() {
   };
   const leave = async () => {
     await ask('/session', { method: 'DELETE' });
-    forgetAnswers();
-    forgetAddresses();
+    forget();
     // First nobody, and then the door: with someone still there the door would lead back in.
     // The panel is asked for once more, since one without a sign-in of its own is open still.
     flushSync(() => {
@@ -115,6 +127,14 @@ export function App() {
       )}
     </>
   );
+}
+
+/** What one person did and saw is not for the next. */
+function forget(): void {
+  forgetAnswers();
+  forgetAddresses();
+  unfollowAll();
+  untellAll();
 }
 
 /** Where someone wanted to go before they had to sign in. Only the panel's own screens. */

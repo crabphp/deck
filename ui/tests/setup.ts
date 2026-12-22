@@ -46,6 +46,14 @@ window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEve
 document.head.append(Object.assign(document.createElement('base'), { href: '/' }));
 window.scrollTo = () => {};
 Element.prototype.checkVisibility ??= () => true;
-HTMLDialogElement.prototype.close ??= () => {};
+HTMLDialogElement.prototype.close = function () {
+  this.removeAttribute('open');
+};
+HTMLDialogElement.prototype.showModal = function () {
+  this.setAttribute('open', '');
+};
+HTMLElement.prototype.showPopover ??= () => {};
+HTMLElement.prototype.hidePopover ??= () => {};
+Element.prototype.scrollIntoView = () => {};
 /** The parts of the page have come into view. */
 export const comeIntoView = Watch.seen;

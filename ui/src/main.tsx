@@ -6,6 +6,7 @@ import './css/frame.css';
 import './css/blocks.css';
 import './css/form.css';
 import './css/list.css';
+import './css/act.css';
 import { follow } from './address';
 import { App } from './App';
 

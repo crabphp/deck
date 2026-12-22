@@ -196,18 +196,18 @@ describe('a list', () => {
   });
 
   it('gives a row that has no words a link all the same', async () => {
-    const page = await open('/r/players', some({ rows: [{ key: '9', to: '/r/players/9', cells: some().columns.map(() => null) }] }));
+    const page = await open('/r/players', some({ rows: [{ key: '9', to: '/r/players/9', can: [], cells: some().columns.map(() => null) }] }));
     expect(page.querySelector('a.open')?.textContent).toBe('Open 9');
   });
 
   it('leaves the panel for a whole address', async () => {
-    const page = await open('/r/players', some({ rows: [{ key: '9', to: 'https://example.com/9', cells: some().columns.map(() => ({ text: 'A' })) }] }));
+    const page = await open('/r/players', some({ rows: [{ key: '9', to: 'https://example.com/9', can: [], cells: some().columns.map(() => ({ text: 'A' })) }] }));
     expect(page.querySelector('a.open')?.getAttribute('href')).toBe('https://example.com/9');
   });
 });
 
 describe('a list inside a screen', () => {
-  const screen: Answer = { title: 'Ada', blocks: [{ is: 'related', id: '3', title: 'Games' }] };
+  const screen: Answer = { title: 'Ada', actions: [], blocks: [{ is: 'related', id: '3', title: 'Games' }] };
 
   it('is asked for when it is seen, and keeps its setting out of the address', async () => {
     go('/r/players/1', { replace: true });

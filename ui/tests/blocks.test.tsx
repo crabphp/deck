@@ -9,13 +9,14 @@ import { draw } from './setup';
 const folder = new URL('../../tests/protocol/', `file://${import.meta.dirname}/`);
 const example = <Answer,>(name: string): Answer => JSON.parse(readFileSync(new URL(`${name}.json`, folder), 'utf8')) as Answer;
 
-const flat = (blocks: Block[]): Block[] => blocks.flatMap((block) => ('in' in block ? [block, ...flat(block.in)] : [block]));
+const flat = (blocks: Block[]): Block[] => blocks.flatMap((block) => ('in' in block && block.is !== 'repeater' ? [block, ...flat(block.in)] : [block]));
 
 
 describe('the examples PHP wrote', () => {
   for (const file of readdirSync(folder)) {
     const answer = example<Partial<Screen>>(file.replace('.json', ''));
-    if (answer.blocks === undefined) continue;
+    // The dialog of an action is drawn in its own test.
+    if (answer.blocks === undefined || answer.actions === undefined) continue;
     const screen = answer as Screen;
     it(`draws every block of ${file}`, async () => {
       const page = await draw(<Drawn screen={screen} panel="Deck" />);
@@ -49,7 +50,7 @@ describe('a row', () => {
 
   it('shows a value as text, whatever is in it', async () => {
     const blocks: Block[] = [{ is: 'text', name: 'a', label: 'A', value: { text: '<img src=x onerror=alert(1)>' } }];
-    const page = await draw(<Drawn screen={{ title: 'T', blocks }} panel="Deck" />);
+    const page = await draw(<Drawn screen={{ title: 'T', actions: [], blocks }} panel="Deck" />);
     expect(page.querySelector('img')).toBeNull();
     expect(page.textContent).toContain('<img src=x');
   });

@@ -1,7 +1,7 @@
 import type { Mark } from './protocol';
 
 /** What the interface itself needs besides what an admin can ask for. */
-type Own = 'search' | 'menu' | 'close' | 'chevron' | 'back' | 'forward' | 'ascending' | 'columns' | 'copy' | 'out' | 'more' | 'empty';
+type Own = 'search' | 'menu' | 'close' | 'chevron' | 'back' | 'forward' | 'ascending' | 'columns' | 'copy' | 'out' | 'more' | 'empty' | 'dots' | 'file' | 'bold' | 'italic' | 'heading' | 'bullets' | 'numbers' | 'quote' | 'source';
 
 /**
  * Every mark, drawn for Deck on a square of 20 with one width of line. A dot
@@ -28,6 +28,27 @@ const PATHS: Record<Mark | Own, string> = {
   trophy: 'M6.2 3.2h7.6v5c0 2.4-1.5 4-3.8 4s-3.8-1.6-3.8-4v-5zM6.2 4.8H3.1c0 2.7 1.2 4.2 3.3 4.5M13.8 4.8h3.1c0 2.7-1.2 4.2-3.3 4.5M10 12.2v2.8M6.8 16.8h6.4M10 15l-1.6 1.8M10 15l1.6 1.8',
   box: 'M10 2.7l6.7 3.5v7.6L10 17.3l-6.7-3.5V6.2L10 2.7zM3.5 6.3L10 9.8l6.5-3.5M10 9.8v7.3',
   trash: 'M3.6 5.6h12.8M7.6 5.4V3.3h4.8v2.1M5 5.8l.8 11h8.4l.8-11M8.4 8.8v5M11.6 8.8v5',
+  edit: 'M12.9 3.7l3.4 3.4-9 9-4.1.7.7-4.1 9-9zM10.8 5.8l3.4 3.4',
+  eye: 'M2.3 10c1.7-3.2 4.3-4.9 7.7-4.9s6 1.7 7.7 4.9c-1.7 3.2-4.3 4.9-7.7 4.9S4 13.2 2.3 10zM10 7.6a2.4 2.4 0 100 4.8 2.4 2.4 0 000-4.8z',
+  plus: 'M10 4v12M4 10h12',
+  download: 'M10 3.2v9M6.2 8.6l3.8 3.8 3.8-3.8M3.6 13.4v3h12.8v-3',
+  upload: 'M10 12.4v-9M6.2 7L10 3.2 13.8 7M3.6 13.4v3h12.8v-3',
+  refresh: 'M16.3 9.2A6.4 6.4 0 004.9 6.1L3.4 7.7M3.4 3.8v3.9h3.9M3.7 10.8a6.4 6.4 0 0011.4 3.1l1.5-1.6M16.6 16.2v-3.9h-3.9',
+  link: 'M8.6 11.4a3.2 3.2 0 004.6 0l2.7-2.7a3.25 3.25 0 00-4.6-4.6l-1.1 1.1M11.4 8.6a3.2 3.2 0 00-4.6 0l-2.7 2.7a3.25 3.25 0 004.6 4.6l1.1-1.1',
+  reply: 'M7.8 4.6L3.4 9l4.4 4.4M3.6 9h7.6c3.2 0 5.4 2 5.4 6.2',
+  play: 'M6 3.8l10 6.2-10 6.2V3.8z',
+  ban: 'M10 2.8a7.2 7.2 0 100 14.4 7.2 7.2 0 000-14.4zM4.9 4.9l10.2 10.2',
+  lock: 'M4.6 9h10.8v7.8H4.6V9zM6.8 8.8V6.4a3.2 3.2 0 016.4 0v2.4M10 12v1.8',
+  unlock: 'M4.6 9h10.8v7.8H4.6V9zM6.8 8.8V6.2a3.2 3.2 0 016.2-1M10 12v1.8',
+  dots: 'M4.6 10v.01M10 10v.01M15.4 10v.01',
+  file: 'M5 2.9h6.6L15 6.4v10.7H5V2.9zM11.4 3.1v3.5h3.5',
+  bold: 'M6 4h4.6a2.9 2.9 0 010 5.8H6V4zM6 9.8h5.4a3.1 3.1 0 010 6.2H6V9.8z',
+  italic: 'M8.6 4h5M6.4 16h5M11.4 4L8.6 16',
+  heading: 'M5 4v12M15 4v12M5 10h10',
+  bullets: 'M8 5h8.4M8 10h8.4M8 15h8.4M4 5v.01M4 10v.01M4 15v.01',
+  numbers: 'M9 5h7.4M9 10h7.4M9 15h7.4M3.6 4.2l1.2-.7v4M3.4 12.6c.4-1 2.4-.9 2.3.3 0 .9-1.6 1.7-2.3 2.9h2.5',
+  quote: 'M8 6c-2.6.8-4 2.6-4 5v2.8h3.8V10.2H5.6M16 6c-2.6.8-4 2.6-4 5v2.8h3.8V10.2h-2.2',
+  source: 'M7 5.5L2.8 10 7 14.5M13 5.5L17.2 10 13 14.5',
   search: 'M8.8 3.4a5.4 5.4 0 100 10.8 5.4 5.4 0 000-10.8zM12.8 12.8l3.9 3.9',
   menu: 'M3.5 5.5h13M3.5 10h13M3.5 14.5h13',
   close: 'M5.5 5.5l9 9M14.5 5.5l-9 9',

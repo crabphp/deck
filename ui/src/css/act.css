@@ -1,0 +1,59 @@
+/* What has to be answered first. */
+.dialog {
+  width: min(480px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); box-shadow: var(--shadow-over);
+}
+.dialog.wide { width: min(720px, calc(100vw - 24px)); }
+.dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.dialog[open] { animation: rise 0.14s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.dialog > .inside { display: grid; gap: 16px; padding: 20px 22px 0; }
+.dialog .head { display: flex; align-items: flex-start; gap: 12px; }
+.dialog .head > h2 { flex: 1; min-width: 0; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.dialog .head > .plain { margin: -3px -6px 0 0; }
+.dialog .text { margin-top: -8px; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+.dialog .trouble { padding: 12px 0 0; }
+.dialog [role='alert']:empty { display: none; }
+.dialog .bone.wide { width: 80%; } .dialog .bone { width: 50%; margin: 6px 0 14px; }
+.chosen-names { color: var(--muted); overflow-wrap: anywhere; }
+.chosen-names strong { color: var(--strong); font-weight: 500; }
+/* The answers stay in sight in a long one. The first is what it is for, and stands at the end where a dialog's is looked for. */
+.answers {
+  position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 8px;
+  margin: 4px -22px 0; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--card);
+}
+.form > .answers { margin-top: 20px; }
+@media (pointer: coarse) {
+  .dialog .head > .plain { width: 44px; height: 44px; margin: -10px -12px 0 0; }
+}
+@media (max-width: 480px) {
+  .dialog { margin-bottom: 12px; }
+  .answers > .button { flex: 1 1 auto; }
+}
+
+/* What was done, and what goes on. */
+.corner { position: fixed; z-index: 30; inset-inline-end: 20px; bottom: 20px; display: grid; gap: 8px; width: min(380px, calc(100vw - 24px)); pointer-events: none; }
+.corner > .told { display: grid; gap: 8px; }
+.corner > .told:empty { display: none; }
+.tells {
+  display: flex; align-items: flex-start; gap: 10px; padding: 11px 8px 11px 14px; pointer-events: auto; max-height: 50vh; overflow: auto;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--raised); color: var(--strong); box-shadow: var(--shadow-over);
+  animation: rise 0.16s ease-out;
+}
+.tells > .mark { margin-top: 2px; }
+.tells > .spin { margin: 4px 2px 0; color: var(--accent); }
+.tells > .plain { margin: -3px 0; }
+.tells.good > .mark { color: var(--green-text); }
+.tells.bad > .mark { color: var(--red-text); }
+.tells > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tells strong { font-weight: 600; }
+.tells .muted { font-variant-numeric: tabular-nums; }
+.tells details { margin-top: 4px; font-size: 13px; }
+.tells summary { color: var(--muted); cursor: pointer; }
+.tells ul { margin-top: 4px; }
+.tells li { padding: 3px 0; color: var(--text); }
+@media (max-width: 640px) {
+  .corner { inset-inline: 12px; bottom: 12px; width: auto; }
+}
+/* It never lies over what saves a form or acts on the chosen rows. */
+body:has(.savebar, .chosen) .corner { bottom: 84px; }

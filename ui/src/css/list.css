@@ -54,6 +54,7 @@
 @media (pointer: coarse) {
   .filter > .off { width: 40px; height: 40px; margin: 0; }
 }
+.list:focus { outline: none; }
 .link { min-height: var(--control); padding: 0 6px; border: 0; background: none; color: var(--accent); font-weight: 500; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -129,3 +130,43 @@
   .waiting > .bone:nth-child(n + 4) { display: none; }
 }
 .bone.tool { width: 280px; height: var(--control); border-radius: var(--radius-control); }
+
+/* Choosing rows. What can be pressed is larger than what is seen. */
+.ticks { display: grid; place-items: center; width: 41px; height: 41px; margin: -10px 0; padding-inline-start: 6px; cursor: pointer; }
+.rows :is(td, th).ticking { width: 1px; padding: 0; vertical-align: middle; }
+.rows th.ticking > .ticks { padding: 0; padding-inline-start: 6px; margin: -4px 0; }
+.rows .ticking + td, .rows th.ticking + th > * { padding-inline-start: 8px; }
+.goes .ticks, .goes .acts > * { position: relative; z-index: 1; }
+[data-chosen], [data-chosen].goes:hover { background: var(--accent-soft); }
+.all { display: flex; align-items: center; gap: 12px; min-height: var(--control); padding: 0 var(--pad); background: var(--sunken); color: var(--muted); font-size: 13px; cursor: pointer; }
+.cards .ticks { width: 44px; height: 44px; margin: -12px -8px -12px -14px; padding: 0; }
+.cards .first > .acts { display: flex; align-items: center; gap: 2px; margin: -6px -8px -6px auto; }
+
+/* What can be done with a row stays in sight while the columns are scrolled. */
+.rows .acting { width: 1px; padding-block: 0; }
+.rows td.acting { position: sticky; inset-inline-end: 0; background: var(--card); }
+.rows tr.goes:hover > td.acting { background: var(--hover); }
+.rows tr[data-chosen] > td.acting, .rows tr[data-chosen].goes:hover > td.acting { background: var(--accent-soft); }
+/* What goes under it fades, so that one sees that there is more. */
+.rows td.acting::before { content: ''; position: absolute; inset: 0 100% 0 auto; width: 18px; background: linear-gradient(to left, var(--card), transparent); pointer-events: none; }
+.rows tr:is(:hover, [data-chosen]) > td.acting::before { background: none; }
+.rows .acts { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.rows .acts .plain { width: 30px; height: 30px; }
+.rows .acts .button .mark, .rows .acts .plain .mark { color: inherit; }
+.rows .acts .button:not(.red, .amber) .mark { color: var(--muted); }
+@media (pointer: coarse) {
+  .rows .acts .plain { width: 44px; height: 44px; }
+}
+
+.chosen {
+  position: sticky; z-index: 3; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  width: fit-content; max-width: calc(100% - 24px); margin: 12px auto; padding: 8px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--raised); box-shadow: var(--shadow-over);
+}
+.chosen > .plain { height: var(--control); width: var(--control); margin-inline-end: -4px; }
+.chosen > span { margin-inline-end: 6px; color: var(--strong); font-weight: 500; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .chosen > .button { padding: 0 11px; }
+  .chosen > .button:not(.square, .dots) .mark { display: none; }
+  .chosen > span { margin-inline-end: 2px; }
+}

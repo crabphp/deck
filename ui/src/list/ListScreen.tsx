@@ -11,6 +11,7 @@ export function ListScreen({ path, label, panel }: { path: string; label: string
       label={label}
       panel={panel}
       source={`${path}?`}
+      place={{ resource: decodeURIComponent(path.split('/')[2] ?? '') }}
       query={query}
       trail={trail}
       set={(next, options = {}) => {

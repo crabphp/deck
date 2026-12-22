@@ -4,8 +4,13 @@ import { ListPart } from '../list/ListPart';
 import { MarkOf } from '../Marks';
 import { Trouble } from '../parts/Trouble';
 import type { AsideBlock, Block, ChartBlock, ColumnsBlock, NoteBlock, SectionBlock, StatsBlock } from '../protocol';
-import { DateTime, Select, Textarea, TextInput, Toggle } from './Inputs';
+import { Acts } from '../act/Acts';
+import { usePageTargets } from '../act/page';
+import { DateInput, Radio, Select, Textarea, TextInput, Toggle } from './Inputs';
+import { Markdown } from './Markdown';
+import { Repeater } from './Repeater';
 import { Code, Icon, Image, Text } from './Shows';
+import { Upload } from './Upload';
 
 export function Blocks({ blocks }: { blocks: Block[] }) {
   // Which blocks a screen has never changes while it is open, so their place is a good key.
@@ -38,8 +43,17 @@ function One({ block }: { block: Block }) {
       return <Select block={block} />;
     case 'toggle':
       return <Toggle block={block} />;
+    case 'date':
     case 'date-time':
-      return <DateTime block={block} />;
+      return <DateInput block={block} />;
+    case 'markdown':
+      return <Markdown block={block} />;
+    case 'radio':
+      return <Radio block={block} />;
+    case 'upload':
+      return <Upload block={block} />;
+    case 'repeater':
+      return <Repeater block={block} />;
     case 'table':
     case 'related':
       return <ListPart block={block} />;
@@ -56,7 +70,7 @@ function unknown(block: never): never {
   throw new Error(`There is no block "${(block as { is: string }).is}".`);
 }
 
-function Grid({ columns, children }: { columns: number | 'auto'; children: ReactNode }) {
+export function Grid({ columns, children }: { columns: number | 'auto'; children: ReactNode }) {
   return (
     <div className="fits">
       <div className="grid" data-columns={columns}>
@@ -67,13 +81,14 @@ function Grid({ columns, children }: { columns: number | 'auto'; children: React
 }
 
 /** A card, with its title when it has one. */
-function Card({ title, children }: { title: string | undefined; children: ReactNode }) {
+function Card({ title, tools, children }: { title: string | undefined; tools?: ReactNode; children: ReactNode }) {
   const id = useId();
   return (
     <section className="card" {...(title === undefined ? {} : { 'aria-labelledby': id })}>
-      {title !== undefined && (
+      {(title !== undefined || tools) && (
         <div className="head">
-          <h2 id={id}>{title}</h2>
+          {title === undefined ? <span /> : <h2 id={id}>{title}</h2>}
+          {tools}
         </div>
       )}
       <div className="body">{children}</div>
@@ -82,20 +97,36 @@ function Card({ title, children }: { title: string | undefined; children: ReactN
 }
 
 function Section({ block }: { block: SectionBlock }) {
+  const targets = usePageTargets();
   if (useHidden(block.id)) return null;
+  const { actions = [] } = block;
+  const tools = actions.length > 0 && (
+    <div className="tools-end">
+      <Acts acts={actions} at="page" targets={targets} most={3} />
+    </div>
+  );
   const inside = (
     <Grid columns={block.columns ?? 1}>
       <Blocks blocks={block.in} />
     </Grid>
   );
-  if (block.closed !== true || block.title === undefined) return <Card title={block.title}>{inside}</Card>;
+  if (block.closed !== true || block.title === undefined) {
+    return (
+      <Card title={block.title} tools={tools}>
+        {inside}
+      </Card>
+    );
+  }
   return (
     <details className="card">
       <summary>
         <h2>{block.title}</h2>
         <MarkOf mark="chevron" />
       </summary>
-      <div className="body">{inside}</div>
+      <div className="body">
+        {tools}
+        {inside}
+      </div>
     </details>
   );
 }

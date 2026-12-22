@@ -10,6 +10,10 @@ export interface Kept {
   y?: number;
   /** The link one left by, to stand on it again after going back. */
   at?: string;
+  /** Its place in the row of addresses, so that a step can be taken back whichever way it went. */
+  i?: number;
+  /** The screen one came from, when it was one of the panel's. */
+  from?: string;
   /** For each list of the page, by its id ("" for the page's own), what is not in the address. */
   lists?: Record<string, KeptList>;
 }
@@ -27,7 +31,10 @@ export interface Step {
 }
 
 const listeners = new Set<() => void>();
-const tell = () => listeners.forEach((listener) => listener());
+const tell = () => {
+  open = { path: pathNow(), query: queryNow(), state: history.state as Kept | null };
+  listeners.forEach((listener) => listener());
+};
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
@@ -39,13 +46,31 @@ export const kept = (): Kept => (history.state as Kept | null) ?? {};
 /** Writes what the history keeps with the address one is at. */
 const keep = (change: Kept) => history.replaceState({ ...kept(), ...change }, '');
 
+const pathNow = (): string => `/${location.pathname.slice(root().length)}`;
+const queryNow = (): string => location.search.slice(1);
+
+/**
+ * While the browser takes back a step that someone has to be asked about, the
+ * address is for a moment another than the screen that is still open.
+ */
+let standing: (Place & { step: number }) | undefined;
+
+interface Place {
+  path: string;
+  query: string;
+  state: Kept | null;
+}
+
+/** Where one was when it was last said that one had moved. */
+let open: Place | undefined;
+
 /** The screen's address beneath the panel's own: "/r/players/1", or "/" for none. */
-const path = (): string => `/${location.pathname.slice(root().length)}`;
-const query = (): string => location.search.slice(1);
+const path = (): string => standing?.path ?? pathNow();
+const query = (): string => standing?.query ?? queryNow();
 
 export const usePath = (): string => useSyncExternalStore(subscribe, path);
 export const useQuery = (): string => useSyncExternalStore(subscribe, query);
-export const useKept = (): Kept | null => useSyncExternalStore(subscribe, () => history.state as Kept | null);
+export const useKept = (): Kept | null => useSyncExternalStore(subscribe, () => (standing === undefined ? (history.state as Kept | null) : standing.state));
 
 /** Where one is, with the query: what a link to this very screen says. */
 export const here = (): string => path() + location.search;
@@ -58,20 +83,66 @@ const last = new Map<string, string>();
 export const lastAt = (to: string): string => last.get(to) ?? to;
 export const forgetAddresses = (): void => last.clear();
 
+/** Asked before a screen with something unsaved is left. It calls back when it may be. */
+let guard: ((leave: () => void) => void) | undefined;
+const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+
+/** Keeps the screen until its person has said that it may go. Gives what lets it go again. */
+export function hold(ask: (leave: () => void) => void): () => void {
+  guard = ask;
+  window.addEventListener('beforeunload', warn);
+  return () => {
+    if (guard !== ask) return;
+    guard = undefined;
+    window.removeEventListener('beforeunload', warn);
+  };
+}
+
+/** Does something that would lose what is unsaved, after asking when there is any. */
+export function leaving(then: () => void): void {
+  if (guard === undefined) then();
+  else
+    guard(() => {
+      letGo();
+      then();
+    });
+}
+function letGo(): void {
+  guard = undefined;
+  window.removeEventListener('beforeunload', warn);
+}
+
 export function go(to: string, options: { replace?: boolean; state?: Kept } = {}): void {
   const { replace = false, state = {} } = options;
   const from = path();
-  if (replace) history.replaceState(state, '', href(to));
+  if (guard !== undefined && to.split('?')[0] !== from) {
+    leaving(() => go(to, options));
+    return;
+  }
+  const { i = 0, from: origin } = kept();
+  if (replace) history.replaceState({ ...state, i, ...(origin === undefined ? {} : { from: origin }) }, '', href(to));
   else {
     restoring?.();
     const link = document.activeElement?.closest('a')?.id;
     keep({ y: window.scrollY, ...(link ? { at: link } : {}) });
-    history.pushState(state, '', href(to));
+    history.pushState({ ...state, i: (at = i + 1), from }, '', href(to));
     // The same screen with another query stays where it is.
     if (path() !== from) window.scrollTo(0, 0);
   }
   last.set(path(), here());
   tell();
+}
+
+/** Leaves a screen that is over, such as a form, for where one came from. */
+export function goBack(or: string): void {
+  if (kept().from === undefined) go(or, { replace: true });
+  else history.back();
+}
+
+/** Goes on from a screen that is over. It is no step to go back to, and neither is the next one twice. */
+export function goOn(to: string): void {
+  if (kept().from === to.split('?')[0]) history.back();
+  else go(to, { replace: true });
 }
 
 /** Another setting of a list, in the same entry of the history. */
@@ -81,6 +152,9 @@ export function amend(change: Kept): void {
 }
 
 let restoring: (() => void) | undefined;
+
+/** Where in the row of addresses one is, as it was before the browser moved. */
+let at = 0;
 
 /**
  * After going back the page is as long as before only when its parts have
@@ -115,7 +189,24 @@ function restore({ y = 0, at }: Kept): void {
 export function follow(): void {
   history.scrollRestoration = 'manual';
   last.set(path(), here());
+  if (kept().i === undefined) keep({ i: 0 });
+  at = kept().i ?? 0;
+  tell();
   window.addEventListener('popstate', () => {
+    const { i = 0 } = kept();
+    if (standing !== undefined) {
+      // The step has been taken back, and now it can be asked about.
+      const { step } = standing;
+      standing = undefined;
+      leaving(() => history.go(step));
+      return;
+    }
+    if (guard !== undefined && open !== undefined && pathNow() !== open.path && i !== at) {
+      standing = { ...open, step: i - at };
+      history.go(at - i);
+      return;
+    }
+    at = i;
     last.set(path(), here());
     tell();
     restore(kept());

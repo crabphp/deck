@@ -54,6 +54,28 @@ button { cursor: pointer; }
 .button.main:hover { background: var(--accent-fill-hover); }
 .button.main[aria-disabled='true'] { color: var(--on-accent); background: var(--accent-fill); }
 .button .mark { color: var(--muted); }
+.button.main .mark { color: inherit; }
+.button.red { color: var(--red-text); }
+.button.red .mark { color: inherit; }
+.button.red:hover { background: var(--red-tint); }
+.button.amber { color: var(--accent); }
+.button.amber .mark { color: inherit; }
+.button.danger { border-color: transparent; background: var(--danger); color: #fff; font-weight: 600; }
+.button.danger:hover { background: var(--danger-hover); }
+.button.danger[aria-disabled='true'] { background: var(--danger); color: #fff; }
+.button.small { min-height: 28px; padding: 0 10px; border-radius: 7px; font-size: 13px; }
+.button.small .mark { width: 16px; height: 16px; }
+.button.square, .button.dots { width: var(--control); padding: 0; }
+@media (pointer: coarse) {
+  .button.small { min-height: 40px; }
+}
+
+/* It says that something is being done. */
+.spin {
+  flex: none; display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 
 /* A button that is a mark alone. */
 .plain {
@@ -62,6 +84,10 @@ button { cursor: pointer; }
 }
 .plain:hover { background: var(--press); color: var(--strong); }
 .plain:focus-visible { border-radius: 6px; }
+
+.plain.red:hover { background: var(--red-tint); color: var(--red-text); }
+.plain[aria-disabled='true'] { opacity: 0.4; cursor: default; }
+.plain[aria-disabled='true']:hover { background: none; color: var(--muted); }
 
 /* What a screen, a list or a form says about itself. */
 .note {
@@ -99,7 +125,7 @@ button { cursor: pointer; }
 
 /* A menu that opens from a button. */
 .menu {
-  margin: 0; inset: auto; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius);
+  margin: 0; inset: auto; padding: 6px; border: 1px solid var(--line); font-size: 14px; font-weight: 400; text-align: start; border-radius: var(--radius);
   background: var(--raised); color: var(--text); box-shadow: var(--shadow-over);
   min-width: 200px; max-width: calc(100vw - 24px); max-height: min(420px, 70vh); overflow: auto;
 }
@@ -109,9 +135,19 @@ button { cursor: pointer; }
 }
 .menu .choice:hover { background: light-dark(var(--hover), var(--press)); }
 .menu .choice > .mark { color: var(--muted); }
+.menu .choice { color: var(--text); }
+/* One without a mark stands under the words of the others. */
+.menu:not(.options):has(.choice > .mark) .choice:not(:has(> :is(.mark, .spin))) { padding-inline-start: 38px; }
+.menu a.choice:hover { text-decoration: none; }
+.menu .choice.red, .menu .choice.red > .mark { color: var(--red-text); }
+.menu .choice.red:hover { background: var(--red-tint); }
+.menu .choice[aria-disabled='true'] { opacity: 0.5; cursor: default; }
 .menu .title { padding: 6px 10px 4px; color: var(--muted); font-size: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  /* What says that it works turns on, slowly: standing still it would say that it has stopped. */
+  .spin { animation-duration: 3s !important; animation-iteration-count: infinite !important; }
 }
 .mark.turned { transform: rotate(180deg); }
+.mark.heavy { stroke-width: 2.6; }

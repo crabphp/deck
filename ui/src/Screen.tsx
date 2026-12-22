@@ -1,12 +1,18 @@
-import { useEffect, useRef } from 'react';
-import { lastAt, linkTo } from './address';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Acting } from './act/Acting';
+import { Acts } from './act/Acts';
+import { finish } from './act/doing';
+import { PageContext } from './act/page';
+import { goBack, lastAt, linkTo } from './address';
 import { useAnswer } from './answer';
+import { send } from './api';
 import { Cards } from './blocks/Blocks';
-import { Form } from './form/Form';
+import { Form, type Saved } from './form/Form';
 import { MarkOf } from './Marks';
 import { ScreenPath } from './list/ListPart';
 import { Trouble } from './parts/Trouble';
-import type { MenuItem, Screen as Answer } from './protocol';
+import { useNarrow } from './parts/narrow';
+import type { Done, FormStart, MenuItem, Screen as Answer } from './protocol';
 
 /**
  * Asks for one screen and draws it. It is made anew for each address, so no answer is drawn at another.
@@ -15,6 +21,9 @@ import type { MenuItem, Screen as Answer } from './protocol';
  */
 export function Screen({ path, from, panel }: { path: string; from: MenuItem | undefined; panel: string }) {
   const { answer, error, again } = useAnswer<Answer>(path, (screen) => screen.form !== undefined);
+  // A form that is asked for once more, after it was saved, begins anew. Any other screen only changes.
+  const isForm = answer?.form !== undefined;
+  const number = useMemo(() => (isForm ? ++forms : 0), [isForm, answer]);
   if (error !== null) return <NotShown panel={panel} from={from} error={error} again={again} />;
   if (answer === null) {
     return (
@@ -29,9 +38,17 @@ export function Screen({ path, from, panel }: { path: string; from: MenuItem | u
   }
   return (
     <ScreenPath value={path}>
-      <Drawn screen={answer} from={from} panel={panel} />
+      <Drawn key={number} path={path} screen={answer} from={from} panel={panel} again={again} />
     </ScreenPath>
   );
+}
+
+let forms = 0;
+
+/** What an address says of a row: "/r/players/7" and "/r/players/7/edit". */
+function rowOf(path: string): { resource: string; key: string | undefined } {
+  const [, , resource = '', key] = path.split('/');
+  return { resource: decodeURIComponent(resource), key: key === undefined || key === 'new' ? undefined : decodeURIComponent(key) };
 }
 
 /** A screen that could not be had. Asking again is offered only when it may help. */
@@ -53,7 +70,10 @@ export function NotShown({ panel, from, error, again }: { panel: string; from?: 
   );
 }
 
-export function Drawn({ screen, from, panel }: { screen: Answer; from?: MenuItem | undefined; panel: string }) {
+export function Drawn({ path = '', screen, from, panel, again = () => {} }: { path?: string; screen: Answer; from?: MenuItem | undefined; panel: string; again?: () => void }) {
+  const { resource, key } = rowOf(path);
+  const targets = useMemo(() => (key === undefined ? [] : [{ key, name: screen.title }]), [key, screen.title]);
+  const isNarrow = useNarrow();
   const beside = screen.blocks.filter((block) => block.is === 'aside');
   const main = screen.blocks.filter((block) => block.is !== 'aside');
   const body = (
@@ -68,22 +88,42 @@ export function Drawn({ screen, from, panel }: { screen: Answer; from?: MenuItem
       )}
     </div>
   );
+  const { form, actions } = screen;
   return (
-    <>
-      <Title text={screen.title} from={from} panel={panel} />
-      {screen.form === undefined ? (
-        body
-      ) : (
-        <Form start={screen.form} blocks={screen.blocks}>
-          {body}
-        </Form>
-      )}
-    </>
+    <Acting place={{ resource }}>
+      <PageContext value={targets}>
+        <Title text={screen.title} from={from} panel={panel}>
+          {actions.length > 0 && <Acts acts={actions} at="page" targets={targets} most={isNarrow ? 2 : 4} />}
+        </Title>
+        {form === undefined ? (
+          body
+        ) : (
+          <Form
+            isScreen
+            start={form}
+            blocks={screen.blocks}
+            save={(saved) => save(form, saved)}
+            done={(answer) => {
+              finish(answer, true);
+              if (answer.to === undefined) again();
+            }}
+            cancel={() => goBack(form.key === undefined ? `/r/${encodeURIComponent(form.resource)}` : pageOf(form))}
+          >
+            {body}
+          </Form>
+        )}
+      </PageContext>
+    </Acting>
   );
 }
 
+const pageOf = ({ resource, key = '' }: FormStart): string => `/r/${encodeURIComponent(resource)}/${encodeURIComponent(key)}`;
+
+const save = (form: FormStart, saved: Saved): Promise<Done> =>
+  form.key === undefined ? send<Done>(`/r/${encodeURIComponent(form.resource)}`, 'POST', { ...saved }) : send<Done>(pageOf(form), 'PATCH', { ...saved });
+
 /** The screen's heading. A new screen is told to a screen reader by going to it. */
-export function Title({ text, from, panel }: { text: string; from?: MenuItem | undefined; panel: string }) {
+export function Title({ text, from, panel, children }: { text: string; from?: MenuItem | undefined; panel: string; children?: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     document.title = `${text} · ${panel}`;
@@ -95,9 +135,12 @@ export function Title({ text, from, panel }: { text: string; from?: MenuItem | u
   return (
     <div className="heading">
       {from !== undefined && <Crumb to={from} />}
-      <h1 ref={heading} tabIndex={-1}>
-        {text}
-      </h1>
+      <div className="line">
+        <h1 ref={heading} tabIndex={-1}>
+          {text}
+        </h1>
+        {children && <div className="acts">{children}</div>}
+      </div>
     </div>
   );
 }

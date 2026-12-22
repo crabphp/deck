@@ -1,5 +1,6 @@
+.grid[data-columns='auto'] > .field { grid-column: 1 / -1; }
 .field { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.field > label:not(.check) { color: var(--strong); font-size: 13px; font-weight: 500; }
+.field > :is(label:not(.check), .label) { color: var(--strong); font-size: 13px; font-weight: 500; }
 .field .hint { margin-inline-start: 6px; color: var(--muted); font-weight: 400; }
 .field > small { color: var(--muted); font-size: 12.5px; }
 
@@ -56,4 +57,131 @@ form > .note { margin-bottom: var(--gap); }
   .switch, .tick { appearance: auto; }
   .switch::before { content: none; }
   .badge, .note { border: 1px solid; }
+}
+
+/* A form: what is wrong named above, and saving always in reach. */
+.form > [role='alert']:empty, .form > [aria-live]:empty { display: none; }
+.form > [role='alert'] > .note, .form > [aria-live] > .note { margin-bottom: var(--gap); }
+.problem:focus { outline: none; }
+.problem p { font-weight: 500; }
+.problem ul { margin-top: 4px; }
+.problem .link { min-height: 26px; padding: 2px 0; color: inherit; font-weight: 400; text-align: start; text-decoration: underline; text-underline-offset: 3px; }
+.savebar {
+  position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 8px; margin: var(--gap) calc(-1 * var(--gap)) 0; padding: 12px var(--gap);
+  background: var(--page); border-top: 1px solid var(--line);
+}
+.savebar .button { min-width: 84px; }
+.savebar .state { margin-inline-start: 8px; color: var(--muted); }
+.form[aria-busy='true'] .fits { opacity: 0.65; transition: opacity 0.2s 0.15s; }
+
+.wrong { display: flex; gap: 5px; color: var(--red-text); font-size: 12.5px; }
+.wrong > .mark { width: 15px; height: 15px; margin-top: 2px; }
+.is-wrong .input, .input[aria-invalid='true'], .switch[aria-invalid='true'] { border-color: light-dark(#d04848, #e26a6a); }
+.switch[aria-invalid='true'], .tick[aria-invalid='true'] { outline: 2px solid light-dark(#d04848, #e26a6a); outline-offset: 2px; }
+.is-wrong .input:focus-visible { border-color: var(--ring); }
+.under { display: flex; gap: 12px; align-items: baseline; }
+.under:empty { display: none; }
+.under small { color: var(--muted); font-size: 12.5px; }
+.under .letters { margin-inline-start: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.under .letters.over { color: var(--red-text); font-weight: 500; }
+
+.tick.round { border-radius: 50%; }
+.tick.round:checked { background: radial-gradient(circle, var(--on-accent) 0 3.5px, var(--accent-fill) 4.2px); }
+.radios { display: grid; }
+.radios.beside-each-other { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.radios .check { min-height: max(32px, calc(var(--control) - 4px)); font-weight: 400; }
+
+/* A select that is written in. */
+.choose { position: relative; display: flex; align-items: center; gap: 4px; padding-inline-end: 4px; cursor: text; }
+.choose:focus-within { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 28%, transparent); }
+.choose > input { flex: 1; min-width: 90px; height: 100%; padding: 0; border: 0; background: none; color: inherit; outline: none; text-overflow: ellipsis; }
+.choose > input::placeholder { color: var(--muted); opacity: 1; }
+.choose > .mark { margin-inline-end: 5px; color: var(--muted); pointer-events: none; }
+.choose.has-chips { flex-wrap: wrap; height: auto; min-height: max(36px, var(--control)); padding-block: 4px; padding-inline-start: 5px; }
+.choose.has-chips > input { height: 26px; padding-inline-start: 5px; }
+.chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding-inline-start: 9px; border-radius: 6px; background: var(--gray-tint); color: var(--gray-text); font-size: 13px; line-height: 26px; overflow-wrap: anywhere; }
+.chip > .plain { width: 24px; height: 24px; }
+.chip .mark { width: 14px; height: 14px; }
+@media (pointer: coarse) {
+  .chip { line-height: 36px; }
+  .chip > .plain, .choose > .plain { width: 36px; height: 36px; }
+  .choose > input { font-size: 16px; }
+}
+.menu.options { position: fixed; margin: 0; min-width: 0; max-width: none; padding: 5px; overscroll-behavior: contain; }
+.options .choice { justify-content: space-between; min-height: max(32px, calc(var(--control) - 4px)); padding-block: 5px; overflow-wrap: anywhere; }
+.options .choice:hover { background: none; }
+.options .choice.at { background: light-dark(var(--press), var(--press)); }
+.options .choice > .mark { color: var(--accent); }
+.options .says { padding: 8px 10px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Markdown: the buttons, the words, and how they will look, in one frame. */
+.markdown { border: 1px solid var(--edge); border-radius: var(--radius-control); background: light-dark(#fff, #141416); }
+.markdown:has(textarea:focus-visible) { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 28%, transparent); }
+.is-wrong .markdown { border-color: light-dark(#d04848, #e26a6a); }
+.markdown > .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px; border-bottom: 1px solid var(--line); background: var(--sunken); border-radius: 7px 7px 0 0; }
+.markdown .tabs { display: flex; gap: 2px; }
+.markdown .tabs button { min-height: calc(var(--control) - 6px); padding: 0 11px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 13px; font-weight: 500; }
+.markdown .tabs button:hover { color: var(--strong); }
+.markdown .tabs button[aria-pressed='true'] { background: var(--card); color: var(--strong); box-shadow: 0 0 0 1px var(--line); }
+.markdown .turns { display: flex; flex-wrap: wrap; }
+@media (pointer: coarse) {
+  .markdown .turns .plain { width: 40px; height: 40px; }
+}
+.markdown > textarea.input { display: block; border: 0; background: none; box-shadow: none; min-height: 260px; border-radius: 0 0 7px 7px; }
+.markdown > textarea[hidden] { display: none; }
+.markdown > .seen { min-height: 260px; max-height: 60vh; overflow: auto; padding: 12px 14px; border-radius: 0 0 7px 7px; }
+.seen > .bone { width: 60%; margin-top: 6px; }
+
+.prose { color: var(--text); line-height: 1.6; overflow-wrap: anywhere; }
+.prose > * + * { margin-top: 0.8em; }
+.prose :is(h1, h2, h3, h4, h5, h6) { color: var(--strong); font-weight: 600; line-height: 1.35; letter-spacing: 0; }
+.prose > * + :is(h1, h2, h3) { margin-top: 1.3em; }
+.prose h1 { font-size: 20px; } .prose h2 { font-size: 17px; } .prose :is(h3, h4, h5, h6) { font-size: 14.5px; margin-bottom: 0; }
+.prose :is(ul, ol) { padding-inline-start: 1.5em; } .prose ul { list-style: disc; } .prose ol { list-style: decimal; }
+.prose blockquote { margin-inline: 0; padding-inline-start: 14px; border-inline-start: 3px solid var(--line); color: var(--muted); }
+.prose code { padding: 1px 5px; border-radius: 4px; background: var(--gray-tint); }
+.prose pre { padding: 10px 12px; overflow: auto; border-radius: 8px; background: var(--sunken); border: 1px solid var(--line); }
+.prose pre code { padding: 0; background: none; }
+.prose img { max-width: 100%; border-radius: 8px; }
+.prose hr { border: 0; border-top: 1px solid var(--line); }
+.prose table { border-collapse: collapse; } .prose :is(td, th) { padding: 5px 10px; border: 1px solid var(--line); text-align: start; }
+
+/* A file: a place to drop it, how far it is, and what it is. */
+.upload { position: relative; border: 1px solid var(--edge); border-radius: var(--radius-control); background: light-dark(#fff, #141416); overflow: hidden; }
+.upload.empty { border-style: dashed; }
+.upload.over { border-color: var(--ring); background: var(--accent-soft); }
+.is-wrong .upload { border-color: light-dark(#d04848, #e26a6a); }
+.upload:has(input:focus-visible) { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 28%, transparent); }
+.upload > .drop { display: grid; justify-items: center; gap: 2px; padding: 18px 14px; color: var(--muted); text-align: center; cursor: pointer; }
+.upload > .drop:hover { background: var(--hover); }
+.upload > .drop > .mark { width: 22px; height: 22px; margin-bottom: 3px; }
+.upload > .drop b { color: var(--accent); font-weight: 500; }
+.upload > .drop small { font-size: 12.5px; }
+.upload > .file + .drop { border-top: 1px solid var(--line); }
+@media (pointer: coarse) { .upload .mouse { display: none; } }
+.upload > img { display: block; width: 100%; max-height: 220px; object-fit: contain; background: var(--sunken); border-bottom: 1px solid var(--line); }
+.file { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 11px; }
+.file > .mark { color: var(--muted); }
+.file > div { flex: 1; min-width: 0; display: grid; }
+.file .name { overflow: hidden; color: var(--strong); text-overflow: ellipsis; white-space: nowrap; }
+.file .muted { font-size: 12.5px; }
+.link.undo { justify-self: start; min-height: 24px; padding: 0; font-size: 12.5px; text-align: start; overflow-wrap: anywhere; }
+
+progress { appearance: none; display: block; width: 100%; height: 6px; margin: 5px 0; border: 0; border-radius: 3px; overflow: hidden; background: var(--press); }
+progress::-webkit-progress-bar { background: var(--press); }
+progress::-webkit-progress-value { background: var(--accent-fill); border-radius: 3px; transition: width 0.25s; }
+progress::-moz-progress-bar { background: var(--accent-fill); }
+
+/* Rows of fields. */
+.repeater { display: grid; gap: 10px; justify-items: start; }
+.repeater > ul { display: grid; gap: 10px; width: 100%; }
+.repeater li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 14px 8px 14px 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--sunken); }
+.repeater .remove { margin-top: -6px; }
+.repeater.simple li { padding: 0; border: 0; background: none; align-items: start; gap: 4px; }
+.repeater.simple .remove { margin-top: 4px; }
+.repeater.simple .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (pointer: coarse) { .repeater .remove { width: 44px; height: 44px; } .repeater.simple .remove { margin-top: 0; } }
+
+@media (forced-colors: active) {
+  .tick.round { appearance: auto; }
 }

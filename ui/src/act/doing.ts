@@ -1,0 +1,49 @@
+import { go, goOn, href } from '../address';
+import { askAllAgain } from '../answer';
+import { root } from '../api';
+import { tell } from '../parts/told';
+import type { Act, At, Done } from '../protocol';
+import { follow } from './runs';
+
+/** Whose actions they are: a resource's, or those of a list inside a row's page. */
+export interface Place {
+  resource: string;
+  owner?: string;
+  part?: string;
+}
+
+/** What an action is done to, and what it is called when it has to be named. */
+export interface Target {
+  key: string;
+  name: string;
+}
+
+export interface Asking {
+  act: Act;
+  at: At;
+  targets: Target[];
+}
+
+/** An address as PHP says it: under the panel, or a whole one elsewhere. */
+export const isElsewhere = (to: string): boolean => /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(to);
+
+/** One that begins with the panel's own path already is taken as it is. */
+export const withinPanel = (to: string): string => (root() !== '/' && to.startsWith(root()) ? to.slice(root().length - 1) : to);
+export const addressOf = (to: string): string => (isElsewhere(to) ? to : href(withinPanel(to)));
+
+/**
+ * Says how it went, and brings what is seen up to date.
+ *
+ * @param isOver Whether the screen it was done on is over with it, as a form is once it is saved.
+ */
+export function finish(done: Done, isOver = false): void {
+  const failed = done.failed?.map(({ title, message }) => ({ who: title, message }));
+  const hasFailed = failed !== undefined && failed.length > 0;
+  if (done.run !== undefined) follow(done.run);
+  // How far it is says more than that it has begun.
+  else if (done.message !== undefined || hasFailed) tell(done.message ?? 'It could not be done.', hasFailed ? 'bad' : 'good', failed);
+  askAllAgain();
+  if (done.to === undefined) return;
+  if (isElsewhere(done.to)) location.assign(done.to);
+  else (isOver ? goOn : go)(withinPanel(done.to));
+}

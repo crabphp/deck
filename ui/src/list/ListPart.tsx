@@ -46,6 +46,7 @@ export function ListPart({ block }: { block: RelatedBlock | TableBlock }) {
       id={`list-${block.id}`}
       label={block.title}
       source={`/part?${whose}&`}
+      place={{ resource: decodeURIComponent(resource), owner: decodeURIComponent(key), part: block.id }}
       query={list?.query ?? ''}
       trail={list?.trail ?? []}
       set={(query, options = {}) => amend({ lists: { ...kept().lists, [block.id]: { query, trail: options.trail ?? [] } } })}

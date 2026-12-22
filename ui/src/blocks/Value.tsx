@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { linkTo } from '../address';
-import { root } from '../api';
+import { linkProps } from '../act/Acts';
 import { MarkOf } from '../Marks';
 import type { Value } from '../protocol';
-
-/** An address within the panel is gone to without loading everything again. */
-function linkOf(address: string) {
-  return address.startsWith(root()) ? linkTo(address.slice(root().length - 1)) : { href: address };
-}
 
 /**
  * A value in words, with all that is said about it.
@@ -30,7 +24,7 @@ export function ValueText({ value, inLink = false, children }: { value: Value; i
     shown = <span className={`${iconed} ${value.color === undefined ? '' : `toned ${value.color}`}`.trim()}>{shown}</span>;
   }
   const links = value.link !== undefined && !inLink;
-  if (links) shown = <a {...linkOf(value.link ?? '')}>{shown}</a>;
+  if (links) shown = <a {...linkProps(value.link ?? '')}>{shown}</a>;
   return (
     <>
       <Tip tip={value.tip} reachable={!links && !inLink}>

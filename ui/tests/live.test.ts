@@ -29,7 +29,7 @@ function server() {
 function open(live: string[] = ['title', 'kind', 'is_published'], start = state()) {
   const php = server();
   const values = { title: '', slug: '', kind: '', section: '', is_published: false };
-  const form = new LiveForm({ resource: 'news', values, state: start }, new Set(live), php.send);
+  const form = new LiveForm({ resource: 'news', values, button: 'Save', state: start }, new Set(live), php.send);
   const type = (name: string, text: string) => form.change(name, text, true);
   return { form, php, type, values: () => form.snapshot().values };
 }

@@ -7,6 +7,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** What is wrong with a form, by its fields. */
+    readonly fields: Record<string, string[]> = {},
   ) {
     super(message);
   }
@@ -23,7 +25,7 @@ export const said = (failure: unknown): string => (failure instanceof ApiError ?
 export const root = (): string => new URL('.', document.baseURI).pathname;
 
 interface Options {
-  method?: 'GET' | 'POST' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
 }
@@ -53,8 +55,61 @@ export async function ask<Answer>(path: string, options: Options = {}): Promise<
     }
     const answer: unknown = await response.json().catch(() => null);
     if (!response.ok || answer === null) {
-      const message = (answer as Partial<Failure> | null)?.error?.message;
-      throw new ApiError(response.ok ? 502 : response.status, message ?? 'The server gave no answer that can be read.');
+      throw refused(response.ok ? 502 : response.status, answer);
+    }
+    return answer as Answer;
+  }
+}
+
+function refused(status: number, answer: unknown): ApiError {
+  const problem = (answer as Partial<Failure> | null)?.error;
+  return new ApiError(status, problem?.message ?? 'The server gave no answer that can be read.', problem?.fields);
+}
+
+/** What to wait before sending something again that nobody answered, once and then again. */
+const AGAIN = [800, 2500];
+
+/** Its own for each time something is meant to be done, so that the server does it once however often it is sent. */
+export const once = (): string => Array.from(crypto.getRandomValues(new Uint8Array(18)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+/** Sends what changes something. When nothing answers it is sent again: with its "once" in it that is safe. */
+export async function send<Answer>(path: string, method: 'POST' | 'PATCH', body: Record<'once', string>): Promise<Answer> {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await ask<Answer>(path, { method, body });
+    } catch (failure) {
+      const wait = AGAIN[tries];
+      if (wait === undefined || !(failure instanceof ApiError) || failure.status !== 0) throw failure;
+      await new Promise((go) => setTimeout(go, wait));
+    }
+  }
+}
+
+/** Sends a file, which fetch() cannot tell the progress of. */
+export async function upload<Answer>(path: string, body: FormData, options: { signal: AbortSignal; progress: (part: number) => void }): Promise<Answer> {
+  const { signal, progress } = options;
+  for (;;) {
+    const { status, answer } = await new Promise<{ status: number; answer: unknown }>((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      const stop = () => request.abort();
+      signal.addEventListener('abort', stop);
+      request.open('POST', `${root()}api${path}`);
+      request.setRequestHeader('Accept', 'application/json');
+      request.responseType = 'json';
+      request.upload.onprogress = ({ loaded, total }) => progress(total === 0 ? 0 : loaded / total);
+      request.onload = () => resolve({ status: request.status, answer: request.response });
+      request.onerror = request.onabort = () => reject(new ApiError(0, 'The server did not answer.'));
+      request.onloadend = () => signal.removeEventListener('abort', stop);
+      request.send(body);
+    });
+    if (status === 401) {
+      await ended();
+      if (signal.aborted) throw new ApiError(0, 'The question was dropped.');
+      progress(0);
+      continue;
+    }
+    if (status < 200 || status > 299 || answer === null) {
+      throw status === 413 && answer === null ? new ApiError(413, 'The file is larger than the server takes.') : refused(status < 300 ? 502 : status, answer);
     }
     return answer as Answer;
   }

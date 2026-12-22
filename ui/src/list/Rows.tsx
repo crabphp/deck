@@ -1,9 +1,12 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { go, href, linkTo } from '../address';
+import { linkProps, RowActs } from '../act/Acts';
+import { addressOf, isElsewhere, withinPanel, type Target } from '../act/doing';
+import { go } from '../address';
 import { MarkAlone } from '../blocks/Shows';
 import { ValueText } from '../blocks/Value';
 import { MarkOf } from '../Marks';
 import type { Column, List, Row, Value } from '../protocol';
+import type { ChosenRows } from './chosen';
 
 interface Props {
   id: string;
@@ -13,25 +16,36 @@ interface Props {
   isNarrow: boolean;
   sort: string | null;
   setSort: (sort: string) => void;
+  /** Null where nothing can be done with several. */
+  chosen: ChosenRows | null;
+  /** The actions that stand open in a row; the others are in its menu. */
+  open: Set<string>;
 }
 
 /** Up to this many letters a value stays on one line; every date is shorter. */
 const SHORT = 30;
 
-const isElsewhere = (to: string): boolean => /^[a-z]+:/i.test(to);
-const link = (to: string) => (isElsewhere(to) ? { href: to } : linkTo(to));
+/** The value whose words are a row's name: the first that has some, and is no link itself. */
+function namingColumn(columns: Column[], cell: (column: Column) => Value | null): Column | undefined {
+  return columns.find((column) => {
+    const value = cell(column);
+    return column.is === 'text' && value !== null && value.text.trim() !== '' && value.link === undefined && value.badge === undefined;
+  });
+}
 
-export function Rows({ id, name, list, columns, isNarrow, sort, setSort }: Props) {
+/** What a row is called, whichever of its columns are shown. */
+export function nameOf(list: List, row: Row): string {
+  const cell = (column: Column) => row.cells[list.columns.indexOf(column)] ?? null;
+  const naming = namingColumn(list.columns, cell);
+  return (naming === undefined ? undefined : cell(naming)?.text) ?? row.key;
+}
+
+export function Rows({ id, name, list, columns, isNarrow, sort, setSort, chosen, open }: Props) {
   const place = new Map(list.columns.map((column, index) => [column.name, index]));
   const cell = (row: Row, column: Column): Value | null => row.cells[place.get(column.name) ?? -1] ?? null;
-  /** The column whose words are the row's link: the first that has some, and is no link itself. */
-  const opens = (row: Row): Column | undefined =>
-    columns.find((column) => {
-      const value = cell(row, column);
-      return column.is === 'text' && value !== null && value.text.trim() !== '' && value.link === undefined && value.badge === undefined;
-    });
+  const opens = (row: Row): Column | undefined => namingColumn(columns, (column) => cell(row, column));
   const linked = (row: Row, inside: ReactNode) => (
-    <a id={`${id}-${row.key}`} className="open" {...link(row.to ?? '')}>
+    <a id={`${id}-${row.key}`} className="open" {...linkProps(row.to ?? '')}>
       {inside}
     </a>
   );
@@ -52,6 +66,27 @@ export function Rows({ id, name, list, columns, isNarrow, sort, setSort }: Props
   /** A row without words still has a link, by its key. */
   const bare = (row: Row) => row.to !== undefined && opens(row) === undefined && linked(row, <span className="sr-only">Open {row.key}</span>);
 
+  const page = list.rows.map((row): Target => ({ key: row.key, name: nameOf(list, row) }));
+  const target = (row: Row): Target => page[list.rows.indexOf(row)] ?? { key: row.key, name: row.key };
+  const tick = (row: Row) =>
+    chosen !== null && (
+      <label className="ticks">
+        <input
+          type="checkbox"
+          className="tick"
+          aria-label={`Choose ${target(row).name}`}
+          checked={chosen.has(row.key)}
+          onChange={(event) => chosen.turn(target(row), event.target.checked, (event.nativeEvent as unknown as { shiftKey?: boolean }).shiftKey === true, page)}
+        />
+      </label>
+    );
+  const all = chosen !== null && (
+    <All page={page} chosen={chosen} />
+  );
+  const acts = (row: Row) => <RowActs acts={list.actions} open={open} target={target(row)} can={row.can} off={row.off} links={row.links} />;
+  const hasActs = list.actions.length > 0 && list.rows.some((row) => row.can.length > 0);
+  const marks = (row: Row) => (chosen?.has(row.key) === true ? { 'data-chosen': true } : {});
+
   if (isNarrow) {
     // The longest value of a column says how much of a card's width it has, so that it stands at the same place in each.
     const room = new Map(
@@ -62,19 +97,27 @@ export function Rows({ id, name, list, columns, isNarrow, sort, setSort }: Props
     );
     return (
       <div className="rows">
+        {chosen !== null && list.rows.length > 1 && (
+          <label className="all">
+            {all}
+            <span>All on this page</span>
+          </label>
+        )}
         <ul className="cards" aria-label={name}>
           {list.rows.map((row) => {
             const image = columns.find((column) => column.is === 'image' && cell(row, column)?.image !== undefined);
             const first = opens(row) ?? columns.find((column) => column.is === 'text' && cell(row, column) !== null);
             const rest = columns.filter((column) => column !== first && column !== image && cell(row, column) !== null);
             return (
-              <li key={row.key} {...whole(row)}>
+              <li key={row.key} {...whole(row)} {...marks(row)}>
                 <div className="first">
+                  {tick(row)}
                   {image !== undefined && drawn(row, image)}
                   <div>
                     {first !== undefined && drawn(row, first)}
                     {bare(row)}
                   </div>
+                  {hasActs && <div className="acts">{acts(row)}</div>}
                 </div>
                 {rest.length > 0 && (
                   <dl>
@@ -98,25 +141,58 @@ export function Rows({ id, name, list, columns, isNarrow, sort, setSort }: Props
       <table aria-label={name}>
         <thead>
           <tr>
+            {chosen !== null && (
+              <th scope="col" className="ticking">
+                <label className="ticks">{all}</label>
+              </th>
+            )}
             {columns.map((column) => (
               <Head key={column.name} column={column} sort={sort} setSort={setSort} />
             ))}
+            {hasActs && (
+              <th scope="col" className="acting">
+                <span className="sr-only">Actions</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
           {list.rows.map((row) => (
-            <tr key={row.key} {...whole(row)}>
+            <tr key={row.key} {...whole(row)} {...marks(row)}>
+              {chosen !== null && <td className="ticking">{tick(row)}</td>}
               {columns.map((column, index) => (
                 <td key={column.name} className={`${column.end === true ? 'end ' : ''}${(cell(row, column)?.text.length ?? 0) > SHORT && column.is === 'text' ? 'long' : 'short'}`}>
                   {drawn(row, column)}
                   {index === 0 && bare(row)}
                 </td>
               ))}
+              {hasActs && (
+                <td className="acting">
+                  <div className="acts">{acts(row)}</div>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** All rows of the page at once. Pressed with only some chosen it chooses the rest. */
+function All({ page, chosen }: { page: Target[]; chosen: ChosenRows }) {
+  const count = page.filter(({ key }) => chosen.has(key)).length;
+  return (
+    <input
+      ref={(box) => {
+        if (box !== null) box.indeterminate = count > 0 && count < page.length;
+      }}
+      type="checkbox"
+      className="tick"
+      aria-label="Choose all on this page"
+      checked={page.length > 0 && count === page.length}
+      onChange={() => chosen.turnAll(page, count < page.length)}
+    />
   );
 }
 
@@ -129,11 +205,11 @@ function whole(row: Row) {
   return {
     className: 'goes',
     onClick: (event: MouseEvent) => {
-      if (event.defaultPrevented || !(event.target instanceof Element) || event.target.closest('a, button') !== null) return;
-      const address = isElsewhere(to) ? to : href(to);
+      if (event.defaultPrevented || !(event.target instanceof Element) || event.target.closest('a, button, label, .acting, [popover], dialog') !== null) return;
+      const address = addressOf(to);
       if (event.metaKey || event.ctrlKey || event.shiftKey) window.open(address, '_blank', 'noopener');
       else if (isElsewhere(to)) location.assign(address);
-      else go(to);
+      else go(withinPanel(to));
     },
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ApiError, ask, said } from './api';
 
 /** The last answers, so that going back shows at once what was there while it is asked for again. */
@@ -14,6 +14,22 @@ function remember(path: string, answer: unknown): void {
 
 /** What one person was shown is not for the next. */
 export const forgetAnswers = (): void => known.clear();
+
+/** Counts what was done through the panel. After each, whatever is seen is asked for again. */
+let version = 0;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+export const useVersion = (): number => useSyncExternalStore(subscribe, () => version);
+
+/** Something has changed: what is known is old, and what is seen stays only until it is there anew. */
+export function askAllAgain(): void {
+  known.clear();
+  version++;
+  listeners.forEach((listener) => listener());
+}
 
 export interface Asked<Answer> {
   /** The answer to this question, or while it is on its way the one before. */
@@ -37,7 +53,11 @@ export function useAnswer<Answer>(path: string | null, fresh?: (answer: Answer) 
   const [failed, fail] = useState<{ path: string; status: number; message: string } | null>(null);
   const [done, finish] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  const question = `${tries} ${path}`;
+  const now = useVersion();
+  const asked = useRef(now);
+  // A form that is open is its person's now, and is never asked for behind their back.
+  if (held === null || held.path !== path || fresh?.(held.answer) !== true) asked.current = now;
+  const question = `${tries} ${asked.current} ${path}`;
   useEffect(() => {
     if (path === null) return;
     const asking = new AbortController();

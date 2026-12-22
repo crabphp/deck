@@ -10,6 +10,12 @@
 .card > .body { padding: 16px var(--pad) var(--pad); }
 .card > .head + .body { padding-top: 14px; }
 
+/* What can be done to a part stands at the end of its head. */
+.tools-end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.head > .tools-end { margin: -4px 0; }
+.head > span:first-child { flex: 1; }
+details > .body > .tools-end { margin-bottom: 12px; }
+
 /* A section in a section is a part of its card, not a card in a card. */
 .card .card { border: 0; border-radius: 0; background: none; box-shadow: none; }
 .card .card > .head, .card .card > .body { padding-inline: 0; }

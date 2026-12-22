@@ -1,5 +1,5 @@
 import { ApiError } from '../api';
-import type { Change, Changed, FieldValue, FormStart, FormState } from '../protocol';
+import type { Change, Changed, FieldValue, File, FormStart, FormState, Item } from '../protocol';
 
 /** How long to wait after a key, so that a word is one question and not one for each letter. */
 const PAUSE = 250;
@@ -7,6 +7,8 @@ const PAUSE = 250;
 const AGAIN = [1000, 3000];
 /** After this the answer is taken as lost. */
 const LOST = 10_000;
+/** How long saving waits for a live answer that is on its way, before it goes without. */
+const PATIENCE = 5000;
 
 export interface FormView {
   values: Record<string, FieldValue>;
@@ -15,7 +17,39 @@ export interface FormView {
   trouble: string | null;
   /** How often the server has written in each field, so that a field can tell its writing from the person's. */
   written: Record<string, number>;
+  /** What the server found wrong, by the field's name, or by "releases.0.sha1" for one in a repeater. */
+  errors: Record<string, string[]>;
+  /** The files the form knows, by their ids. */
+  files: Record<string, File>;
+  /** It is being saved, and nothing can be changed. */
+  saving: boolean;
+  /** Something was changed by hand and is not saved. */
+  unsaved: boolean;
 }
+
+/** The fields that say which form it is, wherever something is asked for it. */
+export type Whose = Pick<FormStart, 'resource' | 'key' | 'action' | 'at' | 'owner' | 'part'>;
+
+export const whose = ({ resource, key, action, at, owner, part }: Whose): Whose => ({
+  resource,
+  ...(key === undefined ? {} : { key }),
+  ...(action === undefined ? {} : { action }),
+  ...(at === undefined ? {} : { at }),
+  ...(owner === undefined ? {} : { owner }),
+  ...(part === undefined ? {} : { part }),
+});
+
+/** What tells a repeater's rows apart while they come and go. It is no word, so it is never sent. */
+const NUMBER = Symbol('number');
+type Numbered = Item & { [NUMBER]?: number };
+let numbers = 0;
+export const numberOf = (item: Item, index: number): number => (item as Numbered)[NUMBER] ?? -index;
+export const numbered = (item: Item): Item => ({ ...item, [NUMBER]: ++numbers }) as Numbered;
+const isItems = (value: FieldValue | undefined): value is Item[] => Array.isArray(value) && value.some((one) => typeof one === 'object');
+const withNumbers = (value: FieldValue): FieldValue => (isItems(value) ? value.map(numbered) : value);
+
+/** Whether two values are one: a list by what is in it. */
+const same = (one: FieldValue | undefined, other: FieldValue | undefined): boolean => one === other || (typeof one === 'object' && JSON.stringify(one) === JSON.stringify(other));
 
 export type Send = (change: Change, signal: AbortSignal) => Promise<Changed>;
 
@@ -31,6 +65,8 @@ export type Send = (change: Change, signal: AbortSignal) => Promise<Changed>;
  * - A field the person changed after the question is not written over.
  */
 export class LiveForm {
+  /** What people have chosen from a search is called, by field and value: the server's options do not have it yet. */
+  readonly labels = new Map<string, string>();
   private view: FormView;
   private readonly listeners = new Set<() => void>();
   private readonly byHand = new Set<string>();
@@ -43,13 +79,28 @@ export class LiveForm {
   private failures = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private asking: AbortController | undefined;
+  /** What is still being sent to the server for the form: each says at its end whether it arrived. */
+  private readonly arriving = new Set<Promise<boolean>>();
+  /** The fields whose file did not arrive, and still says so. */
+  private readonly missing = new Set<string>();
 
   constructor(
-    private readonly start: FormStart,
+    readonly start: FormStart,
     private readonly live: ReadonlySet<string>,
     private readonly send: Send,
+    /** Selects that are searched: what is not among their options may well be offered. */
+    private readonly searched: ReadonlySet<string> = new Set(),
   ) {
-    this.view = { values: { ...start.values }, state: start.state, trouble: null, written: {} };
+    this.view = {
+      values: Object.fromEntries(Object.entries(start.values).map(([name, value]) => [name, withNumbers(value)])),
+      state: start.state,
+      trouble: null,
+      written: {},
+      errors: {},
+      files: start.files ?? {},
+      saving: false,
+      unsaved: false,
+    };
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -61,12 +112,117 @@ export class LiveForm {
 
   /** The person changed a field. One that is typed in is asked about after a pause, a choice at once. */
   change(name: string, value: FieldValue, typed = false): void {
+    if (!this.view.saving) this.put(name, value, typed);
+  }
+
+  /** The person changed a field in a row of a repeater. */
+  changeIn(name: string, row: number, field: string, value: FieldValue, typed = false): void {
+    if (this.view.saving) return;
+    this.putIn(name, row, field, value, typed);
+  }
+
+  /** A row more, or one less. What is wrong with the rows after it moves with them. */
+  addRow(name: string, values: Record<string, FieldValue>): number {
+    const item = numbered({ values: { ...values } });
+    this.change(name, [...this.itemsOf(name), item]);
+    return numberOf(item, 0);
+  }
+  removeRow(name: string, row: number): void {
+    if (this.view.saving) return;
+    const errors: Record<string, string[]> = {};
+    for (const [path, messages] of Object.entries(this.view.errors)) {
+      const [, index, rest] = path.startsWith(`${name}.`) ? (/^(\d+)(.*)$/.exec(path.slice(name.length + 1)) ?? []) : [];
+      if (index === undefined) errors[path] = messages;
+      else if (Number(index) !== row) errors[Number(index) > row ? `${name}.${Number(index) - 1}${rest}` : path] = messages;
+    }
+    this.put(name, this.itemsOf(name).filter((_, index) => index !== row));
+    delete errors[name];
+    this.show({ errors });
+  }
+
+  itemsOf(name: string): Item[] {
+    const value = this.view.values[name];
+    return Array.isArray(value) ? (value as Item[]) : [];
+  }
+
+  /** Something is being sent for the form; saving waits for it. */
+  arrives(field: string, arriving: Promise<boolean>): void {
+    this.missing.delete(field);
+    this.arriving.add(arriving);
+    void arriving.then((isThere) => {
+      this.arriving.delete(arriving);
+      if (!isThere) this.missing.add(field);
+    });
+  }
+
+  /** Something was refused before it was sent, or is no longer wanted. Until one of the two is settled, saving would leave it out unsaid. */
+  misses(field: string, isMissing: boolean): void {
+    if (isMissing) this.missing.add(field);
+    else this.missing.delete(field);
+  }
+
+  /** A file has arrived. It is put in its field also while saving waits for it. */
+  arrived(file: File, field: { name: string; row?: number | undefined; inside?: string | undefined }): void {
+    this.show({ files: { ...this.view.files, [file.id]: file } });
+    if (field.row === undefined || field.inside === undefined) this.put(field.name, [file.id]);
+    else {
+      // Rows may have gone or moved while it was on its way.
+      const index = this.itemsOf(field.name).findIndex((item, at) => numberOf(item, at) === field.row);
+      if (index >= 0) this.putIn(field.name, index, field.inside, [file.id]);
+    }
+  }
+
+  /** The fields that are not what the form opened with, by whoever. */
+  changed(): string[] {
+    return Object.keys(this.view.values).filter((name) => !same(this.view.values[name], this.start.values[name]));
+  }
+
+  /**
+   * Holds the form still until it is known whether it was saved. First comes
+   * what is on its way: files, and what the last change to a live field sets.
+   *
+   * @return The fields whose file did not arrive.
+   */
+  async hold(): Promise<string[]> {
+    this.show({ saving: true });
+    await Promise.all(this.arriving);
+    await this.settled();
+    return [...this.missing];
+  }
+  free(errors: Record<string, string[]> = {}): void {
+    this.show({ saving: false, errors });
+  }
+
+  private async settled(): Promise<void> {
+    if (this.unanswered.size === 0 || this.view.trouble !== null) return;
+    if (this.timer !== undefined) this.askAfter(0);
+    await new Promise<void>((done) => {
+      const end = () => {
+        clearTimeout(patience);
+        stop();
+        done();
+      };
+      const patience = setTimeout(end, PATIENCE);
+      const stop = this.subscribe(() => {
+        if (this.unanswered.size === 0 || this.view.trouble !== null) end();
+      });
+    });
+  }
+
+  private putIn(name: string, row: number, field: string, value: FieldValue, typed = false): void {
+    const items = this.itemsOf(name).map((item, index) => (index === row ? { ...item, values: { ...item.values, [field]: value } } : item));
+    this.put(name, items, typed, `${name}.${row}.${field}`);
+  }
+
+  private put(name: string, value: FieldValue, typed = false, path = name): void {
     this.changedAt[name] = ++this.changes;
     this.byHand.add(name);
     let state = this.view.state;
     const known = typeof value === 'boolean' ? state.switches[name]?.[value ? 'on' : 'off'] : undefined;
     if (known !== undefined) state = { ...state, ...known };
-    this.show({ values: { ...this.view.values, [name]: value }, state });
+    const { [path]: _, [name]: __, ...errors } = this.view.errors;
+    this.view = { ...this.view, values: { ...this.view.values, [name]: value }, state, errors };
+    this.show({ unsaved: this.changed().length > 0 });
     if (!this.live.has(name)) return;
     this.lastLiveChange = this.changes;
     this.unanswered.add(name);
@@ -90,7 +246,10 @@ export class LiveForm {
 
   private askAfter(wait: number): void {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.ask(), wait);
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      void this.ask();
+    }, wait);
   }
 
   private async ask(): Promise<void> {
@@ -102,7 +261,7 @@ export class LiveForm {
     try {
       const answer = await this.send(
         {
-          resource: this.start.resource,
+          ...whose(this.start),
           turn,
           values: this.view.values,
           changed: [...this.unanswered],
@@ -126,8 +285,8 @@ export class LiveForm {
     const values = { ...this.view.values };
     const written = { ...this.view.written };
     const write = (name: string, value: FieldValue) => {
-      if (values[name] === value) return;
-      values[name] = value;
+      if (same(values[name], value)) return;
+      values[name] = withNumbers(value);
       written[name] = (written[name] ?? 0) + 1;
       this.byHand.delete(name);
     };
@@ -136,11 +295,18 @@ export class LiveForm {
     }
     // A choice made from the old options while the new ones were on their way.
     for (const [name, options] of Object.entries(answer.state.options)) {
-      if (values[name] !== '' && !options.some((option) => option.value === values[name])) write(name, '');
+      const chosen = values[name];
+      if (this.searched.has(name) || chosen === undefined || isItems(chosen)) continue;
+      const isOffered = (value: unknown) => options.some((option) => option.value === value);
+      if (Array.isArray(chosen)) write(name, (chosen as string[]).filter(isOffered));
+      else if (chosen !== '' && !isOffered(chosen)) write(name, '');
     }
     this.unanswered.clear();
     this.failures = 0;
-    this.show({ values, written, state: answer.state, trouble: null });
+    const { errors } = this.view;
+    // What the server has just written is no longer what it found wrong.
+    const right = Object.fromEntries(Object.entries(errors).filter(([path]) => same(values[path], this.view.values[path])));
+    this.show({ values, written, state: answer.state, trouble: null, errors: right });
   }
 
   private failed(error: unknown): void {
