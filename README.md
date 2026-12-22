@@ -21,7 +21,7 @@ Sign in as `admin`, who may do everything, or as `support`, who sees players and
 ->withPlugins([TidePlugin::class, new DeckPlugin([Players::class, Games::class])])
 ```
 
-1. Bind a class of yours to `Crab\Deck\Access`: who may sign in, and what each may see. Without it Deck starts only with `app.debug` on, and answers only the machine it runs on. Give a `Person` a `stamp`, such as the hash of their password, and a change of it signs them out everywhere.
+1. Bind a class of yours to `Crab\Deck\Access`: who may sign in, what each may do, and with `rows()` which rows of a resource each sees at all. Without it Deck starts only with `app.debug` on, and answers only the machine it runs on. Give a `Person` a `stamp`, such as the hash of their password, and a change of it signs them out everywhere.
 2. `php cua deck:install`, then `php cua migrate`, for Deck's tables: who is signed in, files that wait to be saved, and actions that go on in the queue. Do both again after an update.
 3. Behind a proxy, set `app.url` to the public address. When it is `https://...`, the cookie is sent over HTTPS alone.
 
@@ -30,6 +30,8 @@ Sign in as `admin`, who may do everything, or as `support`, who sees players and
 
 6. With `SchedulePlugin` before `DeckPlugin`, `deck:clean` runs every hour: it clears away files that were sent and never saved, and sessions and actions that are over. Without it, run it by your own clock.
 7. `'zone' => 'Asia/Ho_Chi_Minh'` in `config/deck.php` is the zone dates are shown and written in. They are kept in the application's own.
+8. `'images' => ['https://cdn.example.com']` there names the sites pictures are shown from beside the application's own. The page's policy lets a browser ask no other.
+9. Where each release has a folder of its own, let the releases share the cache, in the database or in a folder outside of them: what was done by a press of a button is remembered there, so that it is not done twice.
 
 A resource needs nothing but `public string $model`. The demo has one of that kind, `Saves`, and others that say more.
 
@@ -57,9 +59,28 @@ public static function ban(): Action
 - `run()` takes a closure, or a class with `handle()`, and gives it the row, the form's values as `Data`, the `Person` and any service, by type. For several rows it is called for each, or once when it takes `array $rows`.
 - What cannot be done throws `new Failed('Why')`, or `Failed::under('reason', 'Why')` for a field.
 - `Access::may()` is asked for each action by its name: first without a row, for whether it is there at all, then with each row.
+- `queued(tries: 3)` tries a row again when it failed for a reason that may pass, or its worker died. Say it only of what does no harm when it is done twice. Otherwise such a row is left for a person to look at. The queue gives a job to another worker after `queue.retry_after` seconds without a sign of the first, so keep that longer than the work may block.
+- When two people change the same field of a row, the second is told what the first wrote, and decides. Fields that only one of them changed are saved. A row is locked while it is saved, and read again before.
+- One closure answers everyone, for as long as the worker lives. A `static` in it, or something it takes by reference, would keep what is one person's for the next, so the server does not start with one. The same goes for the properties of a class with `handle()`, which nothing can check for you.
 - What nobody fills in is added by the resource's `saving(array $values, State $state, Person $person): array`. `$form->saveWith(SaveGame::class)` saves in a way of your own.
 - A link to a row is `Players::to($id)`, in `link()`, `rowLink()`, `url()` and `Done::to()` alike.
-- `Upload` keeps a file on a disk and its path in the property, or hands it to a class of yours with `store()`. There, `File::keep()` copies it, and takes the copy away again when the rest cannot be saved.
+- `Upload` keeps a file on a disk and its path in the property. One with a row of its own is kept by you, in two steps, so that no file is left that no row names, not even by a server that is killed in between:
+
+  ```php
+  Upload::make('cover')
+      ->images()
+      // Before the transaction of the form: where it is to be. Deck notes the place and copies the file there.
+      ->place(function (File $file): string {
+          $path = 'covers/' . bin2hex(random_bytes(16)) . '.' . $file->extension();
+          $file->place($path, 'cloud');
+          return $path;
+      })
+      // In it: makes the row, with what place() gave as $placed, and says $file->keep().
+      ->store(StoreCover::class)
+      ->current(fn (News $news): ?string => $news->coverUrl())
+  ```
+
+  `run()` of an action does the same itself: `$file->place(...)`, and then `$file->keep()` in the transaction that makes the row. A copy that is not kept is taken away.
 - Each change dispatches a `Crab\Deck\Changed`: who, what, which row, and what was filled in. Listen for it to keep a log.
 
 ### Pages and reports
@@ -101,7 +122,7 @@ Any icon of Hugeicons' free set, by its name at [hugeicons.com/icons](https://hu
 
 ### Markdown
 
-`Text::make('body')->markdown()` and the look of a `MarkdownEditor` are written by one writer. With `league/commonmark` in the application it is that, with GitHub's additions. Tags in the text stay text, and links lead only to the web, to a mail or to a screen of the panel.
+`Text::make('body')->markdown()` and the look of a `MarkdownEditor` are written by one writer. With `league/commonmark` in the application it is that, with GitHub's additions. Tags in the text stay text, and links lead only to the web, to a mail or to a screen of the panel. A picture is shown when it is on a site that `deck.images` names, and is a link to it otherwise, as its site would else be told who reads the text.
 
 ## Working on it
 

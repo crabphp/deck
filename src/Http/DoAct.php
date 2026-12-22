@@ -66,6 +66,7 @@ final readonly class DoAct
                 $keys,
                 $values,
             ),
+            fn(): bool => $this->finder->hides($spot, $person, $keys) === [],
         );
     }
 }

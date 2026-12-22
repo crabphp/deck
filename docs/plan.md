@@ -106,7 +106,7 @@ A block, and a value in it:
 
 **Actions.** The server loads the rows by key through the resource's own `query()`, so a row out of its reach cannot be named. It asks `may()` and `visible()` for each, checks the form, then runs. One that fails for some rows says which. Queued ones are a Crab job a row, with a row in `deck_runs` for how far it is.
 
-**Saving.** Form values are checked with Crab's rules. Only the form's fields are taken: a name that is not on it is refused. The model, its repeated rows and its files are written in one transaction.
+**Saving.** Form values are checked with Crab's rules. Only the form's fields are taken: a name that is not on it is refused. The model, its repeated rows and its files are written in one transaction. The browser says what each changed field held when the form was opened: when the row holds something else by now, someone else changed it, and nothing is written until the person has seen that.
 
 **Signing in.** Deck has a table of its own, `deck_sessions`: the hash of a random token, the person, and when it ends. The cookie is `__Host-`, HttpOnly and SameSite. Signing out, or a person no longer allowed, ends it at once. Attempts are limited by address and by name.
 
@@ -115,6 +115,7 @@ interface Access
 {
     public function signIn(string $name, string $password): ?Person;
     public function person(string $id): ?Person;      // asked on each request
+    public function rows(Person $person, Resource $resource, ModelQuery $rows): void;   // adds conditions: which rows they see
     public function may(Person $person, string $do, Resource|Page $on, ?Model $row): bool;
 }
 ```

@@ -130,6 +130,13 @@ class Select extends Choice
         return $this->models?->found('') ?? parent::offered($given);
     }
 
+    public function inWords(mixed $value, Given $given): ?string
+    {
+        return $this->models === null
+            ? parent::inWords($value, $given)
+            : Input::inWords(implode(', ', array_column($this->chosen((array) $value), 'label')), $given);
+    }
+
     public function offersOf(array $values, Given $given): array
     {
         if ($this->models === null) {

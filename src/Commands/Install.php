@@ -70,6 +70,24 @@ final readonly class Install implements Command
                 $table->string('stamp', 64)->nullable();
             });
             PHP,
+        'create_deck_places_table' => <<<'PHP'
+            // Copies of files that no row names yet. What makes the row takes the note away; what is left goes.
+            $schema->create('deck_places', static function (Table $table) {
+                $table->id();
+                // By its name in the storage settings; the default one when null.
+                $table->string('disk')->nullable();
+                $table->string('path', 1024);
+                // Whether it is being taken away, and no row can have it any more.
+                $table->boolean('is_left')->default(false);
+                $table->bigInteger('ends_at')->index();
+            });
+            PHP,
+        'add_tries_to_deck_run_rows_table' => <<<'PHP'
+            $schema->table('deck_run_rows', static function (Table $table) {
+                // How often it was begun. The number is that of whoever does it now, so that one who comes late changes nothing.
+                $table->integer('tries')->default(0);
+            });
+            PHP,
     ];
 
     /**
@@ -87,6 +105,14 @@ final readonly class Install implements Command
         'add_stamp_to_deck_sessions_table' => <<<'PHP'
             $schema->table('deck_sessions', static function (Table $table) {
                 $table->dropColumn('stamp');
+            });
+            PHP,
+        'create_deck_places_table' => <<<'PHP'
+            $schema->drop('deck_places');
+            PHP,
+        'add_tries_to_deck_run_rows_table' => <<<'PHP'
+            $schema->table('deck_run_rows', static function (Table $table) {
+                $table->dropColumn('tries');
             });
             PHP,
     ];

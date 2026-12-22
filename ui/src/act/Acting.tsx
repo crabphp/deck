@@ -1,7 +1,7 @@
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { letGo } from '../address';
 import { askAllAgain, useAnswer } from '../answer';
-import { ApiError, once, said, send } from '../api';
+import { ApiError, Dropped, once, said, send } from '../api';
 import { Form, type Saved } from '../form/Form';
 import { Blocks, Grid } from '../blocks/Blocks';
 import { Dialog } from '../parts/Dialog';
@@ -67,6 +67,7 @@ export function Acting({ place, done, children }: { place: Place; done?: ((asked
       .then(
         (answer) => end(asked, answer),
         (failure: unknown) => {
+          if (failure instanceof Dropped) return;
           tell(`${which.label}: ${said(failure)}`, 'bad');
           if (isRefused(failure)) askAllAgain();
         },

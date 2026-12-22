@@ -77,7 +77,7 @@ final class Games extends Resource
                 EditAction::make()->quiet(),
             )
             ->bulkActions(
-                Action::make('find-boxart')->mark('search-01')->queued()->run(FindBoxart::class),
+                Action::make('find-boxart')->mark('search-01')->queued(tries: 3)->run(FindBoxart::class),
                 DeleteAction::make(),
             )
             ->empty('No games yet.');

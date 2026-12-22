@@ -201,7 +201,7 @@ return $form->schema(
     Aside::make('Publishing')->schema(
         Toggle::make('is_published')->live(),
         DateTimePicker::make('published_at')->visible(fn (State $state): bool => $state->is_published),
-        Upload::make('cover')->images()->max('12 MB')->store(StoreCover::class)->current(fn (News $news): ?string => $news->coverUrl()),
+        Upload::make('cover')->images()->max('12 MB')->place(...)->store(StoreCover::class)->current(fn (News $news): ?string => $news->coverUrl()),
     ),
 );
 ```
@@ -209,7 +209,7 @@ return $form->schema(
 - **Live fields.** When one changes, the form's values go to PHP, and what is to be set, shown or required comes back. This is where Livewire is strong, and it stays all PHP. What is only shown or hidden by a yes-or-no field is done in the browser at once.
 - **Rows inside a form:** `Repeater::make('releases')->schema(TextInput::make('version'), TextInput::make('sha1'))->min(1)` writes a `HasMany`: new rows added, missing ones deleted, in one transaction with the form.
 - **Choosing another model:** `Select::make('player.name')` offers players and writes `player_id`; `Select::make('tags.name')` writes the links of a table between. When there are more than 50 they are searched on the server.
-- **Uploads** go to a Crab `Disk`, or to a class of yours when a file has a row of its own, as Rebit's covers do: `store(StoreCover::class)`, and `current()` for the one a row has. The class takes `?File $file` when a file may be taken away.
+- **Uploads** go to a Crab `Disk`, or to a class of yours when a file has a row of its own, as Rebit's covers do: `store(StoreCover::class)`, and `current()` for the one a row has. The class takes `?File $file` when a file may be taken away. `place()` puts the file where it is to be before the transaction, and Deck keeps a note of it until a row has it.
 - **Saving** is the model's `save()`, unless the resource says `saveWith()`. What people do not fill in, such as the author, is set in `saving()`. Only the fields that were changed are written, so two people who change different fields lose nothing.
 
 **A resource can only be looked at until it says more:** `public array $can = ['create', 'edit', 'delete'];`. Rebit's battle results write nine methods to get what is here the default.
@@ -245,10 +245,12 @@ interface Access
 {
     public function signIn(string $name, string $password): ?Person;
     public function person(string $id): ?Person;      // asked on each request
+    public function rows(Person $person, Resource $resource, ModelQuery $rows): void;   // adds conditions: which rows they see
     public function may(Person $person, string $do, Resource|Page $on, ?Model $row): bool;
 }
 ```
 
+- Which rows someone sees is part of every query, so a row that is not theirs is neither listed, found nor counted. `may()` is asked with a row only for what is done to it.
 - `$do` is `see`, `create`, `edit`, `delete` or an action's name.
 - Only what a shown field names is sent. A property that is `#[Hidden]` in its model is never sent, even when a component names it by mistake.
 - Sorting and filtering are only by what allows it. Unknown names are refused and never reach SQL.

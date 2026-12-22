@@ -74,7 +74,8 @@ final readonly class Doer
     }
 
     /**
-     * Does one row of a run that was put off, and gives why it could not be done, or null.
+     * Does one row of a run that was put off, and gives why it could not be done, or null. What went wrong otherwise is
+     * thrown, as it may go well another time.
      *
      * @param array<string, mixed>|null $sent
      */
@@ -97,9 +98,17 @@ final readonly class Doer
             $filled = $this->filled($found, $action, $given, $sent);
             $this->perform($found, $action, $given, $row, $filled);
             return null;
-        } catch (\Throwable $error) {
-            return $this->said($error, $action);
+        } catch (HttpError $error) {
+            return $error->status < 500 ? $error->getMessage() : throw $error;
         }
+    }
+
+    /**
+     * What is said of an error of a row that is not tried again.
+     */
+    public function broke(Act $action, \Throwable $error): string
+    {
+        return $this->said($error, $action);
     }
 
     /**
@@ -270,6 +279,9 @@ final readonly class Doer
         $files = array_values($filled->files ?? []);
         try {
             $done = $do();
+            foreach ($files as $file) {
+                $file->mustBeKept();
+            }
         } catch (\Throwable $error) {
             foreach ($files as $file) {
                 $file->undo();
@@ -323,7 +335,7 @@ final readonly class Doer
     /**
      * What is said of an error, when the others go on.
      */
-    private function said(\Throwable $error, Action $action): string
+    private function said(\Throwable $error, Act $action): string
     {
         if ($error instanceof HttpError && $error->status < 500) {
             return $error->getMessage();

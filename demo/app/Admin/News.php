@@ -158,6 +158,7 @@ final class News extends Resource
                 ->kinds('image/jpeg', 'image/png', 'image/webp')
                 ->max('12 MB')
                 ->cut()
+                ->place(StoreCover::place(...))
                 ->store(StoreCover::class)
                 ->current(static fn(Post $post, StoreCover $covers): ?string => $covers->urlOf($post))),
         );

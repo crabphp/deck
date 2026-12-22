@@ -1,5 +1,5 @@
 import { ApiError } from '../api';
-import type { Change, Changed, FieldValue, File, FormStart, FormState, Item } from '../protocol';
+import type { Change, Changed, FieldValue, File, FormStart, FormState, Item, Now } from '../protocol';
 
 /** How long to wait after a key, so that a word is one question and not one for each letter. */
 const PAUSE = 250;
@@ -21,6 +21,10 @@ export interface FormView {
   errors: Record<string, string[]>;
   /** The files the form knows, by their ids. */
   files: Record<string, File>;
+  /** What the person had written in a field that someone else changed too, while it shows what they wrote. */
+  mine: Record<string, FieldValue>;
+  /** The fields that someone else changed since the form was opened. */
+  theirs: Record<string, FieldValue>;
   /** It is being saved, and nothing can be changed. */
   saving: boolean;
   /** Something was changed by hand and is not saved. */
@@ -81,6 +85,8 @@ export class LiveForm {
   private failures = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private asking: AbortController | undefined;
+  /** What each field held when the form was opened, or when it was last seen that someone else had changed it. */
+  private readonly base: Record<string, FieldValue>;
   /** What is still being sent to the server for the form: each says at its end whether it arrived. */
   private readonly arriving = new Set<Promise<boolean>>();
   /** The fields whose file did not arrive, and still says so. */
@@ -93,6 +99,7 @@ export class LiveForm {
     /** Selects that are searched: what is not among their options may well be offered. */
     private readonly searched: ReadonlySet<string> = new Set(),
   ) {
+    this.base = { ...start.values };
     this.view = {
       values: Object.fromEntries(Object.entries(start.values).map(([name, value]) => [name, withNumbers(value)])),
       state: start.state,
@@ -100,6 +107,8 @@ export class LiveForm {
       written: {},
       errors: {},
       files: start.files ?? {},
+      mine: {},
+      theirs: {},
       saving: false,
       unsaved: false,
     };
@@ -176,16 +185,40 @@ export class LiveForm {
 
   /** The fields that are not what the form opened with, by whoever. */
   changed(): string[] {
-    return Object.keys(this.view.values).filter((name) => !same(this.view.values[name], this.start.values[name]));
+    return Object.keys(this.view.values).filter((name) => !same(this.view.values[name], this.base[name]));
   }
 
-  /** What those of these fields that are repeaters held when the form was opened. */
-  opened(names: string[]): Record<string, Item[]> {
-    const opened: Record<string, Item[]> = {};
-    for (const name of names) {
-      if (isItems(this.start.values[name]) || isItems(this.view.values[name])) opened[name] = this.start.values[name] as Item[];
+  /** What these fields held when the form was opened: the server writes them only when they still do. */
+  opened(names: string[]): Record<string, FieldValue> {
+    return Object.fromEntries(names.map((name) => [name, (this.base[name] ?? null) as FieldValue]));
+  }
+
+  /**
+   * Someone else changed fields that are changed here too. Both are kept:
+   * what the person wrote stands, and what is there now can be looked at.
+   * Saving once more writes over it, as they know of it now.
+   */
+  meanwhile(now: Now): void {
+    Object.assign(this.base, now.values);
+    for (const [name, options] of Object.entries(now.options ?? {})) {
+      for (const { value, label } of options) this.labels.set(`${name} ${value}`, label);
     }
-    return opened;
+    // In a repeater what is there now is said at the field: its rows may have moved.
+    const theirs = Object.entries(now.values).filter(([name, value]) => !isItems(value) && !isItems(this.view.values[name]));
+    const mine = Object.fromEntries(Object.entries(this.view.mine).filter(([name]) => !(name in now.values)));
+    this.show({ theirs: { ...this.view.theirs, ...Object.fromEntries(theirs) }, files: { ...this.view.files, ...now.files }, mine });
+  }
+
+  /** Shows what someone else wrote in a field, or what the person had written there. What is shown is what is saved. */
+  swap(name: string): void {
+    const { theirs, mine, values, saving } = this.view;
+    const { [name]: hidden, ...others } = mine;
+    const [now, next] = [values[name], hidden ?? theirs[name]];
+    if (saving || now === undefined || next === undefined) return;
+    // What goes from sight is kept as it is, with what was written in it since.
+    this.view = { ...this.view, ...(hidden === undefined ? { mine: { ...mine, [name]: now } } : { mine: others, theirs: { ...theirs, [name]: now } }) };
+    this.put(name, next);
+    this.show({ written: { ...this.view.written, [name]: (this.view.written[name] ?? 0) + 1 } });
   }
 
   /**

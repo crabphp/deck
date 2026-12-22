@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Crab\Deck\Http;
 
 use Crab\Contracts\Http\Request;
+use Crab\Deck\Action\Finder;
 use Crab\Deck\Action\Runs;
+use Crab\Deck\Action\Spot;
 use Crab\Http\HttpException;
 
 /**
@@ -15,6 +17,7 @@ final readonly class ShowRun
 {
     public function __construct(
         private Runs $runs,
+        private Finder $finder,
     ) {}
 
     /**
@@ -22,6 +25,11 @@ final readonly class ShowRun
      */
     public function handle(string $run, Request $request): array
     {
-        return $this->runs->told($run, Gate::person($request)) ?? throw new HttpException(404, 'There is no such run.');
+        $person = Gate::person($request);
+        return $this->runs->told($run, $person, fn(Spot $spot, array $keys): array => $this->finder->hides(
+            $spot,
+            $person,
+            $keys,
+        )) ?? throw new HttpException(404, 'There is no such run.');
     }
 }

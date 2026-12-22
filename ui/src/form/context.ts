@@ -46,6 +46,8 @@ export interface Field {
   offered: Option[] | undefined;
   required: boolean;
   errors: string[] | undefined;
+  /** Someone else changed it too: what the button says that shows the other of the two, and does it. */
+  other: { label: string; show: () => void } | undefined;
   /** What a control needs to be named, described and found. */
   attributes: {
     id: string;
@@ -66,6 +68,7 @@ export function useField(block: Extract<Block, { live?: boolean }>): Field {
   const id = `field-${row === null ? own : `${row.repeater}-${row.number}-${own}`}`;
   const errors = view.errors[path];
   const required = view.state.required.includes(name);
+  const isBoth = row === null && own in view.theirs;
   return {
     id,
     name,
@@ -77,6 +80,7 @@ export function useField(block: Extract<Block, { live?: boolean }>): Field {
     offered: view.state.options[name],
     required,
     errors,
+    other: isBoth ? { label: own in view.mine ? 'Show mine again' : 'Show theirs', show: () => form.swap(own) } : undefined,
     attributes: {
       id,
       name: path,

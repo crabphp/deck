@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Crab\Deck\Input;
 
 use Crab\Contracts\Database\Field;
+use Crab\Deck\Given;
 use Crab\Deck\Place;
 use Crab\Tide\DescribedColumn;
 
@@ -21,6 +22,11 @@ class Toggle extends Input
     public function accept(mixed $sent): bool
     {
         return is_bool($sent) ? $sent : throw new \InvalidArgumentException('takes yes or no');
+    }
+
+    public function inWords(mixed $value, Given $given): string
+    {
+        return $value === true ? 'on' : 'off';
     }
 
     public function send(mixed $value): bool

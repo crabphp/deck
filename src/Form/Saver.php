@@ -22,7 +22,8 @@ use Crab\Tide\Model;
 /**
  * Writes what a form holds: the row, the rows of its repeaters, its links
  * and its files, all of it or nothing. New files are there before the row
- * names them, and old ones go only once it no longer does.
+ * names them, and old ones go only once it no longer does. A row is changed
+ * as it is at that moment, locked, and not as it was when it was asked for.
  *
  * @internal
  */
@@ -38,6 +39,7 @@ final readonly class Saver
      * @param Given $given Who saves it, with the row a related list stands on.
      * @param Model|null $row The row that is changed; null for a new one.
      * @param Owner|null $owner Whose a new row is, in a related list.
+     * @param (\Closure(): OpenForm)|null $again Finds the form of the row that is changed once more, as this person may; throws when it is not theirs to change any more.
      */
     public function save(
         Listed $listed,
@@ -46,6 +48,7 @@ final readonly class Saver
         Given $given,
         ?Model $row = null,
         ?Owner $owner = null,
+        ?\Closure $again = null,
     ): Model {
         $new = $row === null;
         $with = $given->with($filled->state);
@@ -57,10 +60,18 @@ final readonly class Saver
             }
         }
         $values = [...$values, ...($new && $owner !== null ? $owner->values($given) : [])];
-        $old = [];
+        $old = $placed = [];
         $saved = null;
         $isDone = false;
         try {
+            // Before the transaction, so that whatever becomes of it, there is a note of each file that says what to do.
+            foreach ($filled->later as [$input, $file]) {
+                if (!($input instanceof Upload && $file !== null)) {
+                    continue;
+                }
+
+                $placed[$input->name] = $input->put($file, $this->files, $with);
+            }
             $this->connection($listed->model)->transaction(function (Connection $db) use (
                 $listed,
                 $form,
@@ -71,6 +82,8 @@ final readonly class Saver
                 $row,
                 $new,
                 $owner,
+                $again,
+                $placed,
                 &$old,
                 &$saved,
                 &$isDone,
@@ -80,13 +93,18 @@ final readonly class Saver
                     $isDone = true;
                 });
                 $class = $listed->model->model;
-                $row ??= new $class();
+                $row = match (true) {
+                    $row === null => new $class(),
+                    $again === null => $row,
+                    default => $this->now($listed, $row, $again, $filled),
+                };
                 foreach ($filled->later as [$input, $file]) {
                     if (!$input instanceof Upload || $input->isStored()) {
                         continue;
                     }
                     $was = $new ? null : $input->pathOf($row, $given);
-                    $values[$input->name] = $input->keep($file, $this->files) ?? $input->none();
+                    $file?->settle();
+                    $values[$input->name] = $placed[$input->name] ?? $input->none();
                     if ($was !== null) {
                         $old[] = [$input->diskOf($this->files), $was];
                     }
@@ -100,6 +118,7 @@ final readonly class Saver
                         // A new row had no file to take away.
                         $input instanceof Upload && $input->isStored() && ($value !== null || !$new) => $input->hand(
                             $value,
+                            $placed[$input->name] ?? null,
                             $with->with($row),
                         ),
                         default => null,
@@ -113,7 +132,7 @@ final readonly class Saver
         } catch (\Throwable $error) {
             if (!$isDone || $saved === null) {
                 foreach ($filled->files as $file) {
-                    $this->quietly('Taking away a file that was not saved', $file->undo(...));
+                    $file->undo();
                 }
                 throw $this->explained($error, $listed, $form, $filled, $given);
             }
@@ -138,6 +157,24 @@ final readonly class Saver
         }
         $this->connection($listed->model)->transaction(static fn() => $row->delete());
         $this->clear($old);
+    }
+
+    /**
+     * The row as it is now and stays until all is written, once it is found that nobody changed what this form changes.
+     *
+     * @param \Closure(): OpenForm $again
+     */
+    private function now(Listed $listed, Model $row, \Closure $again, Filled $filled): Model
+    {
+        // The lock is the first read of the transaction, so that what is read after it is not from before a wait.
+        $row::query()
+            ->where((string) $listed->model->key?->column, $listed->keyOf($row))
+            ->lockForUpdate()
+            ->first();
+        $open = $again();
+        $now = $open->row ?? throw new \LogicException('The form of a row was found without one.');
+        ($filled->unchanged)($now, $open->spot->toArray());
+        return $now;
     }
 
     /**

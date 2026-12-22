@@ -15,6 +15,10 @@ use Psr\Http\Message\ResponseInterface;
 /**
  * Around everything the panel says of the application: lets a known person
  * through, and puts them on the request.
+ *
+ * The interface says in "Deck-Person" whose screen asks. In another tab of the
+ * same browser someone else may have signed in since, and what one person
+ * began is not done in the name of the next.
  */
 final readonly class Gate implements Middleware
 {
@@ -27,8 +31,12 @@ final readonly class Gate implements Middleware
     public function handle(Request $request, Handler $next): ResponseInterface
     {
         $person = $this->signedIn->person($request);
-        return $person === null
-            ? ErrorResponse::make($request, 401, 'Sign in to use the panel.')
+        if ($person === null) {
+            return ErrorResponse::make($request, 401, 'Sign in to use the panel.');
+        }
+        $asks = $request->getHeaderLine('Deck-Person');
+        return $asks !== '' && rawurldecode($asks) !== $person->id
+            ? ErrorResponse::make($request, 409, 'Someone else is signed in here now. Load the page again.')
             : $next->handle($request->withAttribute(self::ATTRIBUTE, $person));
     }
 

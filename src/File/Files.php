@@ -38,6 +38,7 @@ final readonly class Files
         private Database $db,
         private Storage $storage,
         private Clock $clock,
+        private Places $places,
         Config $config,
     ) {
         $this->path = rtrim((string) $config->get('deck.path'), '/');
@@ -76,7 +77,7 @@ final readonly class Files
                 'ends_at' => $this->now() + self::WAITS,
             ]);
         $this->disk()->write($path, $file->getStream(), $type);
-        return new File($id, $name, $type, $size, $this->disk(), $path, $this->db);
+        return new File($id, $name, $type, $size, $this->disk(), $path, $this->storage, $this->places);
     }
 
     /**
@@ -104,7 +105,8 @@ final readonly class Files
             (int) $row['size'],
             $this->disk(),
             $path,
-            $this->db,
+            $this->storage,
+            $this->places,
         );
     }
 
@@ -145,7 +147,8 @@ final readonly class Files
     }
 
     /**
-     * Clears away the files nobody saved in time, so many at most, and says how many there were.
+     * Clears away the files nobody saved in time, waiting ones and copies alike, so many at most of each, and says how
+     * many there were.
      */
     public function clear(int $most = self::CLEARED): int
     {
@@ -159,7 +162,7 @@ final readonly class Files
             $this->disk()->delete(self::FOLDER . '/' . $id);
             $this->db->table(self::TABLE)->where('token', $id)->delete();
         }
-        return count($old);
+        return count($old) + $this->places->clear($most);
     }
 
     private function now(): int

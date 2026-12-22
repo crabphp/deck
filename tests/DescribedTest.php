@@ -311,6 +311,10 @@ final class DescribedTest extends PanelTestCase
         $api->patch('/admin/api/r/plain/1', [
             'values' => $values,
             'changed' => ['author_id', 'mood', 'price', 'sold_at', 'in_print'],
+            'opened' => array_intersect_key(
+                $form->json('form.values'),
+                array_flip(['author_id', 'mood', 'price', 'sold_at', 'in_print']),
+            ),
             'once' => 'abcdefghijklmnop',
         ])->assertStatus(200);
         $book = Book::findOrFail(1);
@@ -484,6 +488,7 @@ final class DescribedTest extends PanelTestCase
         $api->patch('/admin/api/r/library/1', [
             'values' => ['title' => 'T'],
             'changed' => ['title'],
+            'opened' => ['title' => Book::findOrFail(1)->title],
             'once' => 'abcdefghijklmnop',
         ])->assertStatus(200);
         self::assertSame(['T', 'changed'], [Book::findOrFail(1)->title, Book::findOrFail(1)->note]);
@@ -553,6 +558,7 @@ final class DescribedTest extends PanelTestCase
                 ->patch("/admin/api/r/library/{$key}", [
                     'values' => ['title' => "Title {$key}"],
                     'changed' => ['title'],
+                    'opened' => ['title' => Book::findOrFail((int) $key)->title],
                     'once' => 'the-same-name-of-both',
                 ])
                 ->assertStatus(200)

@@ -9,7 +9,7 @@ import { ListScreen } from './list/ListScreen';
 import type { Panel } from './protocol';
 import { Icons } from './Marks';
 import { Screen } from './Screen';
-import { begun, isEnded, subscribe } from './session';
+import { begun, isEnded, isOf, subscribe } from './session';
 import { SignIn } from './SignIn';
 import { untellAll } from './parts/told';
 import { Trouble } from './parts/Trouble';
@@ -35,7 +35,7 @@ export function App() {
     askedAt.current = Date.now();
     ask<Panel>('/panel', { signal: asking.signal }).then(
       (answer) => {
-        if (!asking.signal.aborted) setPanel(answer);
+        if (!asking.signal.aborted) show(answer);
       },
       (failure: unknown) => {
         if (!asking.signal.aborted) setError(said(failure));
@@ -48,7 +48,7 @@ export function App() {
   useEffect(() => {
     if (version === 0 || isEnded()) return;
     askedAt.current = Date.now();
-    ask<Panel>('/panel').then(setPanel, () => {});
+    ask<Panel>('/panel').then(show, () => {});
   }, [version]);
 
   const isIn = panel !== null;
@@ -60,7 +60,7 @@ export function App() {
     if (Date.now() - askedAt.current < STALE || isEnded()) return;
     askedAt.current = Date.now();
     // It is only for the numbers: when it fails the menu stays as it is.
-    ask<Panel>('/panel').then(setPanel, () => {});
+    ask<Panel>('/panel').then(show, () => {});
   }, [path]);
 
   const first = panel?.menu[0]?.to;
@@ -71,17 +71,23 @@ export function App() {
     else if (path === '/' && first !== undefined) go(first, { replace: true });
   }, [path, first, panel, isOut]);
 
+  // Known before anything more is asked: the answer to this is the first that says it.
+  const show = (next: Panel) => {
+    isOf(next.person.id);
+    setPanel(next);
+  };
   const enter = (next: Panel) => {
     if (panel !== null && panel.person.id !== next.person.id) {
       forget();
       setPerson(person + 1);
     }
-    setPanel(next);
+    show(next);
     askedAt.current = Date.now();
     begun();
   };
   const leave = async () => {
     await ask('/session', { method: 'DELETE' });
+    isOf(null);
     forget();
     // First nobody, and then the door: with someone still there the door would lead back in.
     // The panel is asked for once more, since one without a sign-in of its own is open still.

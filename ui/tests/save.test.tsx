@@ -47,7 +47,8 @@ describe('saving', () => {
     const [{ body } = { body: null }] = saved();
     expect(body?.changed).toEqual(['title', 'releases']);
     // What the form was opened with, untouched, so that nothing another person added is taken for removed.
-    expect(body?.opened).toEqual({ releases: read<{ form: { values: Record<string, unknown> } }>('form-inputs').form.values.releases });
+    const { title, releases } = read<{ form: { values: Record<string, unknown> } }>('form-inputs').form.values;
+    expect(body?.opened).toEqual({ title, releases });
     expect(body?.values).toMatchObject({ title: 'Pixel Farm 2', system: 'gba', cover: ['kept-1'], releases: [{ key: '4', values: { version: '1.1' } }] });
     expect(location.pathname).toBe('/r/catalogue/3');
   });
@@ -71,6 +72,35 @@ describe('saving', () => {
     expect(page.querySelector('.problem')?.textContent).toContain('Row 2: SHA-1 must be');
     await press(button(page, 'Remove row 1'));
     expect(wrong()).toEqual(['title', 'releases.0.sha1']);
+  });
+
+  it('tells of what someone else wrote in the same field, shows it, and lets the person decide', async () => {
+    const page = await open();
+    const field = page.querySelector<HTMLInputElement>('[name=title]');
+    await type(field, 'Mine');
+    answers['PATCH /api/r/catalogue/3'] = json({ error: { status: 409, message: 'Not saved.', fields: { title: ['Title was changed.'] }, now: { values: { title: 'Theirs' } } } }, 409);
+    await press(button(page, 'Save'));
+    expect(field?.value).toBe('Mine');
+    expect(page.querySelector('.problem')?.textContent).toContain('Title was changed.');
+    await press(button(page, 'Show theirs'));
+    expect(field?.value).toBe('Theirs');
+    await press(button(page, 'Show mine again'));
+    expect(field?.value).toBe('Mine');
+    answers['PATCH /api/r/catalogue/3'] = json({ message: 'Saved', to: '/r/catalogue/3' });
+    await press(button(page, 'Save'));
+    // It says what it is written over, and the server lets it through only when that is what is there.
+    expect(saved().at(-1)?.body).toMatchObject({ values: { title: 'Mine' }, changed: ['title'], opened: { title: 'Theirs' } });
+    expect(location.pathname).toBe('/r/catalogue/3');
+  });
+
+  it('writes nothing over what someone else wrote when that is to stand', async () => {
+    const page = await open();
+    await type(page.querySelector('[name=title]'), 'Mine');
+    answers['PATCH /api/r/catalogue/3'] = json({ error: { status: 409, message: 'Not saved.', fields: { title: ['Title was changed.'] }, now: { values: { title: 'Theirs' } } } }, 409);
+    await press(button(page, 'Save'));
+    await press(button(page, 'Show theirs'));
+    await press(button(page, 'Save'));
+    expect(saved().at(-1)?.body.changed).toEqual([]);
   });
 
   it('keeps the least number of rows', async () => {

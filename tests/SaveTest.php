@@ -305,24 +305,36 @@ final class SaveTest extends DemoTestCase
             $at,
             [...$values, 'releases' => [$first, $row('2.0')]],
             ['releases'],
-            $opened,
+            ['releases' => $opened],
         )->assertStatus(200);
         $releases = $this->releases($id);
         self::assertSame(['1.0a', '3.0', '2.0'], array_column($releases, 'version'));
         self::assertSame('2021-05-06', $releases[0]->released_on?->format('Y-m-d'));
         // What another took meanwhile is taken, though it is not in this form.
         $this
-            ->change($admin, $at, [...$values, 'releases' => [$first, $row('3.0')]], ['releases'], $opened)
+            ->change(
+                $admin,
+                $at,
+                [...$values, 'releases' => [$first, $row('3.0')]],
+                ['releases'],
+                ['releases' => $opened],
+            )
             ->assertStatus(422)
             ->assertJson('error.fields', ['releases.1.sha1' => ['SHA-1 is taken already.']]);
         // The second is gone by now. Kept in this form it is said, and taken away here too it is no trouble.
         $this
-            ->change($admin, $at, [...$values, 'releases' => $opened], ['releases'], $opened)
+            ->change($admin, $at, [...$values, 'releases' => $opened], ['releases'], ['releases' => $opened])
             ->assertStatus(422)
             ->assertJson('error.fields', ['releases.1.version' => [
                 'This row was deleted by someone else meanwhile. Take it away here too, or add it anew.',
             ]]);
-        $this->change($admin, $at, [...$values, 'releases' => [$opened[0]]], ['releases'], $opened)->assertStatus(200);
+        $this->change(
+            $admin,
+            $at,
+            [...$values, 'releases' => [$opened[0]]],
+            ['releases'],
+            ['releases' => $opened],
+        )->assertStatus(200);
         self::assertSame(['1.0a', '3.0', '2.0'], array_column($this->releases($id), 'version'));
     }
 
@@ -621,7 +633,10 @@ final class SaveTest extends DemoTestCase
                 'tags' => ['1'],
             ],
             'changed' => ['name', 'boxart', 'releases', 'tags'],
-            'opened' => ['releases' => $form->json('form.values.releases')],
+            'opened' => array_intersect_key(
+                $form->json('form.values'),
+                array_flip(['name', 'boxart', 'releases', 'tags']),
+            ),
             'once' => $press,
         ];
         $admin->patch("/admin/api{$to}", $sent)->assertStatus(500);
@@ -696,14 +711,25 @@ final class SaveTest extends DemoTestCase
         return $api->patch("/admin/api/r/{$row}", [
             'values' => $values,
             'changed' => $changed,
-            ...(
-                in_array('releases', $changed, true)
-                    ? ['opened' => [
-                        'releases' => $opened ?? $api->get("/admin/api/r/{$row}/edit")->json('form.values.releases'),
-                    ]] : []
-            ),
+            'opened' => $opened ?? $this->opened($api, $row, $changed),
             'once' => self::press(),
         ]);
+    }
+
+    /**
+     * What these fields hold now, as if the form had just been opened.
+     *
+     * @param list<mixed> $changed
+     * @return array<string, mixed>
+     */
+    private function opened(Api $api, string $row, array $changed): array
+    {
+        $form = $api->get("/admin/api/r/{$row}/edit");
+        return (
+            $form->status === 200
+                ? array_intersect_key($form->json('form.values'), array_flip(array_filter($changed, is_string(...))))
+                : []
+        );
     }
 
     /**

@@ -33,16 +33,18 @@ final readonly class SaveNew
         $person = Gate::person($request);
         $sent = Body::of($request, ['values', 'changed', 'once']);
         $values = Body::values($sent);
-        return $this->once->do($person, $sent['once'] ?? null, [$resource, $values], function () use (
-            $resource,
+        return $this->once->do(
             $person,
-            $values,
-        ): array {
-            $form = $this->finder->form(new Spot($resource), $person);
-            $filled = $form->form->check($form->given, $this->files, $form->spot->form(), $values);
-            $row = $this->saver->save($form->listed, $form->form, $filled, $form->given);
-            $this->tell->changed($form->given, 'create', $form->listed, $row, $filled->told);
-            return ['message' => "{$form->listed->one} created", 'to' => $form->listed->to($row)];
-        });
+            $sent['once'] ?? null,
+            [$resource, $values],
+            function () use ($resource, $person, $values): array {
+                $form = $this->finder->form(new Spot($resource), $person);
+                $filled = $form->form->check($form->given, $this->files, $form->spot->form(), $values);
+                $row = $this->saver->save($form->listed, $form->form, $filled, $form->given);
+                $this->tell->changed($form->given, 'create', $form->listed, $row, $filled->told);
+                return ['message' => "{$form->listed->one} created", 'to' => $form->listed->to($row)];
+            },
+            fn(): bool => $this->finder->hides(new Spot($resource), $person, []) === [],
+        );
     }
 }

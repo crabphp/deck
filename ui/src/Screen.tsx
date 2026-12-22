@@ -160,8 +160,8 @@ export function Drawn({ path = '', filters = '', screen, from, panel, again = ()
 const listOf = ({ resource = '' }: FormStart): string => `/r/${encodeURIComponent(resource)}`;
 const pageOf = (form: FormStart): string => `${listOf(form)}/${encodeURIComponent(form.key ?? '')}`;
 
-const save = (form: FormStart, saved: Saved): Promise<Done> =>
-  form.key === undefined ? send<Done>(listOf(form), 'POST', { ...saved }) : send<Done>(pageOf(form), 'PATCH', { ...saved });
+const save = (form: FormStart, { opened, ...saved }: Saved): Promise<Done> =>
+  form.key === undefined ? send<Done>(listOf(form), 'POST', saved) : send<Done>(pageOf(form), 'PATCH', { ...saved, opened });
 
 /** The screen's heading. A new screen is told to a screen reader by going to it. */
 export function Title({ text, says, from, panel, children }: { text: string; says?: string | undefined; from?: MenuItem | undefined; panel: string; children?: ReactNode }) {

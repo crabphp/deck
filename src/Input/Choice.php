@@ -86,6 +86,14 @@ abstract class Choice extends Input
         return $offered;
     }
 
+    public function inWords(mixed $value, Given $given): ?string
+    {
+        $chosen = array_filter((array) $value, static fn(mixed $one): bool => $one !== '');
+        $labels = array_column($this->offered($given), 'label', 'value');
+        $words = implode(', ', array_map(static fn(mixed $one): string => $labels[$one] ?? (string) $one, $chosen));
+        return parent::inWords($words, $given);
+    }
+
     public function accept(mixed $sent): mixed
     {
         if ($sent === null || $sent === '') {

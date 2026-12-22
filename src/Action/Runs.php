@@ -134,9 +134,11 @@ final readonly class Runs
     /**
      * How far a run is, for whoever began it; null for anyone else, and when there is none.
      *
+     * @param \Closure(Spot, list<string>): list<string> $hides Which of the rows are not theirs to see any more. It
+     *     throws when they may not even see where it was begun.
      * @return array<string, mixed>|null
      */
-    public function told(string $id, Person $person): ?array
+    public function told(string $id, Person $person, \Closure $hides): ?array
     {
         $run = $this->db->table(self::RUNS)->where('token', $id)->where('person', $person->id)->first();
         if ($run === null) {
@@ -162,6 +164,10 @@ final readonly class Runs
                 ->orderBy('place')
                 ->limit(self::TOLD)
                 ->get();
+        $hidden = $hides(
+            Spot::of(json_decode((string) $run['spot'], true, flags: JSON_THROW_ON_ERROR)),
+            array_values(array_filter(array_column($failed, 'row_key'), is_string(...))),
+        );
         $total = array_sum($counts);
         $done = $failures + ($counts[self::DONE] ?? 0);
         return [
@@ -169,39 +175,29 @@ final readonly class Runs
             'total' => $total,
             'done' => $done,
             'failures' => $failures,
-            'failed' => array_map(static fn(array $row): array => [
-                'key' => (string) $row['row_key'],
-                'title' => (string) $row['title'],
-                'message' => (string) $row['message'],
-            ], $failed),
+            'failed' => array_map(static fn(array $row): array => (
+                in_array($row['row_key'], $hidden, true)
+                    ? ['key' => '', 'title' => 'A row', 'message' => 'It is not yours to see any more.']
+                    : [
+                        'key' => (string) $row['row_key'],
+                        'title' => (string) $row['title'],
+                        'message' => (string) $row['message'],
+                    ]
+            ), $failed),
             'ended' => $done === $total,
         ];
     }
 
     /**
-     * What a job is to do, taken so that no other does it too; null when there is nothing left of it.
-     *
-     * A row that is taken already is one whose worker died, as a queue gives a job to another then. It may be half
-     * done, so it is not done again: it failed, and says so.
+     * What a job is to do; null when it is nothing any more.
      *
      * @return array{person: string, spot: array<string, string>, sent: array<string, mixed>|null, key: string|null}|null
      */
-    public function take(string $id, int $place): ?array
+    public function task(string $id, int $place): ?array
     {
         $run = $this->db->table(self::RUNS)->where('token', $id)->first();
-        $row = $this->row($id, $place)->first();
+        $row = $this->row($id, $place)->whereIn('state', [self::WAITING, self::RUNNING])->first();
         if ($run === null || $row === null) {
-            return null;
-        }
-        $taken = $this->row($id, $place)->where('state', self::WAITING)->update(['state' => self::RUNNING]);
-        if ($taken === 0) {
-            $this
-                ->row($id, $place)
-                ->where('state', self::RUNNING)
-                ->update([
-                    'state' => self::FAILED,
-                    'message' => 'It was cut short, and may be half done. Look at it before you try again.',
-                ]);
             return null;
         }
         return [
@@ -215,14 +211,55 @@ final readonly class Runs
     }
 
     /**
+     * Takes a row, so that no other does it too, and gives which try it is; null when it is not to be done.
+     *
+     * One that is taken already is one whose worker died or was held up, as the queue gives a job to another only then.
+     * It may be half done. So it is done again only where that does no harm, and otherwise it failed, and says so.
+     */
+    public function take(string $id, int $place, int $tries): ?int
+    {
+        $begun = (int) ($this->row($id, $place)->first()['tries'] ?? 0);
+        $at = fn(): Query => $this->row($id, $place)->where('tries', $begun);
+        if ($at()->where('state', self::WAITING)->update(['state' => self::RUNNING, 'tries' => $begun + 1]) === 1) {
+            return $begun + 1;
+        }
+        if ($begun >= $tries) {
+            $at()
+                ->where('state', self::RUNNING)
+                ->update([
+                    'state' => self::FAILED,
+                    'message' => 'It was cut short, and may be half done. Look at it before you try again.',
+                ]);
+            return null;
+        }
+        return $at()->where('state', self::RUNNING)->update(['tries' => $begun + 1]) === 1 ? $begun + 1 : null;
+    }
+
+    /**
+     * Lets a row wait to be tried once more, unless another worker has it by now.
+     */
+    public function putBack(string $id, int $place, int $turn): bool
+    {
+        return $this
+            ->row($id, $place)
+            ->where('tries', $turn)
+            ->where('state', self::RUNNING)
+            ->update(['state' => self::WAITING]) === 1;
+    }
+
+    /**
+     * @param int $turn Which try it was. Of one that another began meanwhile the end is not told.
      * @param string|null $why Why it could not be done; null when it was.
      */
-    public function ended(string $id, int $place, ?string $why): void
+    public function ended(string $id, int $place, int $turn, ?string $why): void
     {
-        $this->row($id, $place)->update([
-            'state' => $why === null ? self::DONE : self::FAILED,
-            'message' => $why === null ? null : mb_substr($why, 0, 1_000),
-        ]);
+        $this
+            ->row($id, $place)
+            ->where('tries', $turn)
+            ->update([
+                'state' => $why === null ? self::DONE : self::FAILED,
+                'message' => $why === null ? null : mb_substr($why, 0, 1_000),
+            ]);
     }
 
     private function row(string $id, int $place): Query

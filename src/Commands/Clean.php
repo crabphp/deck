@@ -38,7 +38,7 @@ final readonly class Clean implements Command
         do {
             $cleared = $this->files->clear(self::AT_ONCE);
             $files += $cleared;
-        } while ($cleared === self::AT_ONCE);
+        } while ($cleared >= self::AT_ONCE);
         $output->line(sprintf(
             'Cleared %d files, %d sessions and %d queued actions.',
             $files,

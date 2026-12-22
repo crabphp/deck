@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { go, here } from '../src/address';
 import { App, wanted } from '../src/App';
-import { begun } from '../src/session';
+import { send, upload } from '../src/api';
+import { told, untellAll } from '../src/parts/told';
+import { begun, isOf } from '../src/session';
 import type { Panel } from '../src/protocol';
 import { draw, type } from './setup';
 
@@ -14,15 +16,20 @@ const panel = read('panel') as Panel;
 let isIn = false;
 let asked: string[] = [];
 let who = panel.person;
+let whose: (string | undefined)[] = [];
 
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 5))));
 
 beforeEach(() => {
   isIn = false;
   asked = [];
+  whose = [];
   who = panel.person;
+  isOf(null);
+  untellAll();
   begun();
-  vi.stubGlobal('fetch', async (path: string, { method, body }: { method: string; body?: string }) => {
+  vi.stubGlobal('fetch', async (path: string, { method, body, headers = {} }: { method: string; body?: string; headers?: Record<string, string> }) => {
+    whose.push(headers['Deck-Person']);
     asked.push(`${method} ${decodeURIComponent(path)}`);
     const said = (status: number, answer: unknown) => new Response(status === 204 ? null : JSON.stringify(answer), { status });
     if (path === '/api/session') {
@@ -91,6 +98,89 @@ it('shows another person nothing of the one before, be it one of the same name',
   who = { ...panel.person, id: 'somebody else' };
   await signIn(page);
   expect(table?.isConnected).toBe(false);
+});
+
+const ban = { resource: 'players', action: 'ban', at: 'row', keys: ['7'], once: 'a-press-of-the-button' } as const;
+const posts = () => asked.filter((one) => one === 'POST /api/act').length;
+
+it('goes on with what someone began once they have signed in again', async () => {
+  isIn = true;
+  go('/r/players', { replace: true });
+  const page = await draw(<App />);
+  await settle();
+  isIn = false;
+  const doing = send('/act', 'POST', { ...ban, keys: ['7'] });
+  await settle();
+  await signIn(page);
+  await expect(doing).resolves.toBeDefined();
+  expect(posts()).toBe(2);
+  expect(whose.at(-1)).toBe(panel.person.id);
+});
+
+it('does not do what one person began in the name of the next, and says so', async () => {
+  isIn = true;
+  go('/r/players', { replace: true });
+  const page = await draw(<App />);
+  await settle();
+  isIn = false;
+  const doing = send('/act', 'POST', { ...ban, keys: ['7'] }).catch((failure: unknown) => failure);
+  await settle();
+  who = { ...panel.person, id: 'somebody else' };
+  await signIn(page);
+  expect(await doing).toMatchObject({ status: 409 });
+  expect(posts()).toBe(1);
+  expect(told.snapshot().map(({ text }) => text)).toEqual(['Something was not done: whoever had begun it is signed out.']);
+});
+
+it('does not send again for the next person what got no answer', async () => {
+  isIn = true;
+  go('/r/players', { replace: true });
+  const page = await draw(<App />);
+  await settle();
+  const server = fetch;
+  vi.stubGlobal('fetch', async (path: string, options: RequestInit) => {
+    if (path !== '/api/act') return server(path, options);
+    asked.push('POST /api/act');
+    throw new TypeError('Lost.');
+  });
+  const doing = send('/act', 'POST', { ...ban, keys: ['7'] }).catch((failure: unknown) => failure);
+  await settle();
+  // Before it is sent once more, they sign out and someone else signs in.
+  await act(async () => [...page.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent === 'Sign out')?.click());
+  await settle();
+  who = { ...panel.person, id: 'somebody else' };
+  await signIn(page);
+  expect(await doing).toMatchObject({ status: 409 });
+  expect(posts()).toBe(1);
+});
+
+it('does not send a file again for the next person', async () => {
+  const sent: string[] = [];
+  vi.stubGlobal(
+    'XMLHttpRequest',
+    class {
+      upload = {};
+      status = 401;
+      response = null;
+      onload = () => {};
+      onloadend = () => {};
+      open() {}
+      setRequestHeader(name: string, value: string) {
+        if (name === 'Deck-Person') sent.push(value);
+      }
+      send() {
+        this.onload();
+        this.onloadend();
+      }
+    },
+  );
+  isOf('one');
+  const sending = upload('/files', new FormData(), { signal: new AbortController().signal, progress: () => {} }).catch((failure: unknown) => failure);
+  await settle();
+  isOf('other');
+  begun();
+  expect(await sending).toMatchObject({ status: 409 });
+  expect(sent).toEqual(['one']);
 });
 
 it('signs out', async () => {

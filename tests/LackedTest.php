@@ -52,6 +52,7 @@ final class LackedTest extends PanelTestCase
         $save = static fn(string $at) => $api->patch('/admin/api/r/dated/1', [
             'values' => ['sold_at' => $at],
             'changed' => ['sold_at'],
+            'opened' => ['sold_at' => '2026-12-22T16:00'],
             'once' => bin2hex(random_bytes(8)),
         ])->assertStatus(200);
         $save('2026-12-23T01:30');
@@ -68,6 +69,7 @@ final class LackedTest extends PanelTestCase
         $api->patch('/admin/api/r/days/1', [
             'values' => ['sold_at' => '2026-12-25'],
             'changed' => ['sold_at'],
+            'opened' => ['sold_at' => '2026-12-24'],
             'once' => 'aaaaaaaaaaaaaaaa',
         ])->assertStatus(200);
         self::assertSame('2026-12-25 00:00:00', $this->soldAt($app));

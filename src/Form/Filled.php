@@ -6,6 +6,7 @@ namespace Crab\Deck\Form;
 
 use Crab\Deck\File\File;
 use Crab\Deck\Input\Input;
+use Crab\Tide\Model;
 
 /**
  * A form that was filled in as it asks: what is to be written.
@@ -21,6 +22,8 @@ final readonly class Filled
      * @param array<string, mixed> $told Everything written, by field, for whoever is told of it. What is hidden is not in it.
      * @param list<string> $fields Every field of the form, written or not.
      * @param \Closure(): Filled $again Checks it once more, for when the database refuses it all the same.
+     * @param \Closure(Model, array<string, string>): void $unchanged Given the row as it is now and which form it is, throws Meanwhile when another changed what this
+     *     form changes.
      */
     public function __construct(
         public State $state,
@@ -30,5 +33,6 @@ final readonly class Filled
         public array $told,
         public array $fields,
         public \Closure $again,
+        public \Closure $unchanged,
     ) {}
 }

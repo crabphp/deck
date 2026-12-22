@@ -126,6 +126,41 @@ final readonly class Finder
     }
 
     /**
+     * Which of these rows are there and are not this person's to see, though they once were: what was said of them is not
+     * said again. A row that is deleted hides nothing.
+     *
+     * @param list<string> $keys
+     * @return list<string>
+     * @throws HttpException when they may not see the page, or the list on it.
+     */
+    public function hides(Spot $spot, Person $person, array $keys): array
+    {
+        $given = $this->given($person);
+        if ($spot->page !== null) {
+            $page = $this->page($spot->page, $person);
+            $given = $page->given($spot->on, $given);
+            $table = $spot->part === null ? null : $this->listOf($page->part($spot->part, $given));
+            $source = $table?->source();
+        } else {
+            $page = $this->resource((string) $spot->resource, $person);
+            [$table, $given] = $this->table($page, $spot, $given);
+            $source = $spot->part === null ? $page->source : $table->source();
+        }
+        $ids = $source === null
+            ? []
+            : array_filter(array_map($source->key(...), $keys), static fn(mixed $id): bool => $id !== null);
+        if ($source === null || $ids === []) {
+            return [];
+        }
+        $ids = array_values($ids);
+        $key = $source->key->column;
+        $seen = $source->start($given)->whereIn($key, $ids)->get();
+        $left = array_diff($ids, array_map($source->keyOf(...), $seen));
+        $there = $left === [] ? [] : $source->model->model::query()->whereIn($key, array_values($left))->get();
+        return array_map(static fn(Model $row): string => (string) $source->keyOf($row), $there);
+    }
+
+    /**
      * The form that is meant, ready to be opened, changed or saved.
      */
     public function form(Spot $spot, Person $person): OpenForm

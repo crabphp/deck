@@ -100,10 +100,24 @@ class Action extends Act
     /**
      * Does it later, by the application's queue, one job for each row, while
      * the panel shows how far it is. It is for what takes long.
+     *
+     * A row that fails is left for a person to try again, as it may be half done. What does no harm when it is done
+     * twice, such as asking a service elsewhere, may say so: with `tries: 3` a row that fails for a reason that may pass
+     * is tried up to three times. A Failed is an answer, and is never tried again.
+     *
+     * @param int $tries How often each row may be begun, from 1 to 10.
      */
-    public function queued(bool $queued = true): static
+    public function queued(bool $queued = true, int $tries = 1): static
     {
-        return $this->with('queued', $queued);
+        return $this->with('queued', $queued)->with('tries', $tries);
+    }
+
+    /**
+     * @internal
+     */
+    public function tries(): int
+    {
+        return (int) $this->option('tries', 1);
     }
 
     public function isQueued(): bool
@@ -317,6 +331,11 @@ class Action extends Act
 
     private function checkQueue(Place $place): void
     {
+        if ($this->tries() < 1 || $this->tries() > RunLater::MOST) {
+            throw $place->mistake(
+                "{$this->named()} is queued() with {$this->tries()} tries; there are from 1 to " . RunLater::MOST . '.',
+            );
+        }
         if (!$place->container->has(Queue::class)) {
             throw $place->mistake(
                 "{$this->named()} is queued(), and the application has no queue: add QueuePlugin to it, and run `php cua queue:install` and `php cua migrate`.",

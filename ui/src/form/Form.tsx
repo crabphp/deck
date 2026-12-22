@@ -3,7 +3,7 @@ import { hold } from '../address';
 import { ApiError, ask, once, said } from '../api';
 import { MarkOf } from '../Marks';
 import { Question } from '../parts/Dialog';
-import type { Act, Block, Changed, Done, FieldValue, FormStart, Item } from '../protocol';
+import type { Act, Block, Changed, Done, FieldValue, FormStart } from '../protocol';
 import { FormContext } from './context';
 import { LiveForm, type Send } from './live';
 
@@ -26,8 +26,8 @@ export const liveFields = (blocks: Block[]): Set<string> => namesOf(blocks, (blo
 export interface Saved {
   values: Record<string, FieldValue>;
   changed: string[];
-  /** What each repeater that was changed held when the form was opened: only of that is anything taken away. */
-  opened?: Record<string, Item[]>;
+  /** What each field that was changed held when the form was opened. Only of a row that is there already. */
+  opened: Record<string, FieldValue>;
   once: string;
 }
 
@@ -104,11 +104,10 @@ export function Form({ start, blocks, color, save, done, cancel, leave, isScreen
     }
     const { values } = form.snapshot();
     const changed = form.changed();
-    const opened = form.opened(changed);
     const of = JSON.stringify(values);
     if (number.current.of !== of) number.current = { of, once: once() };
     try {
-      const answer = await save({ values, changed, ...(Object.keys(opened).length === 0 ? {} : { opened }), once: number.current.once });
+      const answer = await save({ values, changed, opened: form.opened(changed), once: number.current.once });
       release.current();
       done(answer);
     } catch (failure) {
@@ -116,6 +115,7 @@ export function Form({ start, blocks, color, save, done, cancel, leave, isScreen
       if (!isLost) number.current = { of: '', once: '' };
       const errors = failure instanceof ApiError ? failure.fields : {};
       form.free(errors);
+      if (failure instanceof ApiError && failure.now !== undefined) form.meanwhile(failure.now);
       setProblem({ message: said(failure), errors, again: failure instanceof ApiError && failure.passing });
       isSaving.current = false;
       // The errors stand in the page only after it has been drawn once more.

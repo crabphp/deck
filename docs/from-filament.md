@@ -9,7 +9,7 @@ How what Rebit's admin is written with in Filament is written in Deck. It is for
 - **Each is described once a worker**, not once a request. Whatever depends on the person, the row or the moment is a closure. Nothing of a request is kept in a property or a static: a worker answers many at once.
 - **Closures take what they name by type**: the row by its model, `Person`, `Data`, `State`, and any service. `$record` is `User $user`, `$get` and `$set` are `State $state`, and `app(Thing::class)` is a parameter `Thing $thing`. `$value` is the value itself, where Filament says `$state`. In a table of PHP rows the row is `$row`.
 - **A mistake stops the server from starting**, with the class, the part and the name. `php cua deck:check` tells the same without serving.
-- **What a person may do is asked of one class**, `Access`, and not of policies: `may($person, 'see' | 'create' | 'edit' | 'delete' | an action's name, $resourceOrPage, $row)`.
+- **What a person may do is asked of one class**, `Access`, and not of policies: `may($person, 'see' | 'create' | 'edit' | 'delete' | an action's name, $resourceOrPage, $row)`. Which rows of a resource they see is a condition on the query, in `rows()`.
 - **Icons are Hugeicons' free set**, by the names at https://hugeicons.com/icons: `heroicon-o-users` is `user-group`. A name that is none is refused with the closest.
 
 ## Resources
@@ -115,7 +115,7 @@ How what Rebit's admin is written with in Filament is written in Deck. It is for
 | `->visible(fn (Get $get) => $get('is_published'))` | `->visible(fn (State $state): bool => $state->is_published)`, and `->live()` on `is_published` |
 | `FileUpload::make()->image()->disk('cloud')->directory('boxarts')->maxSize(12288)` | `Upload::make()->images()->disk('cloud')->folder('boxarts')->max('12 MB')` |
 | `->imageEditor()`, `->imageEditorAspectRatios(['16:9'])` | `->cut()`, `->cut(16, 9)` |
-| `SpatieMediaLibraryFileUpload` | `Upload::make('cover')->images()->store(StoreCover::class)->current(fn (News $news): ?string => $news->coverUrl())` |
+| `SpatieMediaLibraryFileUpload` | `Upload::make('cover')->images()->place(...)->store(StoreCover::class)->current(fn (News $news): ?string => $news->coverUrl())` |
 | `Repeater::make('releases')->relationship()->minItems(1)->simple(...)` | `Repeater::make('releases')->schema(...)->min(1)`. One field alone has no frame. Only what this form changed is written, and only rows it was opened with are deleted |
 
 ## Pages, widgets and reports

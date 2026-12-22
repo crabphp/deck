@@ -219,11 +219,11 @@ export interface ActNow {
   once: string;
 }
 
-/** POST /api/r/{resource} makes a row and PATCH /api/r/{resource}/{key} changes one; both answer Done. The values are the whole form's, and "changed" names those that are not what the form opened with, by whoever: only they are written. A new row is written whole. DELETE /api/r/{resource}/{key} has no body and answers Done. "opened" is what each repeater in "changed" held when the form was opened, as it was sent: only rows that were in it then are deleted by being left out, and only what is not as it was then is written, so nothing that another added or changed meanwhile is lost. */
+/** POST /api/r/{resource} makes a row and PATCH /api/r/{resource}/{key} changes one; both answer Done. The values are the whole form's, and "changed" names those that are not what the form opened with, by whoever: only they are written. A new row is written whole. DELETE /api/r/{resource}/{key} has no body and answers Done. "opened" is what each field in "changed" held when the form was opened, as it was sent. Of a repeater only rows that were in it then are deleted by being left out, and only what is not as it was then is written. When a field that is to be written holds something else by now, someone else changed it: nothing is saved, and the answer is 409 with "now" in the error. Sent again with that as "opened", it is written over what they wrote. */
 export interface Save {
   values: Record<string, FieldValue>;
   changed: string[];
-  opened?: Record<string, Item[]>;
+  opened?: Record<string, FieldValue>;
   once: string;
 }
 
@@ -346,11 +346,19 @@ export interface Failure {
   error: Problem;
 }
 
-/** What went wrong, in words for whoever uses the panel. "fields" are whole sentences by the field's name, or by "releases.0.sha1" in a repeater. */
+/** What went wrong, in words for whoever uses the panel. "fields" are whole sentences by the field's name, or by "releases.0.sha1" in a repeater. "now" is what fields hold that someone else changed while the form was open. */
 export interface Problem {
   status: number;
   message: string;
   fields?: Record<string, string[]>;
+  now?: Now;
+}
+
+/** What someone else wrote meanwhile in fields that a form changes too, with the files and the options that these show. A repeater is as the form was opened with it, but for the fields that were changed. */
+export interface Now {
+  values: Record<string, FieldValue>;
+  files?: Record<string, File>;
+  options?: Record<string, Option[]>;
 }
 
 export interface SectionBlock {

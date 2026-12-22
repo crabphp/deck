@@ -37,6 +37,12 @@ export function Labelled({ block, field, hint, foot, isGroup = false, children }
       )}
       {children}
       <Wrong id={`${id}-wrong`} messages={field.errors} />
+      {field.other !== undefined && (
+        <button type="button" className="link undo" onClick={field.other.show}>
+          {field.other.label}
+          <span className="sr-only"> in {block.label}</span>
+        </button>
+      )}
       {(block.help !== undefined || foot) && (
         <div className="under">
           {block.help !== undefined && <small id={`${id}-help`}>{block.help}</small>}

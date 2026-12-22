@@ -177,7 +177,7 @@ final class Form
      * @param string $form What it is called, for the files that were sent for it.
      * @param list<mixed>|null $changed The fields that are not as the form opened; null when all are to be written.
      * @param Model|null $row The row it changes.
-     * @param array<array-key, mixed> $opened What each repeater that changed held when the form was opened.
+     * @param array<array-key, mixed> $opened What each field that changed held when the form was opened, as it was sent then.
      * @throws Refused for a name this person's form does not have.
      * @throws Invalid for what is not filled in as it asks.
      */
@@ -197,18 +197,19 @@ final class Form
         }
         $state = new State($values, new: $row === null);
         $with = $given->with($state);
-        $gone = [];
+        $had = $gone = [];
         foreach ($row === null ? [] : $inputs as $name => $input) {
-            if (!($input instanceof Repeater && in_array($name, $changed ?? [], true))) {
+            if (!in_array($name, $changed ?? [], true)) {
                 continue;
             }
-
-            $had = $this->had($input, $opened[$name] ?? null);
-            [$values[$name], $gone[$name]] = $input->since($values[$name], $had, $given->with($first));
+            $had[$name] = $this->had($input, $opened);
+            if ($input instanceof Repeater) {
+                [$values[$name], $gone[$name]] = $input->since($values[$name], $had[$name], $given->with($first));
+            }
         }
         $checking = new Checking($with, $row, $files, $form, gone: $gone);
         $hidden = self::shown($on, $with)['hidden'];
-        $problems = $columns = $later = $told = $sentFiles = [];
+        $problems = $columns = $later = $told = $sentFiles = $written = [];
         foreach ($on as [$block, $around]) {
             // What is hidden is not this person's to write now, whatever was sent for it.
             if (!$block instanceof Input || self::isHidden($block, $around, $hidden)) {
@@ -230,6 +231,7 @@ final class Form
             foreach ($blank ? [] : $block->problems($value, $checking) as $path => $wrong) {
                 $problems[$path === '' ? $block->name : "{$block->name}.{$path}"] = $wrong;
             }
+            $written[$block->name] = $block;
             if ($block instanceof Upload) {
                 $file = $this->fileOf($block, $value, $checking);
                 if ($file === false) {
@@ -264,7 +266,78 @@ final class Form
             $told,
             array_keys($values),
             fn(): Filled => $this->check($given, $files, $form, $sent, $changed, $row, $opened),
+            static function (Model $now, array $place) use ($written, $values, $had, $gone, $given, $files): void {
+                $still = array_intersect_key($written, $had);
+                self::unchanged($still, $values, $had, $gone, $now, $given->with($now), $files, $place);
+            },
         );
+    }
+
+    /**
+     * Whether the fields that are to be written still hold what they did when the form was opened, or hold what is to
+     * be written already.
+     *
+     * @param array<string, Input> $written
+     * @param array<string, mixed> $values What is to be written.
+     * @param array<string, mixed> $had What each held.
+     * @param array<string, list<string>> $gone The rows of repeaters that are to be deleted.
+     * @param array<string, string> $place Which form it is, for the address of a file in it.
+     * @throws Meanwhile
+     */
+    private static function unchanged(
+        array $written,
+        array $values,
+        array $had,
+        array $gone,
+        Model $row,
+        Given $given,
+        Files $files,
+        array $place,
+    ): void {
+        $fields = $now = $held = $options = [];
+        foreach ($written as $name => $input) {
+            if ($input instanceof Repeater) {
+                [$wrong, $base] = $input->meanwhile($values[$name], $gone[$name] ?? [], $had[$name], $row, $given);
+                if ($wrong !== []) {
+                    $fields = [...$fields, ...$wrong];
+                    $now[$name] = $base;
+                }
+                continue;
+            }
+            $file = $input instanceof Upload ? $input->held($row, $given, $files, $place) : null;
+            $is = $input instanceof Upload ? array_column(array_filter([$file]), 'id') : $input->read($row);
+            // As the browser would send it back, which is how the other two are held.
+            $same = $input->send($input->accept($is));
+            if ($same === $input->send($had[$name]) || $same === $input->send($values[$name])) {
+                continue;
+            }
+            $fields[$name] = [self::meanwhile($input->heading($given), $input->inWords($is, $given))];
+            $now[$name] = $is;
+            if ($file !== null) {
+                $held[$file['id']] = $file;
+            }
+            if ($input instanceof Select && $input->isSearched()) {
+                $options[$name] = $input->chosen((array) $is);
+            }
+        }
+        if ($fields !== []) {
+            throw new Meanwhile($fields, [
+                'values' => (object) self::plain($now),
+                ...($held === [] ? [] : ['files' => (object) $held]),
+                ...($options === [] ? [] : ['options' => (object) $options]),
+            ]);
+        }
+    }
+
+    /**
+     * @internal
+     * @param string|null $now What it holds, when that is short enough to be said.
+     */
+    public static function meanwhile(string $label, ?string $now): string
+    {
+        return $now === ''
+            ? "{$label} was emptied by someone else meanwhile."
+            : "{$label} was changed by someone else meanwhile" . ($now === null ? '.' : ", to “{$now}”.");
     }
 
     /**
@@ -392,19 +465,19 @@ final class Form
     }
 
     /**
-     * What a repeater held when the form was opened, as the browser sends it back.
+     * What a field held when the form was opened, as the browser sends it back.
      *
-     * @return list<array{key: string|null, values: array<string, mixed>}>
+     * @param array<array-key, mixed> $opened
      */
-    private function had(Repeater $repeater, mixed $sent): array
+    private function had(Input $input, array $opened): mixed
     {
-        if ($sent === null) {
-            throw new Refused("Nothing says what \"{$repeater->name}\" held when the form was opened.");
+        if (!array_key_exists($input->name, $opened)) {
+            throw new Refused("Nothing says what \"{$input->name}\" held when the form was opened.");
         }
         try {
-            return $repeater->accept($sent);
+            return $input->accept($opened[$input->name]);
         } catch (\InvalidArgumentException $error) {
-            throw new Refused("What \"{$repeater->name}\" held {$error->getMessage()}.", previous: $error);
+            throw new Refused("What \"{$input->name}\" held {$error->getMessage()}.", previous: $error);
         }
     }
 

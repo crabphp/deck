@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Crab\Deck\Input;
 
+use Crab\Deck\Form\Form;
 use Crab\Deck\Given;
 use Crab\Deck\Layout\Columns;
 use Crab\Deck\Place;
@@ -313,6 +314,58 @@ class Repeater extends Input
             array_filter(array_column($rows, 'key'), is_string(...)),
         );
         return [$rows, array_values($gone)];
+    }
+
+    /**
+     * Which of the fields that this form changes in its rows were changed by someone else since it was opened, and which
+     * rows it takes away.
+     *
+     * @param list<array{key: string|null, values: array<string, mixed>, changed?: list<string>}> $value
+     * @param list<string> $gone
+     * @param list<array{key: string|null, values: array<string, mixed>}> $opened
+     * @return array{array<string, list<string>>, list<array<string, mixed>>} What is said at each field, and what the form
+     *     was opened with where only those hold what they do now.
+     */
+    public function meanwhile(array $value, array $gone, array $opened, Model $row, Given $given): array
+    {
+        $now = array_column($this->accept($this->only($this->read($row), $given)), 'values', 'key');
+        $mine = [];
+        foreach ($value as $index => $item) {
+            if ($item['key'] === null) {
+                continue;
+            }
+
+            $mine[$item['key']] = [$index, $item];
+        }
+        $wrong = [];
+        foreach ($opened as $at => $had) {
+            $is = $now[$had['key'] ?? ''] ?? null;
+            if ($is === null) {
+                continue;
+            }
+            [$index, $item] = $mine[$had['key']] ?? [null, null];
+            $isGone = in_array($had['key'], $gone, true);
+            foreach ($this->in($had['values']) as $input) {
+                $name = $input->name;
+                $holds = $input->send($is[$name] ?? null);
+                if (
+                    !$isGone && !in_array($name, $item['changed'] ?? [], true)
+                    || $holds === $input->send($had['values'][$name])
+                    || !$isGone && $holds === $input->send($item['values'][$name] ?? null)
+                ) {
+                    continue;
+                }
+                $opened[$at]['values'][$name] = $is[$name];
+                $said = Form::meanwhile($input->heading($given), $input->inWords($holds, $given));
+                $wrong[$isGone ? $this->name : "{$index}.{$name}"][] = $isGone
+                    ? "In a row that is taken away here, {$said}"
+                    : $said;
+            }
+        }
+        $paths = array_map(fn(int|string $path): string => $path === $this->name
+            ? $path
+            : "{$this->name}.{$path}", array_keys($wrong));
+        return [array_combine($paths, array_values($wrong)), $this->send($opened)];
     }
 
     public function problems(mixed $value, Checking $checking): array

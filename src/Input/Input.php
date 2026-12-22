@@ -270,6 +270,16 @@ abstract class Input extends Block
     }
 
     /**
+     * What it holds, in words short enough to stand in a sentence; null when there are none.
+     *
+     * @param mixed $value As the browser holds it.
+     */
+    public function inWords(mixed $value, Given $given): ?string
+    {
+        return is_string($value) && mb_strlen($value) <= 80 && !str_contains($value, "\n") ? $value : null;
+    }
+
+    /**
      * What the browser sent, as PHP holds it.
      *
      * @throws \InvalidArgumentException saying what the field takes.

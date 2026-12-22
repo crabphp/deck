@@ -17,7 +17,9 @@ use Crab\Http\HttpException;
  * have done, and what was done under a name is answered again and not done
  * again. What failed was not done, and may be tried under the same name.
  *
- * The names are in the application's cache, which its workers share.
+ * The names are in the application's cache, which its workers share. Where a
+ * new release starts in a folder of its own it must share it too, with a
+ * cache in the database or a folder outside of the release.
  *
  * @internal
  */
@@ -41,9 +43,11 @@ final readonly class Once
      * @param mixed $name What the browser calls it.
      * @param array<mixed> $what What is asked, which the same name may not be used for again when it differs.
      * @param \Closure(): array<string, mixed> $do
+     * @param \Closure(): bool $sees Whether they may still see what it was done to, asked before the answer is given again:
+     *     it may name a row that is not theirs to see any more. It throws when they may not even see the page.
      * @return array<string, mixed>
      */
-    public function do(Person $person, mixed $name, array $what, \Closure $do): array
+    public function do(Person $person, mixed $name, array $what, \Closure $do, \Closure $sees): array
     {
         if (!is_string($name) || preg_match('/^[A-Za-z0-9_-]{16,64}$/D', $name) !== 1) {
             throw new Refused('Nothing says which pressing of the button this is.');
@@ -61,7 +65,7 @@ final readonly class Once
                 throw new Refused('This was sent before with something else in it.');
             }
             if (is_array($first[1])) {
-                return $first[1];
+                return $sees() ? $first[1] : ['message' => 'This was done before.'];
             }
             if (hrtime(true) > $until) {
                 throw new HttpException(409, 'This is being done already, and takes long. Look again in a while.');

@@ -351,7 +351,14 @@ final class ActTest extends DemoTestCase
         $later->handle($run, 0);
         self::assertNull(Game::findOrFail(1)->boxart, 'It is not done again.');
         // The worker died with the second in hand, and the queue gives the job to another.
-        $this->db->table('deck_run_rows')->where('run', $run)->where('place', 1)->update(['state' => 'running']);
+        $this->db
+            ->table('deck_run_rows')
+            ->where('run', $run)
+            ->where('place', 1)
+            ->update([
+                'state' => 'running',
+                'tries' => 3,
+            ]);
         $later->handle($run, 1);
         $told = $admin->get("/admin/api/runs/{$run}");
         self::assertTrue($told->json('ended'));

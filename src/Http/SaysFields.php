@@ -8,7 +8,9 @@ use Crab\Contracts\Http\Handler;
 use Crab\Contracts\Http\Middleware;
 use Crab\Contracts\Http\Request;
 use Crab\Deck\Form\HasFields;
+use Crab\Deck\Form\Meanwhile;
 use Crab\Http\ErrorResponse;
+use Crab\Http\Response;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -20,6 +22,13 @@ final readonly class SaysFields implements Middleware
     {
         try {
             return $next->handle($request);
+        } catch (Meanwhile $error) {
+            return Response::json(['error' => [
+                'status' => $error->status,
+                'message' => $error->getMessage(),
+                'fields' => $error->fields(),
+                'now' => $error->now,
+            ]], $error->status);
         } catch (HasFields $error) {
             return ErrorResponse::make($request, 422, $error->getMessage(), fields: $error->fields());
         }

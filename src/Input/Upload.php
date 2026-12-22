@@ -30,7 +30,18 @@ use Psr\Http\Message\UploadedFileInterface;
  * the File and the row it is for; one that takes `?File` is given null when
  * the file is taken away, and otherwise a file can only be replaced:
  *
- *     Upload::make('cover')->images()->store(StoreCover::class)->current(fn (News $news): ?string => $news->coverUrl())
+ *     Upload::make('cover')
+ *         ->images()
+ *         ->place(function (File $file): string {
+ *             $path = 'covers/' . bin2hex(random_bytes(16)) . '.' . $file->extension();
+ *             $file->place($path, 'cloud');
+ *             return $path;
+ *         })
+ *         ->store(StoreCover::class)
+ *         ->current(fn (News $news): ?string => $news->coverUrl())
+ *
+ * place() runs before the transaction of the form, and store() in it: there
+ * it calls $file->keep() and makes the row, and has what place() gave as $placed.
  *
  * In the form of an action, run() finds the File in its Data.
  */
@@ -97,6 +108,16 @@ class Upload extends Input
     public function folder(string $folder): static
     {
         return $this->with('folder', trim($folder, '/'));
+    }
+
+    /**
+     * With store(), puts a file that was sent where it is to be, before anything is written. It is given the File.
+     *
+     * @param \Closure|class-string $place
+     */
+    public function place(\Closure|string $place): static
+    {
+        return $this->with('place', $place);
     }
 
     /**
@@ -246,30 +267,33 @@ class Upload extends Input
     }
 
     /**
-     * Keeps a file, or takes away the one there was, once everything else is found right.
+     * Puts a file where it is to be, once everything is found right and before anything is written.
      *
-     * @param File|null $file Null when the file is taken away.
-     * @return string|null The path that the property is to hold; null when store() keeps files.
+     * @return mixed The path that the property is to hold, or what place() gives.
      */
-    public function keep(?File $file, Files $files): ?string
+    public function put(File $file, Files $files, Given $given): mixed
     {
-        if ($this->option('store') !== null || $file === null) {
-            return null;
+        if ($this->option('store') !== null) {
+            $place = $this->option('place');
+            return $place instanceof Call ? $place->with($given->with($file)) : null;
         }
         $folder = (string) $this->option('folder', '');
         $path = ($folder === '' ? '' : "{$folder}/") . bin2hex(random_bytes(16)) . '.' . $file->extension();
-        $file->keep($files->disk($this->option('disk')), $path);
+        $file->place($path, $this->option('disk'));
         return $path;
     }
 
     /**
      * Hands the file to the class of store().
+     *
+     * @param mixed $placed What place() gave.
      */
-    public function hand(?File $file, Given $given): void
+    public function hand(?File $file, mixed $placed, Given $given): void
     {
         $store = $this->option('store');
         if ($store instanceof Call) {
-            $store->with($given->and('file', $file));
+            $store->with($given->and('file', $file)->and('placed', $placed));
+            $file?->mustBeKept();
         }
     }
 
@@ -300,10 +324,11 @@ class Upload extends Input
         $copy = parent::prepare($place);
         if ($store !== null) {
             // A closure was made ready with the other options, and a class is not one of those.
-            $copy = $copy->with('store', $this->storing($store, $place))->with(
-                'keeps',
-                self::fileOf($store)?->allowsNull() === false,
-            );
+            $put = $this->option('place');
+            $copy = $copy
+                ->with('place', $put === null ? null : $this->placing($put, $place))
+                ->with('store', $this->storing($store, $place))
+                ->with('keeps', self::fileOf($store)?->allowsNull() === false);
         }
         $copy->most = $copy->size($place);
         return $copy;
@@ -355,6 +380,9 @@ class Upload extends Input
                 "{$this->named()} is kept by store(), which knows where; leave out disk() and folder().",
             );
         }
+        if (!$stored && $this->option('place') !== null) {
+            throw $place->mistake("{$this->named()} has place(), which goes with store(); say where with folder().");
+        }
         if ($place->model === null && ($stored || $this->option('disk') !== null || $this->option('folder') !== null)) {
             throw $place->mistake(
                 "{$this->named()} is in the form of an action, whose run() is given the file; keep it there.",
@@ -397,6 +425,7 @@ class Upload extends Input
     {
         return match ($option) {
             'store' => $this->storing($closure, $place),
+            'place' => $this->placing($closure, $place),
             'current' => $place->giving([
                 ...($place->model === null ? [] : [$place->model->model]),
                 ...$place->types,
@@ -416,7 +445,15 @@ class Upload extends Input
             );
         }
         $types = [...($place->model === null ? [] : [$place->model->model]), ...$place->types];
-        return $place->giving($types)->call($store, "store() of {$this->named()}", ['file']);
+        return $place->giving($types)->call($store, "store() of {$this->named()}", ['file', 'placed']);
+    }
+
+    /**
+     * place() is given the file by its type, and no row, as a new one is not there yet.
+     */
+    private function placing(\Closure|string $put, Place $place): Call
+    {
+        return $place->giving([File::class, ...$place->types])->call($put, "place() of {$this->named()}");
     }
 
     /**
