@@ -33,7 +33,7 @@ php demo/cua demo:fill && php demo/cua start     # http://127.0.0.1:8099/admin
 
 - 689 of the names are second names that the package has, such as `home` for `home-01`.
 - An icon that only a closure names comes with the answer that names it.
-- Every line has one width, so some 30 icons with a thicker dot look slightly lighter than in the set.
+- Every line has one width, so some 20 icons with a thicker dot look slightly lighter than in the set.
 
 ## Large tables
 
@@ -91,7 +91,7 @@ SQLite, 300 times each in one process without a socket.
 1. **No second axis**, agreed with deck-ui. Rebit's two charts that have one become two charts each, on the same days.
 2. **A chart for each currency** becomes one chart with a filter: a page is described once, and how many currencies there are is only known later.
 3. **`report()`** gives one costly report to all closures of a part. Between parts it is shared by the application's cache, as each part is a request of its own. `demo/app/GrowthReport.php` shows it, with one caller working and the others waiting the first time.
-4. **`state()` works in an infolist too**, as Rebit has 42 of them. A table refuses it, since it would ask once a row.
+4. **`state()` works in an infolist too**, as Rebit uses it 42 times. A table refuses it, since it would ask once a row.
 5. **A page's filters are not given to `run()`**, whose `Data` is its form's. They are given to `label()`, `visible()` and `url()`.
 6. **Only a chart has a filter of its own**, as the step says. The design says any part.
 7. **Repeaters write only what changed in a row**, more than was asked: otherwise one would undo what the other did in the same row.
@@ -131,7 +131,7 @@ Nothing is missing. Four things are written otherwise, and are marked.
 | WeeklyRevenueCharts, one for each currency | **Otherwise:** one chart with a filter for the currency |
 | SignupFunnel, RetentionCohorts | `Chart::bar()`; `Chart::line()` with nulls as gaps, `min(0)->max(100)`, a title by `label()` |
 | PurchaseTiming | `Stats` |
-| The 14 tables: who pays, features, games, systems, platforms, versions, countries, funnel, retention, purchases, churn, triggers | `Table::make()->rows()` with `text()` and `empty()` |
+| The 15 tables: who pays, features, games, systems, platforms, versions, countries, funnel, retention, purchases, churn, triggers | `Table::make()->rows()` with `text()` and `empty()` |
 | A second line in some of their cells | **Otherwise:** a column of its own |
 | Focus list | `Table` whose `link()` leads to `#money` |
 | Recap: numbers, and a list of players by four computed dates | `Stats`, and `Related` with `query()`, `table()` and `Computed` with `sortBy()`; written out in the guide |
