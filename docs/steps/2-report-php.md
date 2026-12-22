@@ -43,8 +43,9 @@ php demo/cua demo:fill && php demo/cua start     # http://127.0.0.1:8099/admin
 | Saving one field of an entry | 0.4 ms, 4 queries | |
 | The same with 2 releases and tags | 0.7 ms, 11 queries | |
 | An action on a row | 0.3 ms | |
+| Last key to slug, with 0, 100 and 300 ms added | 270, 370, 569 ms | |
 
-SQLite, 300 times each in one process without a socket (`tools/measure-requests.php`). Live fields were not measured again in a browser; the server's part is 0.3 ms.
+SQLite, 300 times each in one process without a socket (`tools/measure-requests.php`). The last line is of a browser, 30 times each.
 
 ## Where I left the step or the design
 
