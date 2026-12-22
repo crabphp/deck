@@ -155,6 +155,13 @@
             "name": "refresh",
             "label": "Refresh",
             "mark": "refresh"
+        },
+        {
+            "name": "count-ahead",
+            "label": "Count all periods",
+            "mark": "clock-01",
+            "color": "gray",
+            "queued": true
         }
     ]
 }

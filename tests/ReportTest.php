@@ -280,6 +280,10 @@ final class ReportTest extends PanelTestCase
                 'values' => $chart['series'][0]['values'],
             ], ['labels' => 1, 'values' => 1]))),
         );
+        self::assertSame(
+            [3],
+            $api->get('/admin/api/part?resource=shelf&key=1&id=1&filter[times]=3')->json('series.0.values'),
+        );
         $api->get('/admin/api/part?resource=shelf&key=1&id=1&on[window]=7')->assertStatus(422);
     }
 
@@ -561,7 +565,9 @@ final class Shelf extends Resource
     {
         return $infolist->schema(
             Stats::make('Words', static fn(Book $book): array => ['Letters' => strlen($book->title)]),
-            Chart::bar('Lines', static fn(Book $book): array => ['a' => $book->id]),
+            Chart::bar('Lines', static fn(Book $book, Data $filters): array => [
+                'a' => $book->id * (int) $filters->times,
+            ])->filters(SelectFilter::make('times')->options(['1', '3'])->default('1')),
             Text::make('loud')->state(static fn(Book $book): string => "{$book->title}!"),
         );
     }
