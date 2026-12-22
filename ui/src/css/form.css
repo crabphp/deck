@@ -67,7 +67,7 @@ form > .note { margin-bottom: var(--gap); }
 .problem ul { margin-top: 4px; }
 .problem .link { min-height: 26px; padding: 2px 0; color: inherit; font-weight: 400; text-align: start; text-decoration: underline; text-underline-offset: 3px; }
 .savebar {
-  position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 8px; margin: var(--gap) calc(-1 * var(--gap)) 0; padding: 12px var(--gap);
+  position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 8px; margin: var(--gap) -16px 0; padding: 12px 16px;
   background: var(--page); border-top: 1px solid var(--line);
 }
 .savebar .button { min-width: 84px; }
