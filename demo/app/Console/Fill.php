@@ -1,0 +1,258 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Demo\Console;
+
+use Crab\Contracts\Clock\Clock;
+use Crab\Contracts\Console\Command;
+use Crab\Contracts\Console\Input;
+use Crab\Contracts\Console\Output;
+use Crab\Contracts\Database\Connection;
+use Crab\Contracts\Database\Database;
+use Crab\Contracts\Database\Migrator;
+use Demo\Models\Kind;
+use Demo\Slug;
+
+/**
+ * Makes the demo's tables again and fills them. The rows are made up, and
+ * the same each time but for their dates, which count back from today.
+ */
+final readonly class Fill implements Command
+{
+    private const int PLAYERS = 2_000;
+    private const int GAMES = 10_000;
+    private const int TICKETS = 600;
+    private const int NEWS = 40;
+    private const int AT_ONCE = 500;
+
+    private const array FIRST = [
+        'Ada',
+        'Bao',
+        'Chi',
+        'Dao',
+        'Eli',
+        'Fay',
+        'Gus',
+        'Hana',
+        'Ivo',
+        'Jun',
+        'Kai',
+        'Linh',
+        'Mia',
+        'Nam',
+        'Ola',
+        'Pia',
+        'Quyen',
+        'Rui',
+        'Sam',
+        'Tara',
+    ];
+    private const array LAST = [
+        'Abe',
+        'Bell',
+        'Cruz',
+        'Dinh',
+        'Engel',
+        'Fox',
+        'Garcia',
+        'Ho',
+        'Ito',
+        'Jansen',
+        'Khan',
+        'Lopez',
+        'Moreau',
+        'Nguyen',
+        'Okafor',
+        'Park',
+        'Reyes',
+        'Silva',
+        'Tran',
+        'Weiss',
+    ];
+    private const array ADJECTIVES = [
+        'Amber',
+        'Broken',
+        'Crimson',
+        'Distant',
+        'Electric',
+        'Final',
+        'Hidden',
+        'Lunar',
+        'Midnight',
+        'Silent',
+        'Super',
+        'Turbo',
+    ];
+    private const array NOUNS = [
+        'Circuit',
+        'Dungeon',
+        'Empire',
+        'Galaxy',
+        'Harbor',
+        'Knights',
+        'Legends',
+        'Orchard',
+        'Racers',
+        'Tactics',
+        'Tower',
+        'Voyage',
+    ];
+    private const array SYSTEMS = ['nes', 'snes', 'gb', 'gba', 'n64', 'psx'];
+
+    public function __construct(
+        private Database $db,
+        private Migrator $migrator,
+        private Clock $clock,
+    ) {}
+
+    public function description(): string
+    {
+        return 'Make the demo\'s tables again and fill them with made-up rows';
+    }
+
+    public function handle(Input $input, Output $output): int
+    {
+        $this->migrator->fresh();
+        mt_srand(20_261_222);
+        $db = $this->db;
+        $db->transaction(function (Connection $db): void {
+            $this->many($db, 'players', self::PLAYERS, $this->player(...));
+            $this->many($db, 'games', self::GAMES, $this->game(...));
+            $this->many($db, 'tickets', self::TICKETS, $this->ticket(...));
+            $this->many($db, 'news', self::NEWS, $this->news(...));
+        });
+        $output->line(sprintf(
+            '%d players, %d games, %d tickets and %d news posts. Now: php demo/cua start, and open http://127.0.0.1:8099/admin',
+            self::PLAYERS,
+            self::GAMES,
+            self::TICKETS,
+            self::NEWS,
+        ));
+        return 0;
+    }
+
+    /**
+     * @param \Closure(int): array<string, mixed> $row
+     */
+    private function many(Connection $db, string $table, int $count, \Closure $row): void
+    {
+        foreach (array_chunk(range(1, $count), self::AT_ONCE) as $numbers) {
+            $db->table($table)->insertMany(array_map($row, $numbers));
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function player(int $id): array
+    {
+        $name = self::one(self::FIRST) . ' ' . self::one(self::LAST);
+        $banned = ($id % 40) === 3;
+        return [
+            'id' => $id,
+            'created_at' => $this->ago(900),
+            'name' => $name,
+            'email' => Slug::of($name) . "-{$id}@example.com",
+            'plan' => ['free', 'free', 'free', 'plus', 'pro'][mt_rand(0, 4)],
+            'avatar' => ($id % 7) === 0 ? null : '/avatars/' . ($id % 4) . '.svg',
+            'is_verified' => mt_rand(0, 3) > 0,
+            'storage_used' => mt_rand(0, 5_000_000) * 1_000,
+            'bio' => ($id % 3) === 0
+                ? null
+                : 'Plays '
+                . self::gameTitle()
+                . " most evenings.\nCollects cartridges of the "
+                . strtoupper(self::one(self::SYSTEMS))
+                . ' and writes about each one, with notes on the prints, the boxes and where every copy was found over the years.',
+            'website' => ($id % 5) === 0 ? "https://example.com/{$id}" : null,
+            'settings' => json_encode([
+                'volume' => mt_rand(0, 100),
+                'scale' => 'integer',
+                'pads' => [['port' => 1, 'kind' => 'usb']],
+            ], JSON_THROW_ON_ERROR),
+            'token' => hash('sha256', "token {$id}"),
+            'favourite_id' => ($id % 6) === 0 ? null : mt_rand(1, self::GAMES),
+            'seen_at' => $this->ago(60),
+            'banned_at' => $banned ? $this->ago(30) : null,
+            'ban_reason' => $banned ? 'Sold copies of other people\'s games.' : null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function game(int $id): array
+    {
+        return [
+            'id' => $id,
+            'created_at' => $this->ago(700),
+            'player_id' => mt_rand(1, self::PLAYERS),
+            'title' => self::gameTitle(),
+            'system' => self::one(self::SYSTEMS),
+            'sha1' => sha1("game {$id}"),
+            'size' => mt_rand(32, 700_000) * 1_024,
+            'played_at' => ($id % 4) === 0 ? null : $this->ago(200),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function ticket(int $id): array
+    {
+        return [
+            'id' => $id,
+            'created_at' => $this->ago(90),
+            'player_id' => mt_rand(1, self::PLAYERS),
+            'subject' => ['My save is gone', 'Sound stops after a while', 'Cannot sign in', 'A refund, please'][mt_rand(
+                0,
+                3,
+            )],
+            'body' => 'It happened twice this week, on ' . self::gameTitle() . '. What can I do?',
+            'is_open' => mt_rand(0, 2) === 0,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function news(int $id): array
+    {
+        $kind = Kind::cases()[$id % 3];
+        $title = self::gameTitle() . ', part ' . $id;
+        $published = ($id % 4) !== 0;
+        return [
+            'id' => $id,
+            'created_at' => $this->ago(300),
+            'title' => $title,
+            'slug' => Slug::of($title),
+            'kind' => $kind->value,
+            'section' => (string) array_key_first($kind->sections()),
+            'summary' => $published ? 'What changed, and what comes next.' : null,
+            'is_published' => $published,
+            'published_at' => $published ? $this->ago(300) : null,
+        ];
+    }
+
+    private function ago(int $days): string
+    {
+        return $this->clock
+            ->now()
+            ->modify('-' . mt_rand(60, $days * 86_400) . ' seconds')
+            ->format('Y-m-d H:i:s');
+    }
+
+    private static function gameTitle(): string
+    {
+        return self::one(self::ADJECTIVES) . ' ' . self::one(self::NOUNS);
+    }
+
+    /**
+     * @param non-empty-list<string> $of
+     */
+    private static function one(array $of): string
+    {
+        return $of[mt_rand(0, count($of) - 1)];
+    }
+}

@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+use Crab\App;
+use Crab\Deck\DeckPlugin;
+use Crab\Tide\TidePlugin;
+use Demo\Admin\News;
+use Demo\Admin\Players;
+use Demo\Admin\Welcome;
+use Demo\Delay;
+
+// A small library of games with its players, for trying Deck out. It has no sign-in, so it answers this machine alone.
+return App::configure(__DIR__)
+    ->withPlugins([
+        TidePlugin::class,
+        new DeckPlugin([Welcome::class, Players::class, News::class]),
+    ])
+    ->withMiddleware(Delay::class)
+    ->withRouting(routes: 'routes/web.php', commands: 'routes/console.php')
+    ->create();
