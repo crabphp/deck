@@ -54,13 +54,14 @@ export function List({ id, label, panel, source, query, trail, set }: Props) {
 
   const isScreen = panel !== undefined;
   const name = list?.title ?? label;
-  const around = (inside: ReactNode) => (
+  const around = (inside: ReactNode, columnsMenu: ReactNode = null) => (
     <>
       {isScreen && (name === undefined ? <span className="bone" /> : <Title text={name} panel={panel} />)}
       <section ref={box} className="card list" aria-labelledby={isScreen ? undefined : title} aria-label={isScreen ? name : undefined} aria-busy={busy}>
         {!isScreen && (
           <div className="head">
             <h2 id={title}>{name}</h2>
+            {columnsMenu}
           </div>
         )}
         {inside}
@@ -107,10 +108,13 @@ export function List({ id, label, panel, source, query, trail, set }: Props) {
   const range =
     list.rows.length === 0
       ? ''
-      : isPlaced && (pages || list.total !== undefined)
+      : isPlaced && (pages || (list.total ?? list.rows.length) > list.rows.length)
         ? `${count(before + 1)}–${count(before + list.rows.length)}${list.total === undefined ? '' : ` of ${count(list.total)}`}`
-        : `${count(list.rows.length)} ${list.rows.length === 1 ? 'row' : 'rows'}${list.total === undefined ? '' : ` of ${count(list.total)}`}`;
+        : `${count(list.rows.length)} ${list.rows.length === 1 ? 'row' : 'rows'}${list.total === undefined || list.total === list.rows.length ? '' : ` of ${count(list.total)}`}`;
 
+  const canSort = isNarrow && hasTools && list.rows.length > 1 && columns.some((column) => column.sortable === true);
+  // There is nothing to choose columns for in a list that has no rows at all.
+  const menu = toggleable.length > 0 && (list.rows.length > 0 || isSet) ? <ColumnsMenu columns={toggleable} shown={shown} show={showColumn} /> : null;
   const tools = (
     <>
       {hasTools && list.search !== undefined && (
@@ -128,15 +132,15 @@ export function List({ id, label, panel, source, query, trail, set }: Props) {
           Clear all
         </button>
       )}
-      {(isNarrow && list.rows.length > 1) || toggleable.length > 0 ? (
+      {(canSort || (isScreen && menu !== null)) && (
         <div className="end">
-          {isNarrow && list.rows.length > 1 && <SortBy columns={columns} sort={sort} set={(next) => set(changed(query, { sort: next }))} />}
-          {toggleable.length > 0 && <ColumnsMenu columns={toggleable} shown={shown} show={showColumn} />}
+          {canSort && <SortBy columns={columns} sort={sort} set={(next) => set(changed(query, { sort: next }))} />}
+          {isScreen && menu}
         </div>
-      ) : null}
+      )}
     </>
   );
-  const hasBar = (hasTools && (list.search !== undefined || list.filters.length > 0)) || toggleable.length > 0 || (isNarrow && list.rows.length > 1 && columns.some((column) => column.sortable));
+  const hasBar = (hasTools && (list.search !== undefined || list.filters.length > 0)) || canSort || (isScreen && menu !== null);
 
   return around(
     <>
@@ -205,6 +209,7 @@ export function List({ id, label, panel, source, query, trail, set }: Props) {
         </div>
       )}
     </>,
+    menu,
   );
 }
 

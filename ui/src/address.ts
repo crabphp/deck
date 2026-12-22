@@ -50,8 +50,8 @@ export const useKept = (): Kept | null => useSyncExternalStore(subscribe, () => 
 /** Where one is, with the query: what a link to this very screen says. */
 export const here = (): string => path() + location.search;
 
-/** A screen's address in the browser. */
-export const href = (to: string): string => root() + to.replace(/^\/+/, '');
+/** A screen's address in the browser. The panel's own has no slash at its end, as the server knows it. */
+export const href = (to: string): string => (root() + to.replace(/^\/+/, '')).replace(/(.)\/$/, '$1');
 
 /** The last address of each screen, so that the way back to a list leads to it as it was. */
 const last = new Map<string, string>();

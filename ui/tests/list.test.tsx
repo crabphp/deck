@@ -153,16 +153,18 @@ describe('a list', () => {
   });
 
   it('hides and shows only the columns that may be, and remembers it', async () => {
+    const columns = some().columns.filter((column) => column.toggleable === true);
+    const shown = columns.findIndex((column) => column.off !== true);
+    const hidden = columns.findIndex((column) => column.off === true);
     const page = await open();
-    const heads = () => [...page.querySelectorAll('th')].map((head) => head.textContent);
-    expect([...page.querySelectorAll('.menu label')].map((label) => label.textContent)).toEqual(['Email', 'Id']);
-    expect(heads()).not.toContain('Id');
-    await act(async () => page.querySelectorAll<HTMLInputElement>('.menu input')[1]?.click());
-    await act(async () => page.querySelectorAll<HTMLInputElement>('.menu input')[0]?.click());
-    expect(heads()).toContain('Id');
-    expect(heads()).not.toContain('Email');
+    const heads = (where: Element) => [...where.querySelectorAll('th')].map((head) => head.textContent);
+    expect([...page.querySelectorAll('.list .menu label')].map((label) => label.textContent)).toEqual(columns.map((column) => column.label));
+    expect(heads(page)).toContain(columns[shown]?.label);
+    expect(heads(page)).not.toContain(columns[hidden]?.label);
+    for (const index of [shown, hidden]) await act(async () => page.querySelectorAll<HTMLInputElement>('.list .menu input')[index]?.click());
     const again = await open();
-    expect([...again.querySelectorAll('th')].map((head) => head.textContent)).toContain('Id');
+    expect(heads(again)).not.toContain(columns[shown]?.label);
+    expect(heads(again)).toContain(columns[hidden]?.label);
   });
 
   it('says when nothing matches and clears it, and when there is nothing at all', async () => {
@@ -170,7 +172,8 @@ describe('a list', () => {
     expect(page.textContent).toContain('Nothing matches');
     await press(page, 'Clear search and filters');
     expect(here()).toBe('/r/players?filter[plan]=');
-    await last().answer(read<List>('list-empty'));
+    const empty = read<List>('list-empty');
+    await last().answer({ ...empty, empty: 'Nobody needs help.', filters: empty.filters.map((filter) => ({ ...filter, value: null })) });
     expect(page.textContent).toContain('Nobody needs help.');
   });
 

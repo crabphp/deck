@@ -16,7 +16,8 @@
 .card > .head > h2 { flex: 1; }
 .card > .head > .button { margin: -4px 0; }
 
-.search { position: relative; flex: 0 1 280px; min-width: 180px; }
+/* It grows into the room there is, so that it gives way before a button goes to a line of its own. */
+.search { position: relative; flex: 1 1 190px; min-width: 180px; max-width: 280px; }
 .search > .mark { position: absolute; inset-inline-start: 9px; top: 50%; margin-top: -9px; color: var(--muted); pointer-events: none; }
 .search > .input { height: var(--control); padding-inline: 33px 34px; }
 .search > .input::-webkit-search-cancel-button { display: none; }
@@ -55,6 +56,9 @@
 }
 .link { min-height: var(--control); padding: 0 6px; border: 0; background: none; color: var(--accent); font-weight: 500; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* A part without rows says so in passing. */
+.list > .head ~ .rows .trouble { padding-block: 26px; }
 
 /* Wide rows scroll within themselves, never the page. */
 .rows { overflow-x: auto; overscroll-behavior-x: contain; }
@@ -116,11 +120,12 @@
 .waiting > .bone:first-child { flex: 2; max-width: 240px; }
 @media (max-width: 560px) {
   /* The columns stand beside the search as a mark alone, so that the filters are at most a line or two. */
-  .tools > .search { min-width: 0; flex: 1 1 calc(100% - var(--control) - 8px); order: -2; }
+  .tools > .search { min-width: 0; max-width: none; flex: 1 1 calc(100% - var(--control) - 8px); order: -2; }
   .tools > .end { display: contents; }
   .tools > .end > .button { order: -1; width: var(--control); padding: 0; }
   .tools > .end > .button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tools > .link { order: 1; }
+  .search > kbd { display: none; }
   .waiting > .bone:nth-child(n + 4) { display: none; }
 }
 .bone.tool { width: 280px; height: var(--control); border-radius: var(--radius-control); }

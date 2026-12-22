@@ -53,6 +53,13 @@ export function Rows({ id, name, list, columns, isNarrow, sort, setSort }: Props
   const bare = (row: Row) => row.to !== undefined && opens(row) === undefined && linked(row, <span className="sr-only">Open {row.key}</span>);
 
   if (isNarrow) {
+    // The longest value of a column says how much of a card's width it has, so that it stands at the same place in each.
+    const room = new Map(
+      columns.map((column) => {
+        const longest = Math.max(...list.rows.map((row) => (cell(row, column)?.text.length ?? 0) + (cell(row, column)?.copy === undefined ? 0 : 7)));
+        return [column, column.is === 'icon' ? '' : longest > 26 ? 'wide' : longest > 12 ? 'middle' : ''];
+      }),
+    );
     return (
       <div className="rows">
         <ul className="cards" aria-label={name}>
@@ -72,7 +79,7 @@ export function Rows({ id, name, list, columns, isNarrow, sort, setSort }: Props
                 {rest.length > 0 && (
                   <dl>
                     {rest.map((column) => (
-                      <div key={column.name} className={room(cell(row, column))}>
+                      <div key={column.name} className={room.get(column)}>
                         <dt>{column.label}</dt>
                         <dd>{drawn(row, column)}</dd>
                       </div>
@@ -112,12 +119,6 @@ export function Rows({ id, name, list, columns, isNarrow, sort, setSort }: Props
     </div>
   );
 }
-
-/** How much of a card's width a value is given. */
-const room = (value: Value | null): string => {
-  const length = (value?.text.length ?? 0) + (value?.copy === undefined ? 0 : 4);
-  return length > SHORT ? 'wide' : length > 13 ? 'middle' : '';
-};
 
 const withoutCopy = ({ copy: _, ...value }: Value): Value => value;
 
