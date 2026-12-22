@@ -54,6 +54,22 @@ export function Plot({ chart, inks, shown, lit, height }: Props) {
   }, [chart, shown, width, height, count, isStacked, is, unit, labels]);
   const { reached, scale, written, under, frame } = drawn;
 
+  // The first and the last are moved in to be seen whole. What they come too near to by it is left out.
+  const places = useMemo(() => {
+    let next = Infinity;
+    return under.labels
+      .toReversed()
+      .map(({ at: place, lines }) => {
+        const half = under.slanted ? 0 : Math.max(...lines.map(lengthOf)) / 2;
+        return { at: place, lines, half, x: Math.max(half, Math.min(width - half, frame.x(place))) };
+      })
+      .filter(({ x, half }) => {
+        const fits = under.slanted || x + half + 6 <= next;
+        if (fits) next = x - half;
+        return fits;
+      });
+  }, [under, frame, width]);
+
   // Another answer may have fewer places than the one that was looked at.
   const now = at === null || at >= count ? null : at;
   const point = (event: PointerEvent<HTMLElement>) => {
@@ -116,7 +132,7 @@ export function Plot({ chart, inks, shown, lit, height }: Props) {
             const reach = reached[index]?.[now];
             return reach === null || reach === undefined ? null : <circle key={which} className="dot" cx={frame.x(now)} cy={frame.y(reach.to)} r={4.5} fill={inks[which]?.color} />;
           })}
-        {under.labels.map(({ at: place, lines }) => {
+        {places.map(({ at: place, lines, x }) => {
           const y = frame.top + frame.height + 18;
           if (under.slanted) {
             return (
@@ -125,8 +141,6 @@ export function Plot({ chart, inks, shown, lit, height }: Props) {
               </text>
             );
           }
-          const half = Math.max(...lines.map(lengthOf)) / 2;
-          const x = Math.max(half, Math.min(width - half, frame.x(place)));
           return (
             <text key={place} textAnchor="middle" y={y}>
               {lines.map((line, index) => (

@@ -51,7 +51,7 @@ export function Filled<Answer extends { title: string; text?: string }>({ block,
           {tools}
         </div>
       )}
-      <div className={`body ${old ? 'old' : ''}`}>{error === null ? children : <Trouble title="This could not be loaded" message={error.message} again={() => again()} />}</div>
+      <div className={`body ${old && error === null ? 'old' : ''}`}>{error === null ? children : <Trouble title="This could not be loaded" message={error.message} again={() => again()} />}</div>
     </section>
   );
 }

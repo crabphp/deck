@@ -78,7 +78,7 @@ body:has(.narrows) .part { scroll-margin-top: 72px; }
 .legend button:hover { background: var(--hover); }
 .legend button[aria-pressed='false'] { color: var(--muted); text-decoration: line-through; }
 .legend button[aria-pressed='false'] .key { opacity: 0.3; }
-@media (pointer: coarse) { .legend button { min-height: 36px; } }
+@media (pointer: coarse) { .legend button { min-height: 32px; } }
 
 .numbers { overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 .numbers thead th { position: sticky; top: 0; z-index: 1; }
@@ -89,8 +89,8 @@ body:has(.narrows) .part { scroll-margin-top: 72px; }
 .stats > .body { padding: 14px 0 0; justify-content: flex-start; }
 .figures { overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); border-top: 1px solid var(--line); flex: 1; display: grid; }
 .headless.stats > .body { padding-top: 0; } .headless .figures { border-top: 0; border-radius: var(--radius); }
-.figures > ul { display: grid; align-content: start; margin: -1px 0 0 -1px; }
-.figures li { display: flex; flex-direction: column; min-width: 0; padding: 14px var(--pad) 15px; border: 1px solid var(--line); border-width: 1px 0 0 1px; }
+.figures > ul { display: grid; gap: 1px; align-content: start; }
+.figures li { display: flex; flex-direction: column; min-width: 0; padding: 14px var(--pad) 15px; box-shadow: 0 0 0 1px var(--line); }
 .figures .label { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .figures .goes .open { color: var(--accent); font-weight: 400; }
 .figures .value { margin-top: 1px; color: var(--strong); font-size: 22px; font-weight: 600; line-height: 1.35; letter-spacing: -0.015em; overflow-wrap: anywhere; }

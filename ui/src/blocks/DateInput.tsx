@@ -26,11 +26,12 @@ export function DateInput({ block }: { block: DateBlock | DateTimeBlock }) {
   const place = () => {
     const from = input.current?.closest('.choose')?.getBoundingClientRect();
     if (from === undefined || box.current === null) return;
+    const over = input.current?.closest('.field')?.getBoundingClientRect().top ?? from.top;
     const { style } = box.current;
     const width = document.documentElement.clientWidth;
     const height = hasTime ? 392 : 340;
     // Under the field where there is room for it, over it where that is more, and else wherever it is seen whole.
-    const top = from.bottom + 6 + height <= innerHeight ? from.bottom + 6 : from.top - 6 - height >= 0 ? from.top - 6 - height : Math.max(6, innerHeight - height - 6);
+    const top = from.bottom + 6 + height <= innerHeight ? from.bottom + 6 : over - 4 - height >= 0 ? over - 4 - height : Math.max(6, innerHeight - height - 6);
     style.left = `${Math.max(12, Math.min(from.left, width - 12 - 292))}px`;
     style.top = `${top}px`;
   };

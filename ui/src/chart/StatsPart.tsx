@@ -52,7 +52,7 @@ export function columnsOf(count: number, width: number): number {
   if (count <= room) return count;
   let best = room;
   const holes = (columns: number) => (columns - (count % columns)) % columns;
-  for (let columns = room - 1; columns >= Math.max(2, room - 3); columns--) if (holes(columns) < holes(best)) best = columns;
+  for (let columns = room - 1; columns >= Math.max(2, room * 0.6); columns--) if (holes(columns) < holes(best)) best = columns;
   return best;
 }
 

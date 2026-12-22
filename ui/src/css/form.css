@@ -163,7 +163,8 @@ form > .note { margin-bottom: var(--gap); }
 .upload > img { display: block; width: 100%; max-height: 220px; object-fit: contain; background: var(--sunken); border-bottom: 1px solid var(--line); }
 .file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 11px; }
 .file > .mark { color: var(--muted); }
-.file > div { flex: 1 1 110px; min-width: 0; display: grid; }
+.file > div:not(.does) { flex: 1 1 110px; min-width: 0; display: grid; }
+.file > .does { flex: none; display: flex; align-items: center; gap: 8px; }
 .file .name { overflow: hidden; color: var(--strong); text-overflow: ellipsis; white-space: nowrap; }
 .file .muted { font-size: 12.5px; }
 .link.undo { justify-self: start; min-height: 24px; padding: 0; font-size: 12.5px; text-align: start; overflow-wrap: anywhere; }

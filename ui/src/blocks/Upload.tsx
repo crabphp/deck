@@ -184,28 +184,30 @@ export function Upload({ block }: { block: UploadBlock }) {
                   <span className="name">{file.name}</span>
                   {file.size !== undefined && <span className="muted">{sizeOf(file.size)}</span>}
                 </div>
-                {source !== null && (
-                  <button type="button" className="button small" aria-haspopup="dialog" onClick={() => setCutting(source)}>
-                    Cut
+                <div className="does">
+                  {source !== null && (
+                    <button type="button" className="button small" aria-haspopup="dialog" onClick={() => setCutting(source)}>
+                      Cut
+                    </button>
+                  )}
+                  <button type="button" className="button small" onClick={choose}>
+                    Replace
                   </button>
-                )}
-                <button type="button" className="button small" onClick={choose}>
-                  Replace
-                </button>
-                {block.kept !== true && (
-                  <button
-                    type="button"
-                    className="plain red"
-                    aria-label={`Remove ${file.name}`}
-                    data-tip="Remove"
-                    onClick={() => {
-                      field.change([]);
-                      input.current?.focus();
-                    }}
-                  >
-                    <MarkOf mark="trash" />
-                  </button>
-                )}
+                  {block.kept !== true && (
+                    <button
+                      type="button"
+                      className="plain red"
+                      aria-label={`Remove ${file.name}`}
+                      data-tip="Remove"
+                      onClick={() => {
+                        field.change([]);
+                        input.current?.focus();
+                      }}
+                    >
+                      <MarkOf mark="trash" />
+                    </button>
+                  )}
+                </div>
               </div>
             </>
           )
