@@ -16,6 +16,7 @@ import { Bones } from './Bones';
 import { useChosen, type ChosenRows } from './chosen';
 import { ColumnsMenu, useShown } from './ColumnsMenu';
 import { Filters, SortBy } from './Filters';
+import { fits } from './fits';
 import { changed, filterName, get } from './query';
 import { nameOf, Rows } from './Rows';
 import { Search } from './Search';
@@ -39,7 +40,7 @@ interface Props {
   every?: number | undefined;
 }
 
-/** Below this a table's columns do not fit, and each row is a card. */
+/** Below this most tables do not fit, and each row is a card unless its columns are few and short. */
 const NARROW = 600;
 
 const count = (number: number): string => number.toLocaleString('en');
@@ -48,7 +49,7 @@ export function List({ id, label, panel, source, place, query, trail, set, every
   const asked = useAnswer<Answer>(source + query);
   const { answer: list, old, busy, error, again, stale } = asked;
   useFresh(asked, every);
-  const [isNarrow, box] = useNarrow();
+  const [width, box] = useWidth();
   const [shown, showColumn] = useShown(source, list?.columns ?? []);
   const title = useId();
   const usual = useRef(new Map<string, string | null>());
@@ -104,7 +105,7 @@ export function List({ id, label, panel, source, place, query, trail, set, every
               {heads}
             </Title>
           ))}
-        <section ref={box} tabIndex={-1} className="card list" aria-labelledby={isScreen || name === undefined ? undefined : title} aria-label={isScreen ? name : undefined} aria-busy={busy}>
+        <section ref={box} tabIndex={-1} className={`card list ${width < NARROW ? 'tight' : ''}`} aria-labelledby={isScreen || name === undefined ? undefined : title} aria-label={isScreen ? name : undefined} aria-busy={busy}>
           {!isScreen && (
             <div className="head">
               <Named id={title} title={name} text={list?.text} />
@@ -151,6 +152,7 @@ export function List({ id, label, panel, source, place, query, trail, set, every
   // A handful of rows in a part is seen at once, and looking through them needs no tools.
   const hasTools = isScreen || isSet || pages || list.rows.length > 5;
   const columns = list.columns.filter((column) => shown(column));
+  const isNarrow = width < NARROW && !fits(list, columns, width, Math.min(list.actions.length, 4));
   const toggleable = list.columns.filter((column) => column.toggleable === true);
   const turn = (next: string, steps: Step[]) => {
     paged.current = true;
@@ -299,17 +301,17 @@ function Page({ off, go, children }: { off: boolean; go: () => void; children: R
   );
 }
 
-/** Whether a list has little room, known before it is first drawn. */
-function useNarrow() {
+/** How wide a list is, guessed before it is first drawn. */
+function useWidth() {
   const box = useRef<HTMLElement>(null);
-  const [isNarrow, setNarrow] = useState(() => innerWidth < NARROW);
+  const [width, setWidth] = useState(() => innerWidth);
   useLayoutEffect(() => {
     if (box.current === null) return;
-    const measure = () => setNarrow((box.current?.clientWidth || NARROW) < NARROW);
+    const measure = () => setWidth(box.current?.clientWidth || NARROW);
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(box.current);
     return () => watch.disconnect();
   }, []);
-  return [isNarrow, box] as const;
+  return [width, box] as const;
 }

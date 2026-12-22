@@ -81,6 +81,13 @@
 .rows td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: middle; color: var(--text); }
 .rows td:first-child, .rows th:first-child > * { padding-inline-start: var(--pad); }
 .rows td:last-child, .rows th:last-child > * { padding-inline-end: var(--pad); }
+/* Where there is little room, the values stand closer. */
+.tight .rows :is(td:not(.ticking), th > span, th > button) { padding-inline: 8px; }
+.tight .rows :is(td:first-child:not(.ticking), th:first-child:not(.ticking) > *) { padding-inline-start: var(--pad); }
+.tight .rows :is(td:last-child, th:last-child > *) { padding-inline-end: var(--pad); }
+.tight .rows th { white-space: normal; vertical-align: bottom; line-height: 1.3; }
+.tight .rows th > button { text-align: inherit; }
+.tight .rows td.long { min-width: 110px; }
 .rows .mark { color: var(--muted); }
 .rows .toned .mark, .rows .badge .mark { color: inherit; }
 .rows .end { text-align: end; font-variant-numeric: tabular-nums; }

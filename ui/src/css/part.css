@@ -36,7 +36,10 @@ body:has(.narrows) .part { scroll-margin-top: 72px; }
 .filled { position: relative; display: flex; flex-direction: column; }
 .filled > .busy { position: absolute; z-index: 2; inset: -1px 0 auto; height: 2px; overflow: hidden; border-radius: 2px; animation: appear 0.2s 0.2s both; }
 .filled > .busy::before { content: ''; position: absolute; inset: 0; width: 35%; background: var(--accent-fill); animation: run 1.1s ease-in-out infinite; }
-.filled > .body { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.filled > .body { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+/* Charts beside each other stand on one line when their heads are not quite as high. One beside a much higher part begins at the top. */
+.chart > .body::before { content: ''; flex: 1 1 0; max-height: 46px; }
+.chart > .body { justify-content: flex-start; }
 /* The numbers of the question before stay until the new are there, and do not look as if they were these. */
 .filled > .body.old { opacity: 0.5; transition: opacity 0.2s 0.2s; }
 .filled > .body > .trouble { margin-block: auto; padding-block: 24px; }
@@ -86,12 +89,13 @@ body:has(.narrows) .part { scroll-margin-top: 72px; }
 .numbers td { padding-block: 7px; }
 
 /* Numbers. The lines between them are each one's own, so that a last line that is not full leaves no empty box. */
-.stats > .body { padding: 14px 0 0; justify-content: flex-start; }
+.stats > .body { padding: 14px 0 0; }
 .figures { overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); border-top: 1px solid var(--line); flex: 1; display: grid; }
 .headless.stats > .body { padding-top: 0; } .headless .figures { border-top: 0; border-radius: var(--radius); }
 .figures > ul { display: grid; gap: 1px; align-content: start; }
 .figures li { display: flex; flex-direction: column; min-width: 0; padding: 14px var(--pad) 15px; box-shadow: 0 0 0 1px var(--line); }
 .figures .label { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.figures .label > .mark { float: inline-end; width: 16px; height: 16px; margin-top: 2px; }
 .figures .goes .open { color: var(--accent); font-weight: 400; }
 .figures .value { margin-top: 1px; color: var(--strong); font-size: 22px; font-weight: 600; line-height: 1.35; letter-spacing: -0.015em; overflow-wrap: anywhere; }
 .figures .under-it { margin-top: 1px; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }

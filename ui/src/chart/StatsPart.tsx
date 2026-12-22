@@ -80,9 +80,13 @@ function Numbers({ stats }: { stats: Stat[] }) {
 function Figure({ stat: { label, value, text, color, mark, trend, link } }: { stat: Stat }) {
   return (
     <li className={link === undefined ? '' : 'goes'}>
-      <p className="label">{link === undefined ? label : <a className="open" {...linkProps(link)}>{label}</a>}</p>
+      <p className="label">
+        {/* Without words to stand at, the mark stands at the name. */}
+        {text === undefined && mark !== undefined && <IconOf name={mark} />}
+        {link === undefined ? label : <a className="open" {...linkProps(link)}>{label}</a>}
+      </p>
       <p className="value">{value}</p>
-      {(text !== undefined || mark !== undefined) && (
+      {text !== undefined && (
         <p className={`under-it ${color === undefined ? '' : `toned ${color}`}`}>
           {mark !== undefined && <IconOf name={mark} />}
           {text}
