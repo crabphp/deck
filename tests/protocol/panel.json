@@ -14,7 +14,7 @@
         },
         {
             "label": "News",
-            "to": "/r/news"
+            "to": "/r/news/new"
         }
     ]
 }

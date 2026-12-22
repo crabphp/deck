@@ -8,7 +8,7 @@
 .shell-main section:first-child > h2 { margin-top: 0; }
 
 /* The aside is a column of its own where there is room for one, and under the rest where there is not. */
-.beside { display: grid; grid-template-columns: minmax(0, 1fr) var(--rail); gap: 0 var(--gutter); }
+.beside { display: grid; grid-template-columns: minmax(0, 1fr) 30ch; gap: 0 var(--gutter); }
 .beside > * { min-width: 0; }
 @media (max-width: 1100px) {
   .beside { display: block; }
@@ -60,3 +60,6 @@ details.closed h2 { display: inline; margin: 0; }
 @media (max-width: 860px), (pointer: coarse) {
   .item .copy { min-height: var(--touch); }
 }
+
+/* A browser draws this icon for the page's colour scheme already; turned over once more it would be dark on dark. */
+::-webkit-calendar-picker-indicator { filter: none; }

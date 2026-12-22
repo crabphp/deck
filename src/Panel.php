@@ -83,7 +83,13 @@ final readonly class Panel
             if ($access->may($person, 'see', $on, null)) {
                 $menu[] = [
                     'label' => $entry->label,
-                    'to' => ($entry instanceof DescribedResource ? '/r/' : '/p/') . $name,
+                    'to' => match (true) {
+                        $entry instanceof DescribedPage => "/p/{$name}",
+                        // Until there are lists, a resource with nothing to look at opens at its form.
+                        $entry->infolist->isEmpty() && in_array('create', $entry->resource->can, true)
+                            => "/r/{$name}/new",
+                        default => "/r/{$name}",
+                    },
                 ];
             }
         }
