@@ -30,8 +30,12 @@ details.card > summary:focus-visible { border-radius: var(--radius); outline-off
 /* How many columns fit is a matter of the card's width, not of the screen's. */
 .fits { container-type: inline-size; }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px 24px; align-items: start; }
+/* Who asks for three or four has short values, and two of them fit on a phone. */
+@container (min-width: 280px) {
+  .grid:is([data-columns='3'], [data-columns='4']) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @container (min-width: 380px) {
-  .grid:is([data-columns='2'], [data-columns='3'], [data-columns='4']) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid[data-columns='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (min-width: 600px) {
   .grid[data-columns='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -40,8 +44,8 @@ details.card > summary:focus-visible { border-radius: var(--radius); outline-off
 /* What is wide by nature takes the whole line. */
 .grid > :is(.card, .note, .grid, .fits, .item.wide) { grid-column: 1 / -1; }
 /* The aside is narrow beside the rest, and wide under it. */
-@container (min-width: 480px) {
-  .grid[data-columns='auto'] { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+@container (min-width: 300px) {
+  .grid[data-columns='auto'] { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
 
 /* One value under its label. */

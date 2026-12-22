@@ -63,9 +63,9 @@ export function Frame({ children, ...around }: Around & { children: ReactNode })
           {around.panel.name}
         </a>
       </header>
-      <div className="side fixed">
+      <header className="side fixed">
         <Side {...around} />
-      </div>
+      </header>
       <dialog ref={drawer} className="drawer" aria-label="Menu" onClose={() => setOpen(false)} onClick={(event) => event.target === drawer.current && drawer.current.close()}>
         {open && (
           <div className="side">

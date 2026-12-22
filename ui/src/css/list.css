@@ -49,7 +49,7 @@
 .filter > button.face:focus-visible { outline: none; }
 .filter.set { border-color: light-dark(#eac78c, #6a4f1b); background: var(--accent-soft); color: var(--accent); font-weight: 500; }
 .filter.set > .face { padding-inline-end: 4px; }
-.filter.set > .off:hover { background: light-dark(#f8dfb5, #4a3a17); color: inherit; }
+.filter.set > .off:hover { background: light-dark(#fbe3bb, #4a3a17); color: inherit; }
 @media (pointer: coarse) {
   .filter > .off { width: 40px; height: 40px; margin: 0; }
 }
@@ -116,7 +116,7 @@
 .waiting > .bone:first-child { flex: 2; max-width: 240px; }
 @media (max-width: 560px) {
   /* The columns stand beside the search as a mark alone, so that the filters are at most a line or two. */
-  .tools > .search { flex: 1 1 60%; order: -2; }
+  .tools > .search { min-width: 0; flex: 1 1 calc(100% - var(--control) - 8px); order: -2; }
   .tools > .end { display: contents; }
   .tools > .end > .button { order: -1; width: var(--control); padding: 0; }
   .tools > .end > .button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

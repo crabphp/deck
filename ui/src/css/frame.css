@@ -29,7 +29,7 @@
   padding: 0 7px; border-radius: 10px; background: var(--gray-tint); color: var(--gray-text);
   font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums;
 }
-.side nav a[aria-current] .count { background: light-dark(#f8dfb5, #4a3a17); color: inherit; }
+.side nav a[aria-current] .count { background: light-dark(#fbe8c8, #4a3a17); color: inherit; }
 
 .who { padding: 10px; border-top: 1px solid var(--line); }
 .who > button {
@@ -100,3 +100,5 @@ dialog.drawer .who .menu { width: calc(min(300px, 84vw) - 20px); }
 .door h1 { font-size: 19px; }
 .door h1 + p { margin-top: -10px; color: var(--muted); }
 .door .button { width: 100%; min-height: max(38px, var(--control)); margin-top: 4px; }
+/* Empty it takes no room, and it stays in the page, as only what is there already is read out when it changes. */
+.door [role="alert"]:empty { position: absolute; }
