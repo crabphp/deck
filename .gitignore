@@ -1,0 +1,9 @@
+/vendor/
+/node_modules/
+/ui/node_modules/
+/.phpunit.cache/
+/tests/cache/
+/demo/storage/
+/demo/.env
+composer.lock
+.DS_Store
