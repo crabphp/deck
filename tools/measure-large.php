@@ -5,7 +5,7 @@ declare(strict_types=1);
 // How the lists do on large tables: which of their queries are slow, and why.
 //     DB_DSN='mysql:host=127.0.0.1;port=3401;dbname=big' DB_USER=root php tools/measure-large.php
 // It asks the demo in this process, each address three times, and tells the fastest, with the plan of each query that
-// took longer than 50 ms. A query is given up after 8 seconds.
+// took longer than 50 ms. A query is given up after 3 seconds.
 
 use Crab\Cache\ArrayStore;
 use Crab\Contracts\Cache\Store;
@@ -47,7 +47,7 @@ final class NotedQuery extends PDOStatement
 
 $open = static function (): PDO {
     $pdo = new PDO((string) getenv('DB_DSN'), getenv('DB_USER') ?: null, getenv('DB_PASSWORD') ?: null);
-    $pdo->exec('set session max_execution_time = 8000');
+    $pdo->exec('set session max_execution_time = 3000');
     return $pdo;
 };
 $app = require dirname(__DIR__) . '/demo/app.php';

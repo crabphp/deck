@@ -46,6 +46,18 @@ final class Growth extends Page
                 ->mark('refresh')
                 ->run(static fn(GrowthReport $growth) => $growth->forget())
                 ->done('Counted again'),
+            Action::make('count-ahead')
+                ->label('Count all periods')
+                ->mark('clock-01')
+                ->color('gray')
+                ->queued()
+                ->run(static function (GrowthReport $growth): void {
+                    foreach (array_keys(GrowthReport::WINDOWS) as $window) {
+                        $growth->players((string) $window);
+                        $growth->monthly((string) $window);
+                        $growth->topGames((string) $window);
+                    }
+                }),
         ];
     }
 

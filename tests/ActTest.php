@@ -313,6 +313,33 @@ final class ActTest extends DemoTestCase
         self::assertSame(404, $admin->get('/admin/api/runs/none')->status);
     }
 
+    public function testAnActionOfAPageGoesOnInTheQueueToo(): void
+    {
+        $this->start();
+        $admin = $this->as('admin');
+        $begun = $admin
+            ->post('/admin/api/act', [
+                'page' => 'growth',
+                'action' => 'count-ahead',
+                'at' => 'page',
+                'keys' => [],
+                'on' => ['window' => '7'],
+                'once' => self::press(),
+            ])
+            ->assertStatus(200);
+        self::assertSame('Count all periods has begun.', $begun->json('message'));
+        $run = $begun->json('run');
+        self::assertFalse($admin->get("/admin/api/runs/{$run}")->json('ended'));
+        $this->app->container->get(RunLater::class)->handle($run, 0);
+        $told = $admin->get("/admin/api/runs/{$run}");
+        self::assertSame([1, 1, 0, true], [
+            $told->json('total'),
+            $told->json('done'),
+            $told->json('failures'),
+            $told->json('ended'),
+        ]);
+    }
+
     public function testAJobThatIsGivenTwiceIsDoneOnceAndOneCutShortSaysSo(): void
     {
         $this->start();
