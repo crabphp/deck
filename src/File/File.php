@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Crab\Deck\File;
 
+use Crab\Contracts\Database\Connection;
 use Crab\Contracts\Storage\Disk;
 use Psr\Http\Message\StreamInterface;
 
@@ -20,7 +21,9 @@ use Psr\Http\Message\StreamInterface;
  *     }
  *
  * keep() copies it, and takes the copy away again when what follows fails,
- * so that no file is left that no row knows of.
+ * so that no file is left that no row knows of. Inside a transaction that is
+ * when the transaction is undone, and never when it is not known whether it
+ * was, as when the answer to COMMIT is lost: a row may have the file by then.
  */
 final class File
 {
@@ -44,7 +47,7 @@ final class File
     ];
 
     /**
-     * @var list<array{Disk, string}> What was kept, to be taken away when it was for nothing.
+     * @var list<array{Disk, string}> What was kept outside a transaction, to be taken away when it was for nothing.
      */
     private array $kept = [];
 
@@ -59,6 +62,7 @@ final class File
         public readonly int $size,
         private readonly Disk $disk,
         private readonly string $path,
+        private readonly ?Connection $db = null,
     ) {}
 
     public function stream(): StreamInterface
@@ -92,12 +96,26 @@ final class File
                 "There is a file at {$path} already. Keep the new one under a name of its own, and take the old one away once the row is saved, or nothing is left of either when that fails.",
             );
         }
-        $this->kept[] = [$disk, $path];
+        if ($this->isInTransaction()) {
+            $this->db?->afterRollback(static fn() => $disk->delete($path));
+        } else {
+            $this->kept[] = [$disk, $path];
+        }
         $disk->write($path, $this->stream(), $this->type);
     }
 
+    private function isInTransaction(): bool
+    {
+        // Outside of one there is no commit to wait for, and it runs at once.
+        $waits = $this->db !== null;
+        $this->db?->afterCommit(static function () use (&$waits): void {
+            $waits = false;
+        });
+        return $waits;
+    }
+
     /**
-     * Takes away what was kept, as it is for nothing.
+     * Takes away what was kept outside a transaction, as it is for nothing.
      *
      * @internal
      */

@@ -58,8 +58,10 @@ final readonly class Saver
         }
         $values = [...$values, ...($new && $owner !== null ? $owner->values($given) : [])];
         $old = [];
+        $saved = null;
+        $isDone = false;
         try {
-            $saved = $this->connection($listed->model)->transaction(function () use (
+            $this->connection($listed->model)->transaction(function (Connection $db) use (
                 $listed,
                 $form,
                 $filled,
@@ -70,7 +72,13 @@ final readonly class Saver
                 $new,
                 $owner,
                 &$old,
-            ): Model {
+                &$saved,
+                &$isDone,
+            ): void {
+                // The first of what waits for the commit, so that it is known when another of it fails.
+                $db->afterCommit(static function () use (&$isDone): void {
+                    $isDone = true;
+                });
                 $class = $listed->model->model;
                 $row ??= new $class();
                 foreach ($filled->later as [$input, $file]) {
@@ -100,13 +108,16 @@ final readonly class Saver
                 if ($new && $owner !== null) {
                     $owner->link($given, $listed->keyOf($row));
                 }
-                return $row;
+                $saved = $row;
             });
         } catch (\Throwable $error) {
-            foreach ($filled->files as $file) {
-                $this->quietly('Taking away a file that was not saved', $file->undo(...));
+            if (!$isDone || $saved === null) {
+                foreach ($filled->files as $file) {
+                    $this->quietly('Taking away a file that was not saved', $file->undo(...));
+                }
+                throw $this->explained($error, $listed, $form, $filled, $given);
             }
-            throw $this->explained($error, $listed, $form, $filled, $given);
+            $this->tell->failed('What was to follow a save failed', $error);
         }
         $this->clear($old);
         $this->quietly('Forgetting a file that is saved', fn() => $this->files->done(...array_values($filled->files)));

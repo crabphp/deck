@@ -76,7 +76,7 @@ final readonly class Files
                 'ends_at' => $this->now() + self::WAITS,
             ]);
         $this->disk()->write($path, $file->getStream(), $type);
-        return new File($id, $name, $type, $size, $this->disk(), $path);
+        return new File($id, $name, $type, $size, $this->disk(), $path, $this->db);
     }
 
     /**
@@ -97,7 +97,15 @@ final readonly class Files
             return null;
         }
         $path = self::FOLDER . '/' . $id;
-        return new File($id, (string) $row['name'], (string) $row['type'], (int) $row['size'], $this->disk(), $path);
+        return new File(
+            $id,
+            (string) $row['name'],
+            (string) $row['type'],
+            (int) $row['size'],
+            $this->disk(),
+            $path,
+            $this->db,
+        );
     }
 
     /**

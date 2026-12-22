@@ -562,6 +562,38 @@ final class SaveTest extends DemoTestCase
     }
 
     /**
+     * The old picture cannot be taken away once all is saved: that is no reason to take away the new one.
+     */
+    #[DataProvider('drivers')]
+    public function testWhatFailsAfterASaveDoesNotUndoIt(string $driver): void
+    {
+        $this->start($driver);
+        $admin = $this->as('admin');
+        $values = [...self::POST, 'section' => self::section()];
+        $first = $this->picture($admin, 'news', 'cover');
+        $to = $this->create($admin, 'news', [...$values, 'cover' => [$first['id']]])->json('to');
+        $post = $this->post('a-new-post');
+        // It is where nothing can be deleted.
+        mkdir("{$this->folder}/public/locked");
+        file_put_contents("{$this->folder}/public/locked/a.png", self::png());
+        chmod("{$this->folder}/public/locked", 0o555);
+        $this->db->table('covers')->where('post_id', $post->id)->update(['path' => 'locked/a.png']);
+        $second = $this->picture($admin, 'news', 'cover');
+        $form = $admin->get("/admin/api{$to}/edit");
+        $this->change(
+            $admin,
+            "news/{$post->id}",
+            [...$form->json('form.values'), 'cover' => [$second['id']]],
+            ['cover'],
+        )->assertStatus(200);
+        $cover = Cover::query()->where('post_id', $post->id)->first();
+        self::assertNotNull($cover);
+        self::assertFileExists("{$this->folder}/public/{$cover->path}");
+        self::assertNotSame('locked/a.png', $cover->path);
+        chmod("{$this->folder}/public/locked", 0o755);
+    }
+
+    /**
      * The last thing that is written fails, after the row, its releases, its links and its file.
      */
     #[DataProvider('drivers')]
