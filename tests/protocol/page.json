@@ -1,0 +1,37 @@
+{
+    "title": "Welcome",
+    "blocks": [
+        {
+            "is": "section",
+            "title": "What there is to try",
+            "columns": 2,
+            "in": [
+                {
+                    "is": "note",
+                    "text": "Players: open one by its key, such as 1. Its page shows each block that lays out or shows a value."
+                },
+                {
+                    "is": "note",
+                    "text": "News: a new post is the trial of live fields. Nothing is saved."
+                }
+            ]
+        },
+        {
+            "is": "section",
+            "title": "What is not here yet",
+            "closed": true,
+            "in": [
+                {
+                    "is": "note",
+                    "text": "Signing in, lists and related lists are step 1. Saving and actions are step 2.",
+                    "color": "gray"
+                }
+            ]
+        },
+        {
+            "is": "note",
+            "text": "Signed in as: You, at this machine.",
+            "color": "blue"
+        }
+    ]
+}

@@ -1,0 +1,20 @@
+{
+    "name": "Deck demo",
+    "person": {
+        "name": "You"
+    },
+    "menu": [
+        {
+            "label": "Welcome",
+            "to": "/p/welcome"
+        },
+        {
+            "label": "Players",
+            "to": "/r/players"
+        },
+        {
+            "label": "News",
+            "to": "/r/news"
+        }
+    ]
+}

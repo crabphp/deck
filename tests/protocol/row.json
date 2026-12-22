@@ -1,0 +1,192 @@
+{
+    "title": "Player 1",
+    "blocks": [
+        {
+            "is": "note",
+            "text": "Banned. Sold copies.",
+            "color": "red"
+        },
+        {
+            "is": "section",
+            "in": [
+                {
+                    "is": "columns",
+                    "columns": 2,
+                    "in": [
+                        {
+                            "is": "text",
+                            "name": "name",
+                            "label": "Name",
+                            "big": true,
+                            "value": {
+                                "text": "Ada Nguyễn"
+                            }
+                        },
+                        {
+                            "is": "image",
+                            "name": "avatar",
+                            "label": "Picture",
+                            "value": {
+                                "text": "Picture",
+                                "image": "/avatars/1.svg"
+                            }
+                        },
+                        {
+                            "is": "text",
+                            "name": "plan",
+                            "label": "Plan",
+                            "value": {
+                                "text": "Pro",
+                                "badge": "amber"
+                            }
+                        },
+                        {
+                            "is": "text",
+                            "name": "email",
+                            "label": "Email",
+                            "value": {
+                                "text": "ada@example.com",
+                                "link": "mailto:ada@example.com",
+                                "copy": "ada@example.com"
+                            }
+                        },
+                        {
+                            "is": "icon",
+                            "name": "is_verified",
+                            "label": "Verified",
+                            "value": {
+                                "text": "Yes",
+                                "icon": "yes",
+                                "color": "green"
+                            }
+                        },
+                        {
+                            "is": "text",
+                            "name": "website",
+                            "label": "Website",
+                            "value": null,
+                            "placeholder": "None given"
+                        }
+                    ]
+                },
+                {
+                    "is": "text",
+                    "name": "bio",
+                    "label": "Bio",
+                    "value": {
+                        "text": "Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartri…",
+                        "tip": "Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. "
+                    }
+                }
+            ]
+        },
+        {
+            "is": "section",
+            "title": "Library",
+            "columns": 4,
+            "in": [
+                {
+                    "is": "text",
+                    "name": "games_count",
+                    "label": "Games",
+                    "value": {
+                        "text": "1"
+                    }
+                },
+                {
+                    "is": "text",
+                    "name": "storage_used",
+                    "label": "Storage used",
+                    "help": "Of 5 GB",
+                    "value": {
+                        "text": "1.4 GB"
+                    }
+                },
+                {
+                    "is": "text",
+                    "name": "favourite.title",
+                    "label": "Favourite",
+                    "value": {
+                        "text": "Lunar Harbor"
+                    }
+                },
+                {
+                    "is": "text",
+                    "name": "tickets_count",
+                    "label": "Tickets",
+                    "value": {
+                        "text": "0"
+                    }
+                }
+            ]
+        },
+        {
+            "is": "section",
+            "title": "Technical details",
+            "columns": 2,
+            "closed": true,
+            "in": [
+                {
+                    "is": "text",
+                    "name": "id",
+                    "label": "Id",
+                    "mono": true,
+                    "value": {
+                        "text": "1"
+                    }
+                },
+                {
+                    "is": "text",
+                    "name": "favourite_id",
+                    "label": "Favourite's id",
+                    "mono": true,
+                    "value": {
+                        "text": "7",
+                        "tip": "The game's key"
+                    }
+                },
+                {
+                    "is": "code",
+                    "name": "settings",
+                    "label": "Settings",
+                    "value": {
+                        "text": "{\n    \"volume\": 70,\n    \"pads\": [\n        {\n            \"port\": 1\n        }\n    ]\n}",
+                        "code": "json",
+                        "copy": "{\n    \"volume\": 70,\n    \"pads\": [\n        {\n            \"port\": 1\n        }\n    ]\n}"
+                    }
+                }
+            ]
+        },
+        {
+            "is": "aside",
+            "title": "Record",
+            "in": [
+                {
+                    "is": "text",
+                    "name": "created_at",
+                    "label": "Joined",
+                    "value": {
+                        "text": "1 Mar 2025"
+                    }
+                },
+                {
+                    "is": "text",
+                    "name": "seen_at",
+                    "label": "Last seen",
+                    "value": {
+                        "text": "3 hours ago",
+                        "tip": "22 Dec 2026, 09:00"
+                    }
+                },
+                {
+                    "is": "text",
+                    "name": "banned_at",
+                    "label": "Banned",
+                    "value": {
+                        "text": "1 Dec 2026, 10:00"
+                    }
+                }
+            ]
+        }
+    ]
+}

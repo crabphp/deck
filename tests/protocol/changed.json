@@ -1,0 +1,60 @@
+{
+    "turn": 1,
+    "set": {
+        "slug": "hello-world",
+        "section": ""
+    },
+    "state": {
+        "hidden": [],
+        "required": [
+            "title",
+            "slug",
+            "summary",
+            "kind",
+            "section",
+            "published_at"
+        ],
+        "options": {
+            "section": [
+                {
+                    "value": "tournament",
+                    "label": "Tournaments"
+                },
+                {
+                    "value": "stream",
+                    "label": "Streams"
+                },
+                {
+                    "value": "meeting",
+                    "label": "Meetings"
+                }
+            ]
+        },
+        "switches": {
+            "is_published": {
+                "on": {
+                    "hidden": [],
+                    "required": [
+                        "title",
+                        "slug",
+                        "summary",
+                        "kind",
+                        "section",
+                        "published_at"
+                    ]
+                },
+                "off": {
+                    "hidden": [
+                        "3.1"
+                    ],
+                    "required": [
+                        "title",
+                        "slug",
+                        "kind",
+                        "section"
+                    ]
+                }
+            }
+        }
+    }
+}

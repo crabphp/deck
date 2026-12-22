@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Crab\Deck\Tests;
+
+use Crab\App;
+use Crab\Contracts\Clock\Clock;
+use Crab\Contracts\Database\Database;
+use Crab\Contracts\Database\Migrator;
+use Crab\Deck\Protocol\Protocol;
+use Crab\Deck\Tests\Support\Shapes;
+use Crab\Http\Request;
+use Crab\Testing\FrozenClock;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Writes what PHP really sends to tests/protocol, where the interface's own
+ * tests draw it. CI fails when a file there is not the one committed.
+ */
+final class ProtocolTest extends TestCase
+{
+    private const string FOLDER = __DIR__ . '/protocol';
+
+    public function testTheInterfacesTypesAreWhatThePhpSays(): void
+    {
+        self::assertStringEqualsFile(
+            dirname(__DIR__) . '/ui/src/protocol.ts',
+            Protocol::typescript(),
+            'Run composer protocol, and commit ui/src/protocol.ts.',
+        );
+    }
+
+    public function testTheExamplesArePhpsOwnAnswersAndFitTheProtocol(): void
+    {
+        $app = $this->demo();
+        $ask = static function (string $method, string $path, ?array $json = null) use ($app): object {
+            $response = $app->handle(new Request(
+                $method,
+                'http://127.0.0.1' . $path,
+                [
+                    'Accept' => 'application/json',
+                    'Content-Type' => 'application/json',
+                    'Sec-Fetch-Site' => 'same-origin',
+                ],
+                $json === null ? '' : json_encode($json, JSON_THROW_ON_ERROR),
+                serverParams: ['REMOTE_ADDR' => '127.0.0.1'],
+            ));
+            return json_decode((string) $response->getBody(), flags: JSON_THROW_ON_ERROR);
+        };
+        $change = [
+            'resource' => 'news',
+            'turn' => 1,
+            'values' => [
+                'title' => 'Hello, World',
+                'slug' => '',
+                'summary' => '',
+                'kind' => 'event',
+                'section' => 'client',
+                'is_published' => true,
+                'published_at' => '2026-12-22T12:00',
+            ],
+            'changed' => ['title', 'kind'],
+            'byHand' => ['title'],
+        ];
+        $examples = [
+            'panel' => ['Panel', $ask('GET', '/admin/api/panel')],
+            'page' => ['Screen', $ask('GET', '/admin/api/p/welcome')],
+            'row' => ['Screen', $ask('GET', '/admin/api/r/players/1')],
+            'form' => ['Screen', $ask('GET', '/admin/api/r/news/new')],
+            'change' => ['Change', json_decode((string) json_encode($change))],
+            'changed' => ['Changed', $ask('POST', '/admin/api/live', $change)],
+            'failure' => ['Failure', $ask('GET', '/admin/api/r/players/3')],
+            // What loads later has no PHP yet, only its place in the protocol, so this one is written by hand.
+            'later' => [
+                'Screen',
+                (object) [
+                    'title' => 'Later',
+                    'blocks' => array_map(static fn(string $is): object => (object) [
+                        'is' => $is,
+                        'id' => "0.{$is}",
+                        'title' => ucfirst($is),
+                    ], ['table', 'related', 'stats', 'chart']),
+                ],
+            ],
+        ];
+        $drawn = [];
+        foreach ($examples as $name => [$type, $json]) {
+            self::assertNull(Shapes::problem($type, $json), "{$name}: " . Shapes::problem($type, $json));
+            $text =
+                json_encode(
+                    $json,
+                    JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+                ) . "\n";
+            file_put_contents(self::FOLDER . "/{$name}.json", $text);
+            preg_match_all('/"is": "([^"]+)"/', $text, $match);
+            $drawn = [...$drawn, ...$match[1]];
+        }
+        self::assertSame([], array_diff(array_keys(Protocol::blocks()), $drawn), 'Every block is in an example.');
+    }
+
+    public function testADifferenceIsFound(): void
+    {
+        $value = static fn(array $value): ?string => Shapes::problem('Value', (object) $value);
+        self::assertNull($value(['text' => 'a', 'badge' => 'red']));
+        self::assertSame('$.text is missing', $value([]));
+        self::assertSame('$.badge is not "gray" | "amber" | "green" | "orange" | "red" | "blue"', $value([
+            'text' => 'a',
+            'badge' => 'pink',
+        ]));
+        self::assertSame('$.html is not in the protocol', $value(['text' => 'a', 'html' => 'b']));
+    }
+
+    /**
+     * The demo on an empty database in memory, with one player whose every value is known.
+     */
+    private function demo(): App
+    {
+        putenv('DB_DSN=sqlite::memory:');
+        try {
+            $app = require dirname(__DIR__) . '/demo/app.php';
+        } finally {
+            putenv('DB_DSN');
+        }
+        self::assertInstanceOf(App::class, $app);
+        $app->container->instance(Clock::class, new FrozenClock('2026-12-22 12:00:00'));
+        $app->container->get(Migrator::class)->run();
+        $db = $app->container->get(Database::class);
+        $db->table('games')->insert([
+            'id' => 7,
+            'player_id' => 1,
+            'title' => 'Lunar Harbor',
+            'system' => 'gba',
+            'sha1' => sha1('7'),
+            'size' => 8_388_608,
+        ]);
+        $db->table('players')->insert([
+            'id' => 1,
+            'created_at' => '2025-03-01 08:30:00',
+            'name' => 'Ada Nguyễn',
+            'email' => 'ada@example.com',
+            'plan' => 'pro',
+            'avatar' => '/avatars/1.svg',
+            'is_verified' => true,
+            'storage_used' => 1_468_006_400,
+            'bio' => str_repeat('Collects cartridges & boxes. ', 8),
+            'website' => null,
+            'settings' => '{"volume":70,"pads":[{"port":1}]}',
+            'token' => 'never-sent',
+            'favourite_id' => 7,
+            'seen_at' => '2026-12-22 09:00:00',
+            'banned_at' => '2026-12-01 10:00:00',
+            'ban_reason' => 'Sold copies.',
+        ]);
+        return $app;
+    }
+}

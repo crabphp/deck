@@ -1,0 +1,25 @@
+{
+    "title": "Later",
+    "blocks": [
+        {
+            "is": "table",
+            "id": "0.table",
+            "title": "Table"
+        },
+        {
+            "is": "related",
+            "id": "0.related",
+            "title": "Related"
+        },
+        {
+            "is": "stats",
+            "id": "0.stats",
+            "title": "Stats"
+        },
+        {
+            "is": "chart",
+            "id": "0.chart",
+            "title": "Chart"
+        }
+    ]
+}
