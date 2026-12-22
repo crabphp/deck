@@ -133,15 +133,12 @@ abstract class Choice extends Input
     protected function wrong(mixed $value, Checking $checking): ?string
     {
         $values = is_array($value) ? $value : [$value];
-        return (
-            count($this->offersOf($values, $checking->given)) === count($values)
-                ? null
-                : (
-                    is_array($value)
-                        ? 'has something that is not offered now'
-                        : 'is not one of the choices there are now'
-                )
-        );
+        $offered = $this->offersOf($values, $checking->given);
+        return match (true) {
+            count($offered) === count($values) => null,
+            is_array($value) => 'has something that is not offered now',
+            default => 'is not one of the choices there are now',
+        };
     }
 
     protected function check(Place $place, ?DescribedColumn $column): void
