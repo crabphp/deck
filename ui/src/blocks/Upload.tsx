@@ -1,4 +1,5 @@
 import { use, useEffect, useRef, useState, type DragEvent } from 'react';
+import { saysPlace } from '../act/doing';
 import { said, upload } from '../api';
 import { listOf, RowContext, useField, useForm, useHidden } from '../form/context';
 import { whose } from '../form/live';
@@ -88,7 +89,7 @@ export function Upload({ block }: { block: UploadBlock }) {
     const { signal } = asking;
     setSending({ file: chosen, part: 0, error: null, again: false });
     const body = new FormData();
-    for (const [name, value] of Object.entries(whose(form.start))) body.append(name, value);
+    for (const [name, value] of Object.entries(saysPlace(whose(form.start)))) body.append(name, value);
     body.append('field', field.name);
     body.append('file', chosen);
     const progress = (part: number) => signal.aborted || setSending((now) => (now === null ? null : { ...now, part }));

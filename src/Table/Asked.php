@@ -36,7 +36,7 @@ final readonly class Asked
     public static function of(Request $request, array $also = []): self
     {
         $sent = $request->getQueryParams();
-        $filters = $sent['filter'] ?? [];
+        $named = self::filtersOf($sent['filter'] ?? [], 'filter');
         unset($sent['filter']);
         foreach ($also as $name) {
             unset($sent[$name]);
@@ -46,14 +46,6 @@ final readonly class Asked
                 throw new Refused('A list takes no ' . Refused::quoted($name) . '.');
             }
             self::check($name, $value);
-        }
-        if (!is_array($filters)) {
-            throw new Refused('A filter is written filter[name]=value.');
-        }
-        $named = [];
-        foreach ($filters as $name => $value) {
-            self::check('filter', $value);
-            $named[(string) $name] = $value;
         }
         $search = trim((string) ($sent['q'] ?? ''));
         if (mb_strlen($search) > self::LONGEST_SEARCH) {
@@ -65,6 +57,25 @@ final readonly class Asked
             $named,
             ($sent['after'] ?? '') === '' ? null : $sent['after'],
         );
+    }
+
+    /**
+     * Filters as they were sent, by name.
+     *
+     * @param string $as What they are sent as: "filter", or "on" for those of the page a part is on.
+     * @return array<string, string>
+     */
+    public static function filtersOf(mixed $sent, string $as): array
+    {
+        if (!is_array($sent)) {
+            throw new Refused("A filter is written {$as}[name]=value.");
+        }
+        $filters = [];
+        foreach ($sent as $name => $value) {
+            self::check($as, $value);
+            $filters[(string) $name] = $value;
+        }
+        return $filters;
     }
 
     /**

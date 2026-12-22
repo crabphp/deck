@@ -8,7 +8,7 @@ import { Dialog } from '../parts/Dialog';
 import { tell } from '../parts/told';
 import { Trouble } from '../parts/Trouble';
 import type { Act, ActForm, ActNow, At, Done } from '../protocol';
-import { finish, type Asking, type Place, type Target } from './doing';
+import { finish, saysPlace, type Asking, type Place, type Target } from './doing';
 
 type Body = Pick<ActNow, 'values' | 'once'>;
 
@@ -180,7 +180,7 @@ const isLost = (failure: unknown): boolean => (failure as { status?: number }).s
 function Asked({ asked, place, send: sends, end, close }: Open & { place: Place }) {
   const { act, at, targets } = asked;
   const [target] = targets;
-  const query = new URLSearchParams({ ...(place as Record<string, string>), action: act.name, at, ...(at === 'bulk' || at === 'header' || target === undefined ? {} : { key: target.key }) });
+  const query = new URLSearchParams({ ...saysPlace(place), action: act.name, at, ...(at === 'bulk' || at === 'header' || target === undefined ? {} : { key: target.key }) });
   // Its form is written in once: it is never shown a second time as it was.
   const { answer, error, again } = useAnswer<ActForm>(`/act?${query}`, () => true);
   /** Closes it. The form asks first when something would be lost. */

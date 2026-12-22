@@ -7,7 +7,7 @@ import { ask, root, said } from './api';
 import { Frame } from './Frame';
 import { ListScreen } from './list/ListScreen';
 import type { Panel } from './protocol';
-import { IconsContext } from './Marks';
+import { Icons } from './Marks';
 import { Screen } from './Screen';
 import { begun, isEnded, subscribe } from './session';
 import { SignIn } from './SignIn';
@@ -112,7 +112,7 @@ export function App() {
     <>
       {isOut && <SignIn name={panel?.name ?? NAME} again={panel !== null} enter={enter} />}
       {panel !== null && (
-        <IconsContext key={person} value={panel.icons}>
+        <Icons key={person} icons={panel.icons}>
           {/* What was open stays, unseen, until its person is back. */}
           <div hidden={isOut}>
             <Frame panel={panel} path={path} leave={leave}>
@@ -121,7 +121,7 @@ export function App() {
               </Guard>
             </Frame>
           </div>
-        </IconsContext>
+        </Icons>
       )}
       {panel === null && !isOut && (
         <span className="sr-only" role="status">

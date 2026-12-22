@@ -8,7 +8,7 @@ import { useAnswer } from './answer';
 import { send } from './api';
 import { Cards } from './blocks/Blocks';
 import { Form, type Saved } from './form/Form';
-import { MarkOf } from './Marks';
+import { Icons, MarkOf } from './Marks';
 import { Filters } from './list/Filters';
 import { changed, filterName } from './list/query';
 import { filtersOf, WhereContext, whereOf } from './part/where';
@@ -47,7 +47,9 @@ export function Screen({ path, from, panel }: { path: string; from: MenuItem | u
   }
   return (
     <WhereContext value={where}>
-      <Drawn key={number} path={path} filters={filters} screen={answer} from={from} panel={panel} again={() => again()} />
+      <Icons icons={answer.icons}>
+        <Drawn key={number} path={path} filters={filters} screen={answer} from={from} panel={panel} again={() => again()} />
+      </Icons>
     </WhereContext>
   );
 }
@@ -87,7 +89,8 @@ export function NotShown({ panel, from, error, again, without }: { panel: string
 export function Drawn({ path = '', filters = '', screen, from, panel, again = () => {} }: { path?: string; filters?: string; screen: Answer; from?: MenuItem | undefined; panel: string; again?: () => void }) {
   const isPage = path.startsWith('/p/');
   const { resource, key } = rowOf(path);
-  const place = isPage ? { page: resource } : { resource };
+  // A part's place says which part of the page it is, and the page's own only the page.
+  const place = isPage ? whereOf(path, filters).place : { resource };
   const targets = useMemo(() => (key === undefined ? [] : [{ key, name: screen.title }]), [key, screen.title]);
   const isNarrow = useNarrow();
   const beside = screen.blocks.filter((block) => block.is === 'aside');

@@ -25,7 +25,7 @@ final readonly class ShowNew
     {
         $form = $this->finder->form(new Spot($resource), Gate::person($request));
         return [
-            'title' => 'New ' . mb_strtolower($form->listed->one),
+            'title' => 'New ' . mb_strtolower($form->listed->one ?? ''),
             ...$this->forms->opened($form, 'Create'),
             'actions' => [],
         ];

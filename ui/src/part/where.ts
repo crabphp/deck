@@ -18,8 +18,13 @@ export function whereOf(path: string, filters: string): Where {
   const [, kind, name = '', key] = path.split('/').map(decodeURIComponent);
   if (kind === 'p') {
     const query = new URLSearchParams({ page: name });
-    for (const [filter, value] of new URLSearchParams(filters)) query.append(filter.replace(/^filter\[/, 'on['), value);
-    return { place: { page: name }, query: query.toString(), kind: `p/${name}` };
+    const on: Record<string, string> = {};
+    for (const [filter, value] of new URLSearchParams(filters)) {
+      const of = filter.slice('filter['.length, -1);
+      on[of] = value;
+      query.append(`on[${of}]`, value);
+    }
+    return { place: { page: name, ...(Object.keys(on).length === 0 ? {} : { on }) }, query: query.toString(), kind: `p/${name}` };
   }
   const isRow = key !== undefined && key !== 'new';
   return {

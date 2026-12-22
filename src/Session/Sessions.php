@@ -81,6 +81,10 @@ final readonly class Sessions
         if ($session === null) {
             return null;
         }
+        // What a page asks again by itself is no sign that anyone is there.
+        if ($request->getHeaderLine('Deck-Again') === '1') {
+            return (string) $session['person'];
+        }
         $ends = $now + $this->lasts;
         if (($ends - (int) $session['ends_at']) >= min(self::MOVED_EVERY, intdiv($this->lasts, 2))) {
             $this->db->table(self::TABLE)->where('token', self::hash($token))->update(['ends_at' => $ends]);

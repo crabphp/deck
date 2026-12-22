@@ -34,7 +34,7 @@ final class Catalogue extends Resource
 {
     public string $model = Entry::class;
     public string $group = 'Library';
-    public string $mark = 'box';
+    public string $mark = 'package';
     public array $can = ['create', 'edit', 'delete'];
 
     public function table(Table $table): Table

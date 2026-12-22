@@ -10,6 +10,7 @@ use Crab\Deck\DescribedResource;
 use Crab\Deck\Given;
 use Crab\Deck\Panel;
 use Crab\Deck\Person;
+use Crab\Deck\Show\Icons;
 use Crab\Deck\Table\Asked;
 use Crab\Http\HttpException;
 
@@ -21,6 +22,7 @@ final readonly class ShowList
     public function __construct(
         private Panel $panel,
         private Access $access,
+        private Icons $icons,
     ) {}
 
     /**
@@ -30,7 +32,11 @@ final readonly class ShowList
     {
         $person = Gate::person($request);
         $described = self::seen($this->panel, $this->access, $person, $resource);
-        return $described->table->read(Given::to($person, $this->access), Asked::of($request), $described->label);
+        $given = Given::to($person, $this->access);
+        return $this->icons->with(
+            $described->table->read($given, Asked::of($request), $described->label),
+            $described->icons,
+        );
     }
 
     /**

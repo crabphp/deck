@@ -8,7 +8,6 @@ use Crab\Deck\Form\Form;
 use Crab\Deck\FromModel;
 use Crab\Deck\Given;
 use Crab\Deck\Place;
-use Crab\Deck\Show\Sign;
 use Crab\Deck\Table\Owner;
 
 /**
@@ -27,7 +26,7 @@ class CreateAction extends Action
 
     public static function make(string $name = 'create'): static
     {
-        return parent::make($name)->mark(Sign::Plus);
+        return parent::make($name)->mark('plus-sign');
     }
 
     public function does(): string

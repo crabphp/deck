@@ -4,7 +4,7 @@ import { Acts, openOf } from '../act/Acts';
 import type { Asking, Place, Target } from '../act/doing';
 import type { Step } from '../address';
 import { useAnswer } from '../answer';
-import { MarkOf } from '../Marks';
+import { Icons, MarkOf } from '../Marks';
 import { Trouble } from '../parts/Trouble';
 import { Stale } from '../part/Stale';
 import { useFresh } from '../part/Part';
@@ -94,27 +94,29 @@ export function List({ id, label, panel, source, place, query, trail, set, every
     if (at === 'bulk') chosen.drop(targets.map(({ key }) => key).filter((key) => answer.failed?.some((row) => row.key === key) !== true));
   };
   const around = (inside: ReactNode, columnsMenu: ReactNode = null) => (
-    <Acting place={place} done={done}>
-      {isScreen &&
-        (name === undefined ? (
-          <span className="bone" />
-        ) : (
-          <Title text={name} says={list?.text} panel={panel}>
-            {heads}
-          </Title>
-        ))}
-      <section ref={box} tabIndex={-1} className="card list" aria-labelledby={isScreen || name === undefined ? undefined : title} aria-label={isScreen ? name : undefined} aria-busy={busy}>
-        {!isScreen && (
-          <div className="head">
-            <Named id={title} title={name} text={list?.text} />
-            <Stale message={stale} again={() => again()} />
-            {heads}
-            {columnsMenu}
-          </div>
-        )}
-        {inside}
-      </section>
-    </Acting>
+    <Icons icons={list?.icons}>
+      <Acting place={place} done={done}>
+        {isScreen &&
+          (name === undefined ? (
+            <span className="bone" />
+          ) : (
+            <Title text={name} says={list?.text} panel={panel}>
+              {heads}
+            </Title>
+          ))}
+        <section ref={box} tabIndex={-1} className="card list" aria-labelledby={isScreen || name === undefined ? undefined : title} aria-label={isScreen ? name : undefined} aria-busy={busy}>
+          {!isScreen && (
+            <div className="head">
+              <Named id={title} title={name} text={list?.text} />
+              <Stale message={stale} again={() => again()} />
+              {heads}
+              {columnsMenu}
+            </div>
+          )}
+          {inside}
+        </section>
+      </Acting>
+    </Icons>
   );
 
   if (error !== null && isScreen && (list === null || error.status === 404)) {

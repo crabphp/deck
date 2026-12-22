@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Crab\Deck\Action;
 
 use Crab\Deck\Place;
-use Crab\Deck\Show\Sign;
 use Crab\Tide\Model;
 
 /**
@@ -15,7 +14,7 @@ class EditAction extends ViewAction
 {
     public static function make(string $name = 'edit'): static
     {
-        return parent::make($name)->mark(Sign::Edit);
+        return parent::make($name)->mark('pencil-edit-02');
     }
 
     public function does(): string

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Crab\Deck\Http;
 
 use Crab\Contracts\Http\Request;
-use Crab\Deck\Access;
-use Crab\Deck\Given;
-use Crab\Deck\Panel;
-use Crab\Http\HttpException;
+use Crab\Deck\Action\Finder;
+use Crab\Deck\Refused;
+use Crab\Deck\Show\Icons;
+use Crab\Deck\Table\Asked;
 
 /**
  * A page that is about no one row.
@@ -16,8 +16,8 @@ use Crab\Http\HttpException;
 final readonly class ShowPage
 {
     public function __construct(
-        private Panel $panel,
-        private Access $access,
+        private Finder $finder,
+        private Icons $icons,
     ) {}
 
     /**
@@ -26,15 +26,11 @@ final readonly class ShowPage
     public function handle(string $page, Request $request): array
     {
         $person = Gate::person($request);
-        $described = $this->panel->page($page);
-        // One that may not be seen is answered as one that is not there.
-        if ($described === null || !$this->access->may($person, 'see', $described->page, null)) {
-            throw new HttpException(404, 'There is no such page.');
+        $described = $this->finder->page($page, $person);
+        $asked = Asked::of($request);
+        if ($asked->search !== '' || $asked->sort !== null || $asked->after !== null) {
+            throw new Refused('A page has filters, and is neither searched nor sorted.');
         }
-        return [
-            'title' => $described->label,
-            'blocks' => $described->draw(Given::to($person, $this->access)),
-            'actions' => [],
-        ];
+        return $this->icons->with($described->draw($asked->filters, $this->finder->given($person)), $described->icons);
     }
 }

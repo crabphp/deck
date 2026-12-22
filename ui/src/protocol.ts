@@ -3,7 +3,7 @@
 /** The colours a value can have. */
 export type Color = "gray" | "amber" | "green" | "orange" | "red" | "blue";
 
-/** The marks an icon can be. */
+/** An icon of Hugeicons' free set, by its name: "user-group". Its drawing is in Panel.icons, or in "icons" beside what names it. */
 export type Mark = string;
 
 /** Where an action stands: on each row of a list, on several chosen, at the list's head, or on a row's page. */
@@ -40,9 +40,11 @@ export interface Panel {
   icons: Record<string, Drawing>;
 }
 
+/** An icon as the data of paths on a square of 24: "line" is drawn 1.5 wide with round ends, "fill" is filled, and "odd" is filled by the even-odd rule, all in the colour of the text. */
 export interface Drawing {
-  lines: string[];
-  fills?: string[];
+  line?: string;
+  fill?: string;
+  odd?: string;
 }
 
 /** Whoever uses the panel. The id is how the application knows them, and no two have one. */
@@ -81,6 +83,7 @@ export interface List {
   next: string | null;
   total?: number;
   empty?: string;
+  icons?: Record<string, Drawing>;
 }
 
 /** A column of a list. One that is "off" is hidden until asked for, and only a "toggleable" one may be hidden or shown. */
@@ -125,6 +128,7 @@ export interface Screen {
   blocks: Block[];
   form?: FormStart;
   actions: Act[];
+  icons?: Record<string, Drawing>;
 }
 
 /** GET /api/part?page=&id=, or ?resource=&key=&id= on a row's page, for a block "stats": some numbers. Every part of a page is asked for so. It takes the page's filters as on[name], and filter[name] is a filter of its own. */
@@ -132,6 +136,7 @@ export interface Stats {
   title: string;
   text?: string;
   stats: Stat[];
+  icons?: Record<string, Drawing>;
 }
 
 /** A number, written as it is shown, with some words under it and how it went lately. */
@@ -208,6 +213,7 @@ export interface ActNow {
   at: At;
   owner?: string;
   part?: string;
+  on?: Record<string, string>;
   keys: string[];
   values?: Record<string, FieldValue>;
   once: string;
@@ -255,6 +261,7 @@ export interface FormStart {
   at?: At;
   owner?: string;
   part?: string;
+  on?: Record<string, string>;
   button: string;
   values: Record<string, FieldValue>;
   state: FormState;
@@ -320,6 +327,7 @@ export interface Change {
   at?: At;
   owner?: string;
   part?: string;
+  on?: Record<string, string>;
   turn: number;
   values: Record<string, FieldValue>;
   changed: string[];

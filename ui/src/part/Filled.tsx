@@ -18,9 +18,11 @@ export function useFilled<Answer>(block: PartBlock, query = ''): Asked<Answer> {
 export function Coming({ title, className = '', children }: { title: string; className?: string; children?: ReactNode }) {
   return (
     <section className={`card filled ${className}`} aria-label={title} aria-busy="true">
-      <div className="head">
-        <h2>{title}</h2>
-      </div>
+      {title !== '' && (
+        <div className="head">
+          <h2>{title}</h2>
+        </div>
+      )}
       <div className="body coming">
         <span className="sr-only" role="status">
           Loading
@@ -35,14 +37,20 @@ export function Coming({ title, className = '', children }: { title: string; cla
 export function Filled<Answer extends { title: string; text?: string }>({ block, asked, tools, className = '', children }: { block: PartBlock; asked: Asked<Answer>; tools?: ReactNode; className?: string; children: ReactNode }) {
   const id = useId();
   const { answer, error, busy, old, stale, again } = asked;
+  const title = answer?.title ?? block.title;
+  const text = error === null ? answer?.text : undefined;
+  // Numbers may say all by themselves, and then have no head.
+  const hasHead = title !== '' || text !== undefined || stale !== null || Boolean(tools);
   return (
-    <section className={`card filled ${className}`} aria-labelledby={id} aria-busy={busy}>
+    <section className={`card filled ${hasHead ? '' : 'headless'} ${className}`} {...(title === '' ? {} : { 'aria-labelledby': id })} aria-busy={busy}>
       {busy && <div className="busy" />}
-      <div className="head">
-        <Named id={id} title={answer?.title ?? block.title} text={error === null ? answer?.text : undefined} />
-        <Stale message={stale} again={() => again()} />
-        {tools}
-      </div>
+      {hasHead && (
+        <div className="head">
+          <Named id={id} title={title} text={text} />
+          <Stale message={stale} again={() => again()} />
+          {tools}
+        </div>
+      )}
       <div className={`body ${old ? 'old' : ''}`}>{error === null ? children : <Trouble title="This could not be loaded" message={error.message} again={() => again()} />}</div>
     </section>
   );

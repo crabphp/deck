@@ -86,7 +86,10 @@ final class PluginTest extends PanelTestCase
         yield 'no model' => [NoModel::class, 'has no model; write public string $model'];
         yield 'a constructor that takes something' => [Asking::class, 'takes something in its constructor'];
         yield 'a word that is not one' => [CanFly::class, 'can "fly"; $can takes "create", "edit" and "delete"'];
-        yield 'a value on a page' => [ValueOnAPage::class, 'Text "name" cannot stand here'];
+        yield 'a value on a page' => [
+            ValueOnAPage::class,
+            'Text "name" shows a value of a row, and there is none here',
+        ];
         yield 'a mistake in a closure' => [
             Misspelt::class,
             Misspelt::class . ', infolist, format() of Text "name" takes $valeu',
@@ -95,7 +98,7 @@ final class PluginTest extends PanelTestCase
 
     public function testAMarkOrATitleThatIsNoneIsRefused(): void
     {
-        self::assertStringContainsString('"sword" is not an icon', $this->refusal(fn(): App => $this->app([
+        self::assertStringContainsString('"swrod" is no icon of Hugeicons\' free set. The closest are sword', $this->refusal(fn(): App => $this->app([
             BadMark::class,
         ])));
         self::assertStringContainsString('titles its rows by "secret"', $this->refusal(fn(): App => $this->app([
@@ -134,7 +137,7 @@ final class PluginTest extends PanelTestCase
 final class BadMark extends Resource
 {
     public string $model = Author::class;
-    public string $mark = 'sword';
+    public string $mark = 'swrod';
 }
 
 final class BadTitle extends Resource

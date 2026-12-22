@@ -55,7 +55,7 @@ final readonly class Runs
     public function begin(Found $found, Action $action, array $rows, ?array $sent): array
     {
         $id = bin2hex(random_bytes(16));
-        $listed = $found->listed();
+        $listed = $rows === [] ? null : $found->listed();
         $label = $action->title($found->given);
         $count = count($rows);
         $now = $this->now();
@@ -64,8 +64,8 @@ final readonly class Runs
             $lines[] = [
                 'run' => $id,
                 'place' => $index,
-                'row_key' => $row === null ? null : (string) $listed->keyOf($row),
-                'title' => mb_substr($row === null ? $label : $listed->titleOf($row, $found->given), 0, 255),
+                'row_key' => $row === null ? null : (string) $listed?->keyOf($row),
+                'title' => mb_substr($row === null ? $label : (string) $listed?->titleOf($row, $found->given), 0, 255),
                 'state' => self::WAITING,
             ];
         }
@@ -103,7 +103,7 @@ final readonly class Runs
             }
         });
         return [
-            'message' => $count === 0
+            'message' => $listed === null
                 ? "{$label} has begun."
                 : "{$label} has begun for {$count} {$listed->counted($count)}.",
             'run' => $id,

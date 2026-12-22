@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { saysPlace } from '../act/doing';
 import { listOf, textOf, useForm, type Field } from '../form/context';
 import { whose } from '../form/live';
 import { MarkOf } from '../Marks';
@@ -156,7 +157,7 @@ export function Choose({ block, field }: { block: SelectBlock; field: Field }) {
 function useOptions(block: SelectBlock, field: Field, open: boolean, text: string): Offered {
   const { form } = useForm();
   const isSearched = block.search === true;
-  const searched = useSearched(isSearched ? new URLSearchParams({ ...whose(form.start), field: field.name } as Record<string, string>).toString() : null, open, text);
+  const searched = useSearched(isSearched ? new URLSearchParams({ ...saysPlace(whose(form.start)), field: field.name }).toString() : null, open, text);
   if (isSearched) return searched;
   const all = block.options ?? field.offered;
   const words = plain(text.trim());

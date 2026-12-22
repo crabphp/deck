@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Crab\Deck\Input;
 
-use Crab\Contracts\Database\Field;
 use Crab\Deck\Given;
 use Crab\Deck\Place;
 use Crab\Deck\Show\Words;
@@ -12,7 +11,6 @@ use Crab\Tide\DescribedColumn;
 use Crab\Tide\DescribedRelation;
 use Crab\Tide\Description;
 use Crab\Tide\Model;
-use Crab\Tide\ModelQuery;
 
 /**
  * One of several values, or some of them with many(). A property that is an
@@ -27,20 +25,14 @@ use Crab\Tide\ModelQuery;
  *     Select::make('tags.name')
  *
  * When there are more models than fit a list, they are searched on the server.
+ * Where one property does not tell them apart, optionLabel() says what each is called.
  */
 class Select extends Choice
 {
     /**
-     * More than this are searched, and not all sent.
+     * What it offers when it follows a relation.
      */
-    private const int LISTED = 50;
-
-    private ?Description $related = null;
-
-    /**
-     * The property of the related model that says what each is called.
-     */
-    private ?DescribedColumn $by = null;
+    private ?Models $models = null;
 
     /**
      * The relation it writes the links of; null for one that writes a column.
@@ -69,6 +61,18 @@ class Select extends Choice
         return $this->with('placeholder', $placeholder);
     }
 
+    /**
+     * What each of the other models is called, where a property alone does not tell them apart, and the properties that
+     * are searched then:
+     *
+     *     Select::make('player.name')
+     *         ->optionLabel(fn (Player $player): string => "{$player->name} ({$player->email})", 'name', 'email')
+     */
+    public function optionLabel(\Closure $label, string ...$searched): static
+    {
+        return $this->with('optionLabel', [$label, array_values($searched)]);
+    }
+
     public function isMany(): bool
     {
         return $this->links !== null || $this->option('many', false) === true;
@@ -84,7 +88,7 @@ class Select extends Choice
      */
     public function isOfModels(): bool
     {
-        return $this->related !== null;
+        return $this->models !== null;
     }
 
     /**
@@ -92,7 +96,7 @@ class Select extends Choice
      */
     public function isSearched(): bool
     {
-        return $this->related !== null && $this->models()->offset(self::LISTED)->limit(1)->get() !== [];
+        return $this->models?->areMany() === true;
     }
 
     /**
@@ -102,19 +106,12 @@ class Select extends Choice
      */
     public function found(string $search, Given $given): array
     {
-        if ($this->related === null || $this->by === null) {
-            return array_values(array_filter(
+        return (
+            $this->models?->found($search) ?? array_values(array_filter(
                 $this->offered($given),
                 static fn(array $option): bool => $search === '' || mb_stripos($option['label'], $search) !== false,
-            ));
-        }
-        $query = $this->models();
-        foreach (preg_split('/\s+/u', $search, 8, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
-            // What a pattern reads as "anything" is a letter like others here.
-            $like = '%' . strtr($word, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
-            $query->builder()->whereRaw("{$this->by->column} like ? escape '!'", [$like]);
-        }
-        return $this->labelled($query->limit(self::LISTED));
+            ))
+        );
     }
 
     /**
@@ -125,18 +122,17 @@ class Select extends Choice
      */
     public function chosen(array $values): array
     {
-        $keys = $this->keys($values);
-        return $keys === [] ? [] : $this->labelled($this->models()->whereIn($this->key()->column, $keys));
+        return $this->models?->chosen($values) ?? [];
     }
 
     public function offered(Given $given): array
     {
-        return $this->related === null ? parent::offered($given) : $this->found('', $given);
+        return $this->models?->found('') ?? parent::offered($given);
     }
 
     public function offersOf(array $values, Given $given): array
     {
-        if ($this->related === null) {
+        if ($this->models === null) {
             return parent::offersOf($values, $given);
         }
         return array_values(array_intersect($values, array_column($this->chosen($values), 'value')));
@@ -180,7 +176,7 @@ class Select extends Choice
         if ($this->links === null) {
             return parent::read($row);
         }
-        $key = $this->key();
+        $key = $this->models()->key();
         return array_map(
             static fn(Model $one): string => (string) $one->{$key->name},
             $row->related($this->links->name)->orderBy($key->column)->get(),
@@ -189,8 +185,8 @@ class Select extends Choice
 
     public function typed(mixed $value): mixed
     {
-        if ($this->related !== null) {
-            $keys = $this->keys((array) $value);
+        if ($this->models !== null) {
+            $keys = $this->models->keys((array) $value);
             return $this->isMany() ? $keys : $keys[0] ?? null;
         }
         return is_array($value) ? $value : parent::typed($value);
@@ -202,7 +198,7 @@ class Select extends Choice
     public function link(Model $row, mixed $value): void
     {
         if ($this->links !== null) {
-            $row->sync($this->links->name, $this->keys((array) $value));
+            $row->sync($this->links->name, $this->models()->keys((array) $value));
         }
     }
 
@@ -230,18 +226,15 @@ class Select extends Choice
         if ($this->option('options') !== null) {
             throw $place->mistake("{$this->named()} offers what \"{$name}\" may be, and options() besides; keep one.");
         }
-        $this->related = Description::of($relation->related);
-        $this->by = $this->related->columns[$label] ?? null;
-        if (
-            $this->by === null
-            || $this->by->hidden
-            || $this->by->type !== Field::STRING
-            || $this->related->key === null
-        ) {
-            throw $place->mistake(
-                "{$this->named()}: {$this->related->model} has no text \"{$label}\" to be chosen by.",
-            );
-        }
+        [$called, $searched] = $this->option('optionLabel', [null, []]);
+        $this->models = Models::prepare(
+            Description::of($relation->related),
+            $label,
+            $called,
+            $searched,
+            $place,
+            $this->named(),
+        );
         $this->said = $name;
         if ($relation->kind->many()) {
             $this->links = $relation;
@@ -263,7 +256,12 @@ class Select extends Choice
 
     protected function check(Place $place, ?DescribedColumn $column): void
     {
-        if ($this->related === null && str_contains($this->name, '.')) {
+        if ($this->models === null && $this->option('optionLabel') !== null) {
+            throw $place->mistake(
+                "{$this->named()} has optionLabel(), which is for the rows of another model, 'player.name'; options() has its labels in it.",
+            );
+        }
+        if ($this->models === null && str_contains($this->name, '.')) {
             throw $place->mistake(
                 "{$this->named()} follows a relation, and there is no model here; say what it offers with options().",
             );
@@ -276,7 +274,7 @@ class Select extends Choice
         if ($this->option('many', false) !== true && $column?->json === true) {
             throw $place->mistake("{$this->named()}: the property is a list; add many().");
         }
-        if ($this->related === null) {
+        if ($this->models === null) {
             parent::check($place, $column);
         }
     }
@@ -292,48 +290,8 @@ class Select extends Choice
         ];
     }
 
-    private function models(): ModelQuery
+    private function models(): Models
     {
-        $related = $this->related ?? throw new \LogicException("{$this->named()} offers no models.");
-        return $related->model::query()
-            ->orderBy((string) $this->by?->column)
-            ->orderBy($this->key()->column);
-    }
-
-    private function key(): DescribedColumn
-    {
-        return $this->related->key ?? throw new \LogicException("{$this->named()} was asked before it was prepared.");
-    }
-
-    /**
-     * @param array<mixed> $values
-     * @return list<int|string> As the related model holds them, without what can be none.
-     */
-    private function keys(array $values): array
-    {
-        $keys = [];
-        foreach ($values as $value) {
-            $key = $this->key()->type === Field::INT ? filter_var($value, FILTER_VALIDATE_INT) : (string) $value;
-            if ($key !== false && $value !== null) {
-                $keys[] = $key;
-            }
-        }
-        return $keys;
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    private function labelled(ModelQuery $query): array
-    {
-        $by = $this->by->column ?? '';
-        $options = [];
-        foreach ($query->pluck($by, $this->key()->column) as $key => $label) {
-            $options[] = [
-                'value' => (string) $key,
-                'label' => $label === null || $label === '' ? "({$key})" : (string) $label,
-            ];
-        }
-        return $options;
+        return $this->models ?? throw new \LogicException("{$this->named()} offers no models.");
     }
 }

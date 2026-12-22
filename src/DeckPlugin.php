@@ -39,6 +39,8 @@ use Crab\Deck\Http\SignOut;
 use Crab\Deck\Http\TakeFile;
 use Crab\Deck\Session\SignedIn;
 use Crab\Deck\Session\Visitor;
+use Crab\Deck\Show\Icons;
+use Crab\Deck\Show\Markdown;
 use Crab\Http\SameOrigin;
 
 /**
@@ -52,6 +54,7 @@ use Crab\Http\SameOrigin;
  *     path     where the panel is; "/admin"
  *     name     what it is called; the application's name when null
  *     session  seconds a session lasts without being used; 12 hours
+ *     zone     the time zone dates are shown and written in, "Asia/Ho_Chi_Minh"; the application's, app.timezone, when null
  *
  * Who is signed in is kept in a table, whose migration `deck:install`
  * writes, and how often signing in was tried in the cache.
@@ -73,16 +76,22 @@ final readonly class DeckPlugin implements Plugin
         $config = $container->get(Config::class);
         $config->defaults(
             'deck',
-            ['path' => '/admin', 'name' => null, 'session' => 43_200],
+            ['path' => '/admin', 'name' => null, 'session' => 43_200, 'zone' => null],
             [
                 'session' => ['type' => 'integer', 'minimum' => 60],
                 'path' => ['type' => 'string', 'pattern' => '^/', 'examples' => ['/admin']],
                 'name' => ['type' => ['string', 'null'], 'minLength' => 1],
+                'zone' => ['type' => ['string', 'null'], 'format' => 'timezone', 'examples' => ['Europe/Paris']],
             ],
         );
         // The routes below are made of the path, so it is checked before them and not only before serving.
         $config->check('deck');
         $container->singleton(SignedIn::class, Visitor::class);
+        $container->singleton(Icons::class);
+        $container->singleton(
+            Markdown::class,
+            static fn(): Markdown => new Markdown(rtrim((string) $config->get('deck.path'), '/')),
+        );
         $container->get(Definitions::class)->add(new PanelDefinition($this->show, $container));
 
         $router = $container->get(Router::class);

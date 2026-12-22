@@ -31,7 +31,7 @@ import TextBold from '@hugeicons/core-free-icons/TextBoldIcon';
 import TextItalic from '@hugeicons/core-free-icons/TextItalicIcon';
 import Tick02 from '@hugeicons/core-free-icons/Tick02Icon';
 import Upload01 from '@hugeicons/core-free-icons/Upload01Icon';
-import { createContext, use, type SVGProps } from 'react';
+import { createContext, use, useMemo, type ReactNode, type SVGProps } from 'react';
 import type { Drawing } from './protocol';
 
 /**
@@ -91,15 +91,23 @@ export function MarkOf({ mark, className = '' }: { mark: Own; className?: string
 const filled = (fill: unknown): SVGProps<SVGPathElement & SVGCircleElement> => (fill === undefined ? {} : { fill: 'currentColor', stroke: 'none' });
 
 /** The drawings of all icons that this person's screens can name, as PHP sent them with the panel. */
-export const IconsContext = createContext<Record<string, Drawing>>({});
+const IconsContext = createContext<Record<string, Drawing>>({});
+
+/** What is drawn inside may name these icons too, beside those that are known around it. */
+export function Icons({ icons, children }: { icons: Record<string, Drawing> | undefined; children: ReactNode }) {
+  const around = use(IconsContext);
+  const all = useMemo(() => (icons === undefined ? around : { ...around, ...icons }), [around, icons]);
+  return <IconsContext value={all}>{children}</IconsContext>;
+}
 
 /** An icon that PHP named. */
 export function IconOf({ name, className = '' }: { name: string; className?: string }) {
-  const drawing = use(IconsContext)[name];
+  const { line, fill, odd } = use(IconsContext)[name] ?? {};
   return (
     <svg className={`mark ${className}`} viewBox="0 0 24 24" aria-hidden="true" data-icon={name}>
-      {drawing?.lines.map((d, index) => <path key={index} d={d} />)}
-      {drawing?.fills?.map((d, index) => <path key={`fill ${index}`} d={d} fill="currentColor" fillRule="evenodd" stroke="none" />)}
+      {line !== undefined && <path d={line} />}
+      {fill !== undefined && <path d={fill} fill="currentColor" stroke="none" />}
+      {odd !== undefined && <path d={odd} fill="currentColor" fillRule="evenodd" stroke="none" />}
     </svg>
   );
 }

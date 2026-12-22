@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { linkProps } from '../act/Acts';
-import { IconOf } from '../Marks';
+import { IconOf, Icons } from '../Marks';
 import { Coming, Filled, useFilled } from '../part/Filled';
 import { Part } from '../part/Part';
 import { Trouble } from '../parts/Trouble';
@@ -20,9 +20,11 @@ function Asked({ block }: { block: StatsBlock }) {
   const { answer, error } = asked;
   if (answer === null && error === null) return <Bones title={block.title} />;
   return (
-    <Filled block={block} asked={asked} className="stats">
-      {answer === null || answer.stats.length === 0 ? <Trouble mark="empty" title="Nothing to show yet" /> : <Numbers stats={answer.stats} />}
-    </Filled>
+    <Icons icons={answer?.icons}>
+      <Filled block={block} asked={asked} className="stats">
+        {answer === null || answer.stats.length === 0 ? <Trouble mark="empty" title="Nothing to show yet" /> : <Numbers stats={answer.stats} />}
+      </Filled>
+    </Icons>
   );
 }
 

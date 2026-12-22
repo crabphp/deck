@@ -25,6 +25,11 @@ abstract class Filter extends Block
      */
     protected ?DescribedColumn $column = null;
 
+    /**
+     * Whether it narrows no rows itself, and what is chosen is given to the closures of a page or a chart.
+     */
+    protected bool $alone = false;
+
     final public function __construct(
         protected readonly string $name,
     ) {}
@@ -66,6 +71,12 @@ abstract class Filter extends Block
         $copy = parent::prepare($place);
         $column = $place->model->columns[$this->name] ?? null;
         $copy->column = $column;
+        $copy->alone = $place->model === null;
+        if ($copy->alone && $this->option('query') !== null) {
+            throw $place->mistake(
+                "{$this->named()} has query(), and there are no rows of its own here: the closures of the page are given what is chosen, as Data.",
+            );
+        }
         if ($this->option('query') !== null) {
             $copy->check($place);
             return $copy;
@@ -85,7 +96,7 @@ abstract class Filter extends Block
      */
     public function chosen(?string $asked, Given $given): ?string
     {
-        $value = $asked ?? $this->value('default', $given);
+        $value = $asked === null || $asked === '' && $this->isKept() ? $this->value('default', $given) : $asked;
         if ($value === null || $value === '') {
             return null;
         }
@@ -123,8 +134,27 @@ abstract class Filter extends Block
             'name' => $this->name,
             'label' => (string) $this->value('label', $given, Words::label($this->name)),
             ...$this->describe($value, $given),
+            ...self::said(['kept' => $this->isKept()]),
             'value' => $value,
         ];
+    }
+
+    /**
+     * What is chosen, as a closure is given it.
+     *
+     * @internal
+     */
+    public function holds(?string $value): string|bool|null
+    {
+        return $value;
+    }
+
+    /**
+     * Whether it always has a value, as what it is for would otherwise be asked with none.
+     */
+    protected function isKept(): bool
+    {
+        return false;
     }
 
     public function draw(Given $given): ?array
@@ -228,7 +258,7 @@ abstract class Filter extends Block
 
     protected function checkYesOrNo(Place $place): void
     {
-        if ($this->option('query') !== null) {
+        if ($this->option('query') !== null || $this->alone) {
             return;
         }
         $column = $this->property($place);

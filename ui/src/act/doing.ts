@@ -11,6 +11,14 @@ export interface Place {
   page?: string;
   owner?: string;
   part?: string;
+  /** What the page is narrowed by, by the filters' names. */
+  on?: Record<string, string>;
+}
+
+/** A place in an address or in a form with a file, where an object is written as on[name]. */
+export function saysPlace(place: Place & { key?: string; action?: string; at?: At }): Record<string, string> {
+  const { on = {}, ...rest } = place;
+  return { ...(rest as Record<string, string>), ...Object.fromEntries(Object.entries(on).map(([name, value]) => [`on[${name}]`, value])) };
 }
 
 /** What an action is done to, and what it is called when it has to be named. */

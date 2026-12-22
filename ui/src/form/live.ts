@@ -28,9 +28,9 @@ export interface FormView {
 }
 
 /** The fields that say which form it is, wherever something is asked for it. */
-export type Whose = Pick<FormStart, 'resource' | 'page' | 'key' | 'action' | 'at' | 'owner' | 'part'>;
+export type Whose = Pick<FormStart, 'resource' | 'page' | 'key' | 'action' | 'at' | 'owner' | 'part' | 'on'>;
 
-export const whose = ({ resource, page, key, action, at, owner, part }: Whose): Whose => ({
+export const whose = ({ resource, page, key, action, at, owner, part, on }: Whose): Whose => ({
   ...(resource === undefined ? {} : { resource }),
   ...(page === undefined ? {} : { page }),
   ...(key === undefined ? {} : { key }),
@@ -38,6 +38,7 @@ export const whose = ({ resource, page, key, action, at, owner, part }: Whose): 
   ...(at === undefined ? {} : { at }),
   ...(owner === undefined ? {} : { owner }),
   ...(part === undefined ? {} : { part }),
+  ...(on === undefined ? {} : { on }),
 });
 
 /** What tells a repeater's rows apart while they come and go. It is no word, so it is never sent. */

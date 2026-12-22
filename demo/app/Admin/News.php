@@ -40,7 +40,7 @@ final class News extends Resource
 {
     public string $model = Post::class;
     public string $group = 'Library';
-    public string $mark = 'news';
+    public string $mark = 'news-01';
     public array $can = ['create', 'edit', 'delete'];
 
     public function table(Table $table): Table

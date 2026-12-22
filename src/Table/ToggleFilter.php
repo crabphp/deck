@@ -32,6 +32,11 @@ class ToggleFilter extends Filter
         return $this->with('default', $on ? self::ON : null);
     }
 
+    public function holds(?string $value): bool
+    {
+        return $value === self::ON;
+    }
+
     protected function given(): array
     {
         return [];

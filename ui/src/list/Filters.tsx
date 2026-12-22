@@ -1,6 +1,6 @@
 import { useRef, type RefObject } from 'react';
 import { MarkOf } from '../Marks';
-import type { Place } from '../act/doing';
+import { saysPlace, type Place } from '../act/doing';
 import type { Column, Filter } from '../protocol';
 import { saysOf } from './query';
 import { SearchFilter } from './SearchFilter';
@@ -10,7 +10,7 @@ import { SearchFilter } from './SearchFilter';
  * @param set Called with null to take a filter off.
  */
 export function Filters({ filters, whose, set }: { filters: Filter[]; whose: Place; set: (filter: Filter, value: string | null) => void }) {
-  const of = new URLSearchParams({ ...whose } as Record<string, string>).toString();
+  const of = new URLSearchParams(saysPlace(whose)).toString();
   return filters.map((filter) => <One key={filter.name} filter={filter} whose={of} set={(value) => set(filter, value)} />);
 }
 

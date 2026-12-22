@@ -71,14 +71,14 @@
         {
             "name": "reply",
             "label": "Reply",
-            "mark": "reply",
+            "mark": "mail-reply-01",
             "quiet": true,
             "form": true
         },
         {
             "name": "close",
             "label": "Close",
-            "mark": "lock",
+            "mark": "square-lock-01",
             "color": "gray",
             "quiet": true,
             "confirm": {
@@ -89,7 +89,7 @@
         {
             "name": "reopen",
             "label": "Reopen",
-            "mark": "unlock",
+            "mark": "square-unlock-01",
             "quiet": true
         }
     ],
@@ -97,7 +97,7 @@
         {
             "name": "close",
             "label": "Close",
-            "mark": "lock",
+            "mark": "square-lock-01",
             "color": "gray",
             "confirm": {
                 "title": "Close this ticket?",

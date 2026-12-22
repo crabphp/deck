@@ -11,7 +11,7 @@ use Crab\Deck\Person;
 
 final class Welcome extends Page
 {
-    public string $mark = 'home';
+    public string $mark = 'home-01';
 
     public function content(): array
     {

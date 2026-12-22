@@ -12,6 +12,7 @@ use Crab\Deck\Given;
 use Crab\Deck\Layout\Group;
 use Crab\Deck\Layout\Layout;
 use Crab\Deck\Layout\Section;
+use Crab\Deck\Page;
 use Crab\Deck\Place;
 use Crab\Deck\Resource;
 use Crab\Deck\Show\Computed;
@@ -105,14 +106,50 @@ final class Infolist
             ...(in_array('delete', $can, true) ? [DeleteAction::make()] : []),
         ];
         $copy->actions = Table::prepared($acts, $place->pageActions());
+        self::checkNames($copy->blocks, $copy->actions, $place);
+        return $copy;
+    }
+
+    /**
+     * Refuses two actions of one name on a page, and two parts of one anchor.
+     *
+     * @internal
+     * @param list<Block> $blocks
+     * @param list<Act> $actions
+     */
+    public static function checkNames(array $blocks, array $actions, Place $place): void
+    {
         $names = [];
-        foreach ([...$copy->actions, ...self::inSections($copy->blocks)] as $act) {
+        foreach ([...$actions, ...self::inSections($blocks)] as $act) {
             if (isset($names[$act->name])) {
                 throw $place->mistake("two actions of the page are called \"{$act->name}\"; name one otherwise.");
             }
             $names[$act->name] = true;
         }
-        return $copy;
+        $anchors = self::anchors($blocks);
+        foreach (array_count_values($anchors) as $anchor => $times) {
+            if ($times > 1) {
+                throw $place->mistake("two parts of the page have the anchor \"{$anchor}\"; name one otherwise.");
+            }
+        }
+    }
+
+    /**
+     * @param list<Block> $blocks
+     * @return list<string>
+     */
+    private static function anchors(array $blocks): array
+    {
+        $anchors = [];
+        foreach ($blocks as $block) {
+            $its = match (true) {
+                $block instanceof Part => [$block->anchored()],
+                $block instanceof Group => self::anchors($block->blocks()),
+                default => [],
+            };
+            $anchors = [...$anchors, ...array_filter($its, is_string(...))];
+        }
+        return $anchors;
     }
 
     /**
@@ -138,10 +175,11 @@ final class Infolist
     /**
      * @internal
      * @param list<Act> $acts
+     * @param Model|null $row Null on a page that is about none.
      * @param Given $given With the row.
      * @return list<array<string, mixed>>
      */
-    public static function drawActs(array $acts, Model $row, Given $given, ?Resource $on): array
+    public static function drawActs(array $acts, ?Model $row, Given $given, Resource|Page|null $on): array
     {
         $drawn = [];
         foreach ($on === null ? [] : $acts as $act) {
@@ -201,8 +239,15 @@ final class Infolist
      */
     public function part(string $id, Model $row, Given $given): ?Part
     {
-        $given = $given->with($row);
-        $blocks = $this->blocks;
+        return self::partOf($this->blocks, $id, $given->with($row));
+    }
+
+    /**
+     * @internal
+     * @param list<Block> $blocks
+     */
+    public static function partOf(array $blocks, string $id, Given $given): ?Part
+    {
         $at = '';
         foreach (explode('.', $id) as $step) {
             $at = $at === '' ? $step : "{$at}.{$step}";
@@ -219,12 +264,13 @@ final class Infolist
     }
 
     /**
-     * The actions of the sections, of those shown when that is asked for a row.
+     * The actions of the sections, of those shown when it is said for whom.
      *
+     * @internal
      * @param list<Block> $blocks
      * @return list<Act>
      */
-    private static function inSections(array $blocks, ?Given $given = null): array
+    public static function inSections(array $blocks, ?Given $given = null): array
     {
         $acts = [];
         foreach ($blocks as $block) {

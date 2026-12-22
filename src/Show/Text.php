@@ -51,9 +51,9 @@ class Text extends Show
     }
 
     /**
-     * @param Mark|Sign|string|array<string|int, Mark|Sign|string>|\Closure $icon A mark before the value, or one for each value.
+     * @param string|array<string|int, string>|\Closure $icon The name of an icon of Hugeicons, "user-group", before the value or one for each value.
      */
-    public function icon(Mark|Sign|string|array|\Closure $icon): static
+    public function icon(string|array|\Closure $icon): static
     {
         return $this->with('icon', $icon);
     }
@@ -109,11 +109,29 @@ class Text extends Show
     }
 
     /**
-     * A date in the form given, which is that of PHP's date().
+     * A date in the form given, which is that of PHP's date(), and in the panel's zone or that of zone().
      */
     public function dateTime(string $format = 'j M Y, H:i'): static
     {
         return $this->with('dateTime', $format);
+    }
+
+    /**
+     * The zone a date is written in, in place of the panel's, deck.zone: "Europe/Paris". A day without a time, which must
+     * be the same everywhere, is written in the application's own, the one it was read in.
+     */
+    public function zone(string $zone): static
+    {
+        return $this->with('zone', new \DateTimeZone($zone));
+    }
+
+    /**
+     * Text written in Markdown, shown as it is meant to look, on a page and not in a table. A tag in it stays text. A
+     * MarkdownEditor's preview is made the same way.
+     */
+    public function markdown(): static
+    {
+        return $this->with('markdown', static fn(Markdown $markdown): Markdown => $markdown);
     }
 
     protected function check(Place $place, DescribedColumn $column): void
@@ -125,6 +143,7 @@ class Text extends Show
             'fileSize' => [Field::INT, Field::FLOAT, Field::MIXED],
             'since' => [Field::DATE, Field::MIXED],
             'dateTime' => [Field::DATE, Field::MIXED],
+            'markdown' => [Field::STRING, Field::MIXED],
         ] as $way => $types) {
             if ($this->option($way) === null) {
                 continue;
@@ -151,9 +170,23 @@ class Text extends Show
                 "{$this->named()} is big(), which is for the value a page is about, not for a table.",
             );
         }
+        if ($this->option('markdown') !== null) {
+            if ($place->once !== null) {
+                throw $place->mistake(
+                    "{$this->named()} is markdown(), which has headings and lists that no row of a table has room for; show it on the row's page.",
+                );
+            }
+            foreach (['limit', 'badge', 'link', 'big', 'mono'] as $option) {
+                if ($this->option($option) !== null) {
+                    throw $place->mistake(
+                        "{$this->named()} is markdown() and has {$option}(), which is for a line of words; keep one.",
+                    );
+                }
+            }
+        }
         $this->checkMap($place, $column, 'badge', Color::named(...));
         $this->checkMap($place, $column, 'color', Color::named(...));
-        $this->checkMap($place, $column, 'icon', Mark::named(...));
+        $this->checkMap($place, $column, 'icon', $place->icon(...));
     }
 
     protected function isAmount(array $values): bool
@@ -183,7 +216,7 @@ class Text extends Show
         return match (true) {
             $this->option('fileSize') !== null => Words::fileSize($value),
             $this->option('since') !== null => Words::since($value, $this->value('since', $given)),
-            $this->option('dateTime') !== null => $value->format($this->option('dateTime')),
+            $this->option('dateTime') !== null => $this->date($value, $this->option('dateTime')),
             default => parent::text($value, $given),
         };
     }
@@ -200,9 +233,10 @@ class Text extends Show
                 $limit !== null && mb_strlen($whole) > $limit ? rtrim(mb_substr($whole, 0, $limit)) . '…' : $whole,
             'badge' => $badge === null ? null : Color::named($badge)->value,
             'color' => $color === null ? null : Color::named($color)->value,
-            'icon' => $icon === null ? null : Mark::named($icon)->value,
+            'icon' => $icon === null ? null : (string) $icon,
             'link' => $this->address($given),
             'copy' => (bool) $this->value('copyable', $given, false) ? $whole : null,
+            'html' => $this->value('markdown', $given)?->html($whole),
         ]);
     }
 
@@ -213,7 +247,7 @@ class Text extends Show
             return $tip;
         }
         if ($this->option('since') !== null) {
-            return $value->format('j M Y, H:i');
+            return $this->date($value);
         }
         $limit = $this->option('limit');
         $whole = $limit === null ? '' : $this->text($value, $given);

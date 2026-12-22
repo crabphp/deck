@@ -80,11 +80,11 @@ final class ShowTest extends PanelTestCase
         yield 'another model\'s value' => [Text::make('author.name'), ['text' => 'Ada']];
         yield 'an icon' => [
             Icon::make('in_print')->yesNo(),
-            ['text' => 'Yes', 'icon' => 'yes', 'color' => 'green'],
+            ['text' => 'Yes', 'icon' => 'tick-02', 'color' => 'green'],
         ];
         yield 'an icon by its value' => [
-            Icon::make('level')->icon(['hard' => 'warning'])->color(['hard' => 'orange']),
-            ['text' => 'Hard!', 'icon' => 'warning', 'color' => 'orange'],
+            Icon::make('level')->icon(['hard' => 'alert-02'])->color(['hard' => 'orange']),
+            ['text' => 'Hard!', 'icon' => 'alert-02', 'color' => 'orange'],
         ];
         yield 'an image' => [
             Image::make('cover')->label('The cover'),

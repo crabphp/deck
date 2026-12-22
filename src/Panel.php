@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Crab\Deck;
 
 use Crab\Contracts\Database\Field;
+use Crab\Deck\Action\Act;
 use Crab\Deck\Form\Form;
 use Crab\Deck\Form\State;
 use Crab\Deck\Infolist\Infolist;
-use Crab\Deck\Layout\Layout;
-use Crab\Deck\Show\Mark;
-use Crab\Deck\Show\Sign;
 use Crab\Deck\Show\Words;
+use Crab\Deck\Table\Filter;
+use Crab\Deck\Table\Filters;
 use Crab\Deck\Table\Listed;
 use Crab\Deck\Table\Part;
 use Crab\Deck\Table\Source;
@@ -50,7 +50,7 @@ final readonly class Panel
         foreach ($classes as $class) {
             $entry = match (true) {
                 is_subclass_of($class, Resource::class) => null,
-                is_subclass_of($class, Page::class) => self::pageOf($class, $container, $services),
+                is_subclass_of($class, Page::class) => self::pageOf($class),
                 default => throw new \LogicException(
                     "{$class} is neither a resource nor a page of the panel; extend "
                     . Resource::class
@@ -72,6 +72,11 @@ final readonly class Panel
         // Once every table is known, since a row's page may list the rows of any other resource.
         foreach ($resources as $class => $resource) {
             $entries[$resource->name] = self::pagesOf($class, $resource, $resources, $container, $services);
+        }
+        foreach ($entries as $entry) {
+            if ($entry instanceof DescribedPage) {
+                $entries[$entry->name] = self::filled($entry, $resources, $container, $services);
+            }
         }
         return new self($name, $entries, $services->getArrayCopy());
     }
@@ -108,12 +113,29 @@ final readonly class Panel
                     'to' => $resource ? "/r/{$name}" : "/p/{$name}",
                     'group' => $entry->group,
                     'badge' => $resource ? $entry->badge($given) : null,
-                    'mark' => $entry->mark?->value,
+                    'mark' => $entry->mark,
                 ],
                 static fn(?string $value): bool => $value !== null,
             );
         }
         return array_merge(...array_values($groups));
+    }
+
+    /**
+     * The icons of the screens this person may see, by their names.
+     *
+     * @return array<string, true>
+     */
+    public function icons(Given $given, Access $access): array
+    {
+        $icons = [];
+        foreach ($this->entries as $entry) {
+            $on = $entry instanceof DescribedResource ? $entry->resource : $entry->page;
+            if ($access->may($given->typed(Person::class), 'see', $on, null)) {
+                $icons = [...$icons, ...$entry->icons->getArrayCopy()];
+            }
+        }
+        return $icons;
     }
 
     /**
@@ -189,7 +211,7 @@ final readonly class Panel
             $label,
             $one,
             $resource->group === '' ? null : $resource->group,
-            self::mark($class, $resource->mark),
+            self::mark($class, $resource->mark, $place),
             $resource,
             $model,
             $listed,
@@ -197,6 +219,7 @@ final readonly class Panel
             $undone,
             $undone->of($listed, $source, $place),
             $asks('badge', [$queries, Person::class]),
+            $place->icons,
         );
     }
 
@@ -234,11 +257,22 @@ final readonly class Panel
                     $services,
                     resources: $resources,
                     listed: $described->listed,
+                    icons: $described->icons,
                 ),
             ),
             self::formOf($described)
                 ->prepare(
-                    new Place($class, 'form', Form::FAMILIES, [Person::class], true, $model, $container, $services),
+                    new Place(
+                        $class,
+                        'form',
+                        Form::FAMILIES,
+                        [Person::class],
+                        true,
+                        $model,
+                        $container,
+                        $services,
+                        icons: $described->icons,
+                    ),
                 ),
         );
     }
@@ -256,13 +290,18 @@ final readonly class Panel
     /**
      * Refuses a method that was meant to be one Deck reads: written otherwise, not public, or answering something else.
      */
-    private static function checkMethods(Resource $resource): void
+    private static function checkMethods(Resource|Page $resource): void
     {
         $reflection = new \ReflectionClass($resource);
-        $known = ['query', 'title', 'badge', 'saving', 'table', 'form', 'infolist'];
+        $known = $resource instanceof Page
+            ? ['content', 'filters', 'actions']
+            : ['query', 'title', 'badge', 'saving', 'table', 'form', 'infolist'];
         foreach ($reflection->getMethods() as $method) {
             $name = $method->getName();
-            if ($method->getDeclaringClass()->getName() === Resource::class || str_starts_with($name, '__')) {
+            if (
+                in_array($method->getDeclaringClass()->getName(), [Resource::class, Page::class], true)
+                || str_starts_with($name, '__')
+            ) {
                 continue;
             }
             if (!in_array($name, $known, true)) {
@@ -344,10 +383,10 @@ final readonly class Panel
         return $title;
     }
 
-    private static function mark(string $class, string $mark): Mark|Sign|null
+    private static function mark(string $class, string $mark, Place $place): ?string
     {
         try {
-            return $mark === '' ? null : Mark::named($mark);
+            return $mark === '' ? null : $place->icon($mark);
         } catch (\LogicException $error) {
             throw new \LogicException("{$class}: {$error->getMessage()}", previous: $error);
         }
@@ -355,25 +394,64 @@ final readonly class Panel
 
     /**
      * @param class-string<Page> $class
-     * @param \ArrayObject<string, string> $services
      */
-    private static function pageOf(string $class, ContainerInterface $container, \ArrayObject $services): DescribedPage
+    private static function pageOf(string $class): DescribedPage
     {
         $page = self::made($class);
         $short = new \ReflectionClass($class)->getShortName();
-        $place = new Place($class, 'page', [Layout::class], [Person::class], false, null, $container, $services);
-        $blocks = [];
-        foreach (array_values($page->content()) as $index => $block) {
-            $blocks[] = $block->prepare($place->child($index));
-        }
+        self::checkMethods($page);
         return new DescribedPage(
             self::slug($short),
             $page->label === '' ? Words::label($short) : $page->label,
             $page->group === '' ? null : $page->group,
-            self::mark($class, $page->mark),
             $page,
-            $blocks,
         );
+    }
+
+    /**
+     * The same page with what is on it.
+     *
+     * @param array<class-string<Resource>, DescribedResource> $resources
+     * @param \ArrayObject<string, string> $services
+     */
+    private static function filled(
+        DescribedPage $described,
+        array $resources,
+        ContainerInterface $container,
+        \ArrayObject $services,
+    ): DescribedPage {
+        $page = $described->page;
+        $place = new Place(
+            $page::class,
+            'page',
+            Infolist::FAMILIES,
+            [Person::class],
+            false,
+            null,
+            $container,
+            $services,
+            resources: $resources,
+            page: $page,
+            icons: $described->icons,
+        );
+        $mark = self::mark($page::class, $page->mark, $place);
+        foreach (['filters' => Filter::class, 'actions' => Act::class, 'content' => Block::class] as $method => $kind) {
+            foreach ($page->{$method}() as $one) {
+                if (!$one instanceof $kind) {
+                    throw $place->mistake("{$method}() gives a " . get_debug_type($one) . " among its {$kind}.");
+                }
+            }
+        }
+        $filters = Filters::prepare($page->filters(), $place->in('page, filters()')->narrowing([Person::class]));
+        // Given everywhere on a page, though it has none: one that asks for them is then told what it lacks by name.
+        $place = $place->narrowedBy($filters->names());
+        $blocks = [];
+        foreach (array_values($page->content()) as $index => $block) {
+            $blocks[] = $block->prepare($place->child($index));
+        }
+        $actions = Table::prepared(array_values($page->actions()), $place->pageActions());
+        Infolist::checkNames($blocks, $actions, $place);
+        return $described->with($blocks, $filters, $actions, $mark);
     }
 
     /**

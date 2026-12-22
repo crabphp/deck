@@ -29,7 +29,18 @@ final readonly class DoAct
     public function handle(Request $request): array
     {
         $person = Gate::person($request);
-        $sent = Body::of($request, ['resource', 'action', 'at', 'owner', 'part', 'keys', 'values', 'once']);
+        $sent = Body::of($request, [
+            'resource',
+            'page',
+            'on',
+            'action',
+            'at',
+            'owner',
+            'part',
+            'keys',
+            'values',
+            'once',
+        ]);
         $keys = $sent['keys'] ?? null;
         if (
             !is_array($keys)
@@ -48,7 +59,10 @@ final readonly class DoAct
             $sent['once'] ?? null,
             [$spot->toArray(), $keys, $values],
             fn(): array => $this->doer->do(
-                $this->finder->action($spot->at === Act::PAGE ? $spot->about($keys[0] ?? '') : $spot, $person),
+                $this->finder->action(
+                    $spot->at === Act::PAGE && $spot->page === null ? $spot->about($keys[0] ?? '') : $spot,
+                    $person,
+                ),
                 $keys,
                 $values,
             ),

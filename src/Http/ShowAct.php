@@ -36,7 +36,7 @@ final readonly class ShowAct
         $given = $this->finder->with($found);
         $dialog = $action->dialog($given);
         // One that only asks has a form without fields, so that all dialogs are alike.
-        $form = new OpenForm($action->form() ?? new Form(), $given, $spot, $found->listed(), null);
+        $form = new OpenForm($action->form() ?? new Form(), $given, $spot, null, null);
         return [...$dialog, ...$this->forms->opened($form, $dialog['button'], $action->filled($given))];
     }
 }

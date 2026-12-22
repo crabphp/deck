@@ -7,7 +7,7 @@
             "value": "USD 1,204.50",
             "text": "+12.5% vs the 30 days before",
             "color": "green",
-            "mark": "up",
+            "mark": "arrow-up-02",
             "trend": [
                 980,
                 990.5,
@@ -21,7 +21,7 @@
             "value": "3",
             "text": "-2 vs the 30 days before",
             "color": "amber",
-            "mark": "down"
+            "mark": "arrow-down-02"
         },
         {
             "label": "Active players",

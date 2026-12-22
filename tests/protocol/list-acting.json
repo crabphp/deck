@@ -108,14 +108,14 @@
         {
             "name": "download",
             "label": "Download",
-            "mark": "download",
+            "mark": "download-04",
             "quiet": true,
             "newTab": true
         },
         {
             "name": "edit",
             "label": "Edit",
-            "mark": "edit",
+            "mark": "pencil-edit-02",
             "quiet": true
         }
     ],
@@ -123,13 +123,13 @@
         {
             "name": "find-boxart",
             "label": "Find boxart",
-            "mark": "search",
+            "mark": "search-01",
             "queued": true
         },
         {
             "name": "delete",
             "label": "Delete",
-            "mark": "trash",
+            "mark": "delete-02",
             "color": "red",
             "confirm": {
                 "title": "Delete the chosen games?",
@@ -142,7 +142,7 @@
         {
             "name": "create",
             "label": "New game",
-            "mark": "plus",
+            "mark": "plus-sign",
             "link": "/r/games/new"
         }
     ],

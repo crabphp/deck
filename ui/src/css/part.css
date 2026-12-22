@@ -88,6 +88,7 @@ body:has(.narrows) .part { scroll-margin-top: 72px; }
 /* Numbers. The lines between them are each one's own, so that a last line that is not full leaves no empty box. */
 .stats > .body { padding: 14px 0 0; justify-content: flex-start; }
 .figures { overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); border-top: 1px solid var(--line); flex: 1; display: grid; }
+.headless.stats > .body { padding-top: 0; } .headless .figures { border-top: 0; border-radius: var(--radius); }
 .figures > ul { display: grid; align-content: start; margin: -1px 0 0 -1px; }
 .figures li { display: flex; flex-direction: column; min-width: 0; padding: 14px var(--pad) 15px; border: 1px solid var(--line); border-width: 1px 0 0 1px; }
 .figures .label { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
