@@ -1,0 +1,11 @@
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/demo export-ignore
+/docs/steps export-ignore
+/mago.toml export-ignore
+/phpunit.xml export-ignore
+/tests export-ignore
+/tools export-ignore
+/ui export-ignore
+/resources/dist/** -diff linguist-generated
