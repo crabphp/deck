@@ -18,6 +18,7 @@ function useField(block: Field) {
     required: view.state.required.includes(block.name),
     attributes: {
       id,
+      className: 'input',
       name: block.name,
       'aria-required': view.state.required.includes(block.name),
       'aria-describedby': block.help === undefined ? undefined : `${id}-help`,
@@ -32,7 +33,7 @@ function Labelled({ block, required, hint, children }: { block: Field; required:
       <label htmlFor={id}>
         {block.label}
         {hint !== undefined && <span className="hint">{hint}</span>}
-        {required && <span className="hint">required</span>}
+        {required && <span className="hint">Required</span>}
       </label>
       {children}
       {block.help !== undefined && <small id={`${id}-help`}>{block.help}</small>}
@@ -123,6 +124,7 @@ export function Toggle({ block }: { block: ToggleBlock }) {
       <label className="check">
         <input
           {...field.attributes}
+          className="switch"
           type="checkbox"
           role="switch"
           checked={field.on}

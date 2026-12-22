@@ -1,0 +1,231 @@
+import { act } from 'react';
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { go, here } from '../src/address';
+import { forgetAnswers } from '../src/answer';
+import { ListScreen } from '../src/list/ListScreen';
+import { changed } from '../src/list/query';
+import type { List, Screen as Answer } from '../src/protocol';
+import { Screen } from '../src/Screen';
+import { comeIntoView, draw, type } from './setup';
+
+const read = <Kind,>(name: string): Kind => JSON.parse(readFileSync(`${import.meta.dirname}/../../tests/protocol/${name}.json`, 'utf8')) as Kind;
+
+/** Each question the interface asked, answered when the test says so. */
+let asked: { path: string; answer: (body: unknown, status?: number) => Promise<void> }[] = [];
+const last = () => asked.at(-1) ?? expect.fail('Nothing was asked.');
+const wait = (time: number) => act(async () => void (await vi.advanceTimersByTimeAsync(time)));
+const button = (page: Element, name: string) => {
+  const found = [...page.querySelectorAll<HTMLElement>('button, a, select')].find((one) => (one.getAttribute('aria-label') ?? one.textContent) === name);
+  return found ?? expect.fail(`There is no "${name}".`);
+};
+const press = (page: Element, name: string) => act(async () => button(page, name).click());
+const rows = (page: Element) => [...page.querySelectorAll('tbody tr')].map((row) => row.querySelector('a.open')?.textContent);
+const some = (change: Partial<List> = {}): List => ({ ...read<List>('list'), ...change });
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  forgetAnswers();
+  localStorage.clear();
+  asked = [];
+  vi.stubGlobal(
+    'fetch',
+    (path: string, { signal }: { signal?: AbortSignal }) =>
+      new Promise<Response>((resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new Error('Aborted.')));
+        asked.push({
+          path: decodeURIComponent(path),
+          answer: async (body, status = 200) => {
+            await act(async () => {
+              resolve(new Response(JSON.stringify(body), { status }));
+              await vi.advanceTimersByTimeAsync(0);
+            });
+          },
+        });
+      }),
+  );
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+async function open(address = '/r/players', list = some()) {
+  go(address, { replace: true });
+  const page = await draw(<ListScreen path="/r/players" label="Players" panel="Deck" />);
+  await last().answer(list);
+  return page;
+}
+
+describe('a list', () => {
+  it('asks for what its address says, and draws each column and row', async () => {
+    const list = some();
+    const page = await open('/r/players?q=ada&sort=-seen_at&filter[plan]=pro');
+    expect(asked[0]?.path).toBe('/api/r/players?q=ada&sort=-seen_at&filter[plan]=pro');
+    const heads = [...page.querySelectorAll('th')].map((head) => head.textContent);
+    expect(heads).toEqual(list.columns.filter((column) => column.off !== true).map((column) => column.label + (column.help === undefined ? '' : ` (${column.help})`)));
+    expect(page.querySelectorAll('tbody tr')).toHaveLength(list.rows.length);
+    expect(page.querySelector('th[aria-sort]')?.textContent).toBe('Last seen');
+    expect(page.querySelector('th[aria-sort]')?.getAttribute('aria-sort')).toBe('descending');
+    expect(page.querySelector<HTMLAnchorElement>('a.open')?.getAttribute('href')).toBe('/r/players/1');
+    expect(page.querySelector<HTMLInputElement>('.search input')?.value).toBe('ada');
+  });
+
+  it('keeps the old rows until the new ones are there, and uses only the last answer', async () => {
+    const page = await open();
+    const before = rows(page);
+    await press(page, 'Name');
+    expect(here()).toBe('/r/players?sort=name');
+    expect(rows(page)).toEqual(before);
+    const first = last();
+    await press(page, 'Name');
+    expect(here()).toBe('/r/players?sort=-name');
+    await last().answer(some({ rows: some().rows.slice(0, 1), sort: '-name' }));
+    await first.answer(some({ rows: [], sort: 'name' }));
+    expect(rows(page)).toHaveLength(1);
+  });
+
+  it('searches after a pause, and a word is one step in the history', async () => {
+    const page = await open('/r/players?after=abc');
+    const steps = history.length;
+    const field = page.querySelector('.search input');
+    await type(field, 'a');
+    await type(field, 'ad');
+    await wait(249);
+    expect(asked).toHaveLength(1);
+    await wait(1);
+    expect(last().path).toBe('/api/r/players?q=ad');
+    await type(field, 'ada');
+    await wait(250);
+    expect(here()).toBe('/r/players?q=ada');
+    expect(history.length).toBe(steps + 1);
+  });
+
+  it('keeps what is being typed when the answer to the start of it comes', async () => {
+    const page = await open();
+    const field = page.querySelector<HTMLInputElement>('.search input');
+    await type(field, 'a');
+    await wait(250);
+    await type(field, 'ad');
+    await last().answer(some());
+    expect(field?.value).toBe('ad');
+  });
+
+  it('keeps a filter that was set while the search waited', async () => {
+    const page = await open('/r/players', some({ filters: some().filters.map((filter) => ({ ...filter, value: null })) }));
+    await type(page.querySelector('.search input'), 'ada');
+    await press(page, 'Without games');
+    await wait(250);
+    expect(here()).toBe('/r/players?filter[no_games]=1&q=ada');
+  });
+
+  it('takes a default off with an empty value, and any other out of the address', async () => {
+    const page = await open('/r/players');
+    await press(page, 'Remove the filter Plan');
+    expect(here()).toBe('/r/players?filter[plan]=');
+    await last().answer(some({ filters: some().filters.map((filter) => ({ ...filter, value: null })) }));
+    await type(button(page, 'Filter by Banned'), 'yes');
+    expect(here()).toBe('/r/players?filter[plan]=&filter[banned_at]=yes');
+    await last().answer(some({ filters: some().filters.map((filter) => ({ ...filter, value: filter.is === 'yes-no' ? 'yes' : null })) }));
+    expect(page.textContent).toContain('Banned: Yes');
+    await press(page, 'Remove the filter Banned');
+    expect(here()).toBe('/r/players?filter[plan]=');
+  });
+
+  it('goes to the next page and to the one before, and says which rows these are', async () => {
+    const page = await open('/r/players', some({ next: 'two', total: 2000 }));
+    const many = some().rows.length;
+    expect(page.querySelector('.foot')?.textContent).toContain(`1–${many} of 2,000`);
+    await press(page, 'Next');
+    expect(here()).toBe('/r/players?after=two');
+    await last().answer(some({ next: null, total: 2000 }));
+    expect(page.querySelector('.foot')?.textContent).toContain(`${many + 1}–${many * 2} of 2,000`);
+    expect(button(page, 'Next').getAttribute('aria-disabled')).toBe('true');
+    await press(page, 'Previous');
+    expect(here()).toBe('/r/players');
+  });
+
+  it('offers the first page when it was opened in the middle', async () => {
+    const page = await open('/r/players?after=two');
+    expect(page.querySelector('.foot')?.textContent).not.toContain('–');
+    await press(page, 'First page');
+    expect(here()).toBe('/r/players');
+  });
+
+  it('hides and shows only the columns that may be, and remembers it', async () => {
+    const page = await open();
+    const heads = () => [...page.querySelectorAll('th')].map((head) => head.textContent);
+    expect([...page.querySelectorAll('.menu label')].map((label) => label.textContent)).toEqual(['Email', 'Id']);
+    expect(heads()).not.toContain('Id');
+    await act(async () => page.querySelectorAll<HTMLInputElement>('.menu input')[1]?.click());
+    await act(async () => page.querySelectorAll<HTMLInputElement>('.menu input')[0]?.click());
+    expect(heads()).toContain('Id');
+    expect(heads()).not.toContain('Email');
+    const again = await open();
+    expect([...again.querySelectorAll('th')].map((head) => head.textContent)).toContain('Id');
+  });
+
+  it('says when nothing matches and clears it, and when there is nothing at all', async () => {
+    const page = await open('/r/players?q=zzz', some({ rows: [], next: null }));
+    expect(page.textContent).toContain('Nothing matches');
+    await press(page, 'Clear search and filters');
+    expect(here()).toBe('/r/players?filter[plan]=');
+    await last().answer(read<List>('list-empty'));
+    expect(page.textContent).toContain('Nobody needs help.');
+  });
+
+  it('says what went wrong and asks again', async () => {
+    const page = await open();
+    await press(page, 'Name');
+    await last().answer({ error: { status: 500, message: 'Broken.' } }, 500);
+    expect(page.querySelector('[role=alert]')?.textContent).toContain('Broken.');
+    await press(page, 'Try again');
+    await last().answer(some());
+    expect(rows(page)).toHaveLength(some().rows.length);
+  });
+
+  it('offers the whole list when the address asks for what is not there', async () => {
+    go('/r/players?sort=secret', { replace: true });
+    const page = await draw(<ListScreen path="/r/players" label="Players" panel="Deck" />);
+    await last().answer({ error: { status: 422, message: 'No sort "secret".' } }, 422);
+    await press(page, 'Show the whole list');
+    expect(here()).toBe('/r/players');
+  });
+
+  it('gives a row that has no words a link all the same', async () => {
+    const page = await open('/r/players', some({ rows: [{ key: '9', to: '/r/players/9', cells: some().columns.map(() => null) }] }));
+    expect(page.querySelector('a.open')?.textContent).toBe('Open 9');
+  });
+
+  it('leaves the panel for a whole address', async () => {
+    const page = await open('/r/players', some({ rows: [{ key: '9', to: 'https://example.com/9', cells: some().columns.map(() => ({ text: 'A' })) }] }));
+    expect(page.querySelector('a.open')?.getAttribute('href')).toBe('https://example.com/9');
+  });
+});
+
+describe('a list inside a screen', () => {
+  const screen: Answer = { title: 'Ada', blocks: [{ is: 'related', id: '3', title: 'Games' }] };
+
+  it('is asked for when it is seen, and keeps its setting out of the address', async () => {
+    go('/r/players/1', { replace: true });
+    const page = await draw(<Screen path="/r/players/1" from={undefined} panel="Deck" />);
+    await last().answer(screen);
+    expect(asked).toHaveLength(1);
+    expect(page.querySelector('h2')?.textContent).toBe('Games');
+    await comeIntoView();
+    expect(last().path).toBe('/api/part?resource=players&key=1&id=3&');
+    await last().answer(read<List>('part-related'));
+    expect(rows(page)).toEqual(['Lunar Harbor']);
+    const steps = history.length;
+    await press(page, 'Size');
+    expect(last().path).toBe('/api/part?resource=players&key=1&id=3&sort=size');
+    expect(here()).toBe('/r/players/1');
+    expect(history.length).toBe(steps);
+    expect(history.state).toMatchObject({ lists: { 3: { query: 'sort=size' } } });
+  });
+});
+
+it('begins the pages anew when anything else changes', () => {
+  expect(changed('q=a&after=x', { sort: '-name' })).toBe('q=a&sort=-name');
+  expect(changed('q=a', { q: 'b & c', 'filter[plan]': 'pro' })).toBe('q=b+%26+c&filter[plan]=pro');
+});

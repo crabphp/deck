@@ -1,70 +1,76 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { go } from './address';
-import { ApiError, ask } from './api';
-import { Blocks } from './blocks/Blocks';
+import { useEffect, useRef } from 'react';
+import { lastAt, linkTo } from './address';
+import { useAnswer } from './answer';
+import { Cards } from './blocks/Blocks';
 import { Form } from './form/Form';
-import type { Screen as Answer } from './protocol';
+import { MarkOf } from './Marks';
+import { ScreenPath } from './list/ListPart';
+import { Trouble } from './parts/Trouble';
+import type { MenuItem, Screen as Answer } from './protocol';
 
-/** Asks for one screen and draws it. It is made anew for each address, so no answer is drawn at another. */
-export function Screen({ address, panel }: { address: string; panel: string }) {
-  const [answer, setAnswer] = useState<Answer | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [tries, setTries] = useState(0);
-  useEffect(() => {
-    const asking = new AbortController();
-    ask<Answer>(address, { signal: asking.signal }).then(
-      (screen) => {
-        if (!asking.signal.aborted) setAnswer(screen);
-      },
-      (failure: unknown) => {
-        if (!asking.signal.aborted) setError(failure instanceof ApiError ? failure.message : 'Something went wrong.');
-      },
-    );
-    return () => asking.abort();
-  }, [address, tries]);
-  if (error !== null) {
+/**
+ * Asks for one screen and draws it. It is made anew for each address, so no answer is drawn at another.
+ *
+ * @param from The list above it in the menu, to go back to.
+ */
+export function Screen({ path, from, panel }: { path: string; from: MenuItem | undefined; panel: string }) {
+  const { answer, error, again } = useAnswer<Answer>(path, (screen) => screen.form !== undefined);
+  if (error !== null) return <NotShown panel={panel} from={from} error={error} again={again} />;
+  if (answer === null) {
     return (
       <>
-        <Title text="Not shown" panel={panel} />
-        <div className="note danger" role="alert">
-          <p>
-            Error. {error}{' '}
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                setTries(tries + 1);
-              }}
-            >
-              Try again
-            </button>
-          </p>
+        <div className="heading">
+          {from !== undefined && <Crumb to={from} />}
+          <span className="bone" />
         </div>
+        <Bones />
       </>
     );
   }
-  if (answer === null) return <span className="spinner" role="status" aria-label="Loading" />;
-  return <Drawn screen={answer} panel={panel} />;
+  return (
+    <ScreenPath value={path}>
+      <Drawn screen={answer} from={from} panel={panel} />
+    </ScreenPath>
+  );
 }
 
-export function Drawn({ screen, panel }: { screen: Answer; panel: string }) {
+/** A screen that could not be had. Asking again is offered only when it may help. */
+export function NotShown({ panel, from, error, again }: { panel: string; from?: MenuItem | undefined; error: { status: number; message: string }; again: () => void }) {
+  const isGone = error.status === 404 || error.status === 403;
+  return (
+    <>
+      <Title text={isGone ? 'Not found' : 'Not shown'} from={from} panel={panel} />
+      <div className="card">
+        <Trouble mark={isGone ? 'search' : 'warning'} title={isGone ? 'There is nothing here' : 'This could not be loaded'} message={error.message} again={isGone ? undefined : again}>
+          {isGone && from !== undefined && (
+            <a className="button" {...linkTo(lastAt(from.to))}>
+              Back to {from.label}
+            </a>
+          )}
+        </Trouble>
+      </div>
+    </>
+  );
+}
+
+export function Drawn({ screen, from, panel }: { screen: Answer; from?: MenuItem | undefined; panel: string }) {
   const beside = screen.blocks.filter((block) => block.is === 'aside');
   const main = screen.blocks.filter((block) => block.is !== 'aside');
   const body = (
     <div className={beside.length === 0 ? '' : 'beside'}>
-      <div>
-        <Blocks blocks={main} />
+      <div className="stack">
+        <Cards blocks={main} />
       </div>
       {beside.length > 0 && (
-        <div>
-          <Blocks blocks={beside} />
+        <div className="stack">
+          <Cards blocks={beside} />
         </div>
       )}
     </div>
   );
   return (
     <>
-      <Title text={screen.title} panel={panel} />
+      <Title text={screen.title} from={from} panel={panel} />
       {screen.form === undefined ? (
         body
       ) : (
@@ -77,41 +83,53 @@ export function Drawn({ screen, panel }: { screen: Answer; panel: string }) {
 }
 
 /** The screen's heading. A new screen is told to a screen reader by going to it. */
-export function Title({ text, panel }: { text: string; panel: string }) {
+export function Title({ text, from, panel }: { text: string; from?: MenuItem | undefined; panel: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     document.title = `${text} · ${panel}`;
-    if (document.activeElement === null || document.activeElement === document.body || document.activeElement.closest('nav')) {
+    const { activeElement } = document;
+    if (activeElement === null || activeElement === document.body || activeElement.closest('nav') !== null) {
       heading.current?.focus({ preventScroll: true });
     }
   }, [text, panel]);
   return (
-    <h1 ref={heading} tabIndex={-1}>
-      {text}
-    </h1>
+    <div className="heading">
+      {from !== undefined && <Crumb to={from} />}
+      <h1 ref={heading} tabIndex={-1}>
+        {text}
+      </h1>
+    </div>
   );
 }
 
-/** Stands where a resource's list will: a row is opened by its key until there is one. */
-export function BeforeLists({ to, label, panel }: { to: string; label: string; panel: string }) {
-  const open = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const key = String(new FormData(event.currentTarget).get('key') ?? '').trim();
-    if (key !== '') go(`${to}/${encodeURIComponent(key)}`);
-  };
+/** The way back to the list, as it was left. */
+function Crumb({ to }: { to: MenuItem }) {
   return (
-    <>
-      <Title text={label} panel={panel} />
-      <form onSubmit={open}>
-        <div className="field key">
-          <label htmlFor="key">Key</label>
-          <div className="input-group">
-            <input id="key" name="key" autoComplete="off" placeholder="1" aria-describedby="key-help" />
-            <button>Open</button>
+    <a className="crumb" {...linkTo(lastAt(to.to))}>
+      <MarkOf mark="back" />
+      {to.label}
+    </a>
+  );
+}
+
+function Bones() {
+  return (
+    <div role="status" className="stack">
+      <span className="sr-only">Loading</span>
+      {[6, 4].map((count) => (
+        <div key={count} className="card">
+          <div className="body fits">
+            <div className="grid" data-columns={count === 6 ? 2 : 4}>
+              {Array.from({ length: count }, (_, index) => (
+                <div key={index} className="item">
+                  <span className="bone label" />
+                  <span className="bone" />
+                </div>
+              ))}
+            </div>
           </div>
-          <small id="key-help">The list comes with the next step. Until then a row is opened by its key.</small>
         </div>
-      </form>
-    </>
+      ))}
+    </div>
   );
 }

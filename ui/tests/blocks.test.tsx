@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { Frame } from '../src/Frame';
+import { Frame, grouped } from '../src/Frame';
 import type { Block, Panel, Screen } from '../src/protocol';
 import { Drawn } from '../src/Screen';
 import { draw } from './setup';
@@ -11,7 +11,6 @@ const example = <Answer,>(name: string): Answer => JSON.parse(readFileSync(new U
 
 const flat = (blocks: Block[]): Block[] => blocks.flatMap((block) => ('in' in block ? [block, ...flat(block.in)] : [block]));
 
-window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof matchMedia;
 
 describe('the examples PHP wrote', () => {
   for (const file of readdirSync(folder)) {
@@ -40,11 +39,11 @@ describe('the examples PHP wrote', () => {
 describe('a row', () => {
   it('says in words what a mark, a picture and a hint say', async () => {
     const page = await draw(<Drawn screen={example<Screen>('row')} panel="Deck" />);
-    expect(page.querySelector('.mark.ok')?.getAttribute('aria-hidden')).toBe('true');
-    expect(page.querySelector('.mark.ok + .sr-only')?.textContent).toBe('Yes');
+    expect(page.querySelector('.toned.green .mark')?.getAttribute('aria-hidden')).toBe('true');
+    expect(page.querySelector('.toned.green')?.textContent).toBe('Yes');
     expect(page.querySelector('img')?.alt).toBe('Picture');
     expect(page.querySelector('[data-tip="22 Dec 2026, 09:00"]')?.textContent).toBe('3 hours ago (22 Dec 2026, 09:00)');
-    expect(page.querySelector('.badge')?.className).toBe('badge accent');
+    expect(page.querySelector('.badge')?.className).toBe('badge amber');
     expect(page.querySelector('details')?.open).toBe(false);
   });
 
@@ -60,11 +59,20 @@ describe('the frame', () => {
   it('marks where one is, a row\'s page included', async () => {
     const panel = example<Panel>('panel');
     const page = await draw(
-      <Frame panel={panel} address="/r/players/3">
+      <Frame panel={panel} path="/r/players/3" leave={async () => {}}>
         content
       </Frame>,
     );
-    expect([...page.querySelectorAll('nav a')].map((link) => link.textContent)).toEqual(panel.menu.map((item) => item.label));
+    expect([...page.querySelectorAll('nav a')].map((link) => link.querySelector('span')?.textContent)).toEqual(grouped(panel.menu).flatMap(({ items }) => items.map((item) => item.label)));
     expect(page.querySelector('[aria-current]')?.textContent).toBe('Players');
+  });
+  it('puts the items of a group together, where its first one is', () => {
+    const item = (label: string, group?: string) => ({ label, to: `/r/${label}`, ...(group === undefined ? {} : { group }) });
+    const groups = grouped([item('home'), item('players', 'Library'), item('tickets', 'Help'), item('games', 'Library')]);
+    expect(groups.map(({ group, items }) => [group, items.map(({ label }) => label)])).toEqual([
+      [undefined, ['home']],
+      ['Library', ['players', 'games']],
+      ['Help', ['tickets']],
+    ]);
   });
 });

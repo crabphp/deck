@@ -1,36 +1,143 @@
 import { useSyncExternalStore, type MouseEvent } from 'react';
 import { root } from './api';
 
+/**
+ * What the browser's history keeps with an address and the address does not
+ * say: where on the page one was, and what a list inside the page was set to.
+ */
+export interface Kept {
+  /** How far the page was scrolled. */
+  y?: number;
+  /** The link one left by, to stand on it again after going back. */
+  at?: string;
+  /** For each list of the page, by its id ("" for the page's own), what is not in the address. */
+  lists?: Record<string, KeptList>;
+}
+
+export interface KeptList {
+  /** The list's query, when it is not the address's own. */
+  query?: string;
+  /** The pages before this one: the cursor each began at, and how many rows it had. */
+  trail?: Step[];
+}
+
+export interface Step {
+  after: string;
+  rows: number;
+}
+
 const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((listener) => listener());
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  window.addEventListener('popstate', listener);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener('popstate', listener);
-  };
+  return () => listeners.delete(listener);
 }
 
+export const kept = (): Kept => (history.state as Kept | null) ?? {};
+
+/** Writes what the history keeps with the address one is at. */
+const keep = (change: Kept) => history.replaceState({ ...kept(), ...change }, '');
+
 /** The screen's address beneath the panel's own: "/r/players/1", or "/" for none. */
-export const useAddress = (): string =>
-  useSyncExternalStore(subscribe, () => `/${location.pathname.slice(root().length)}`);
+const path = (): string => `/${location.pathname.slice(root().length)}`;
+const query = (): string => location.search.slice(1);
+
+export const usePath = (): string => useSyncExternalStore(subscribe, path);
+export const useQuery = (): string => useSyncExternalStore(subscribe, query);
+export const useKept = (): Kept | null => useSyncExternalStore(subscribe, () => history.state as Kept | null);
+
+/** Where one is, with the query: what a link to this very screen says. */
+export const here = (): string => path() + location.search;
 
 /** A screen's address in the browser. */
-export const href = (to: string): string => root() + to.replace(/^\//, '');
+export const href = (to: string): string => root() + to.replace(/^\/+/, '');
 
-export function go(to: string, replace = false): void {
-  history[replace ? 'replaceState' : 'pushState'](null, '', href(to));
-  if (!replace) window.scrollTo(0, 0);
+/** The last address of each screen, so that the way back to a list leads to it as it was. */
+const last = new Map<string, string>();
+export const lastAt = (to: string): string => last.get(to) ?? to;
+export const forgetAddresses = (): void => last.clear();
+
+export function go(to: string, options: { replace?: boolean; state?: Kept } = {}): void {
+  const { replace = false, state = {} } = options;
+  const from = path();
+  if (replace) history.replaceState(state, '', href(to));
+  else {
+    restoring?.();
+    const link = document.activeElement?.closest('a')?.id;
+    keep({ y: window.scrollY, ...(link ? { at: link } : {}) });
+    history.pushState(state, '', href(to));
+    // The same screen with another query stays where it is.
+    if (path() !== from) window.scrollTo(0, 0);
+  }
+  last.set(path(), here());
   tell();
+}
+
+/** Another setting of a list, in the same entry of the history. */
+export function amend(change: Kept): void {
+  keep(change);
+  tell();
+}
+
+let restoring: (() => void) | undefined;
+
+/**
+ * After going back the page is as long as before only when its parts have
+ * come, so it is moved again each time it grows, until it is where it was or
+ * the person moves it.
+ */
+function restore({ y = 0, at }: Kept): void {
+  restoring?.();
+  const move = () => {
+    window.scrollTo(0, y);
+    const link = at === undefined ? null : document.getElementById(at);
+    if (link !== null && (document.activeElement === document.body || document.activeElement?.tagName === 'H1')) {
+      link.focus({ preventScroll: true });
+    }
+    if (Math.abs(window.scrollY - y) < 2 && (at === undefined || link !== null)) stop();
+  };
+  const grows = new ResizeObserver(() => move());
+  const people = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+  const stop = () => {
+    grows.disconnect();
+    clearTimeout(end);
+    people.forEach((event) => window.removeEventListener(event, stop));
+    restoring = undefined;
+  };
+  const end = setTimeout(stop, 5000);
+  people.forEach((event) => window.addEventListener(event, stop, { passive: true }));
+  restoring = stop;
+  grows.observe(document.body);
+}
+
+/** Listens to the browser's own ways of moving. Called once. */
+export function follow(): void {
+  history.scrollRestoration = 'manual';
+  last.set(path(), here());
+  window.addEventListener('popstate', () => {
+    last.set(path(), here());
+    tell();
+    restore(kept());
+  });
+  // Leaving by the back button or by loading again gives no time to write where one is, so it is written after each move.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  window.addEventListener(
+    'scroll',
+    () => {
+      clearTimeout(timer);
+      if (restoring === undefined) timer = setTimeout(() => keep({ y: window.scrollY }), 120);
+    },
+    { passive: true },
+  );
+  if (kept().y !== undefined) restore(kept());
 }
 
 /** What a link to a screen needs. A click that asks for a new tab is the browser's. */
 export const linkTo = (to: string) => ({
   href: href(to),
   onClick: (event: MouseEvent) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     go(to);
   },

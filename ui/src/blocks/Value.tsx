@@ -1,54 +1,39 @@
-import { useState, type ReactNode } from 'react';
-import type { Color, Mark, Value } from '../protocol';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { linkTo } from '../address';
+import { root } from '../api';
+import { MarkOf } from '../Marks';
+import type { Value } from '../protocol';
 
-/** The shared look's name for each colour. */
-const COLORS: Record<Color, string> = {
-  gray: '',
-  amber: 'accent',
-  green: 'ok',
-  orange: 'warn',
-  red: 'danger',
-  blue: 'info',
-};
-
-/** The shared look has no drawn icons: a mark is a character of its typeface. */
-const MARKS: Partial<Record<Mark, string>> = {
-  yes: '✓',
-  no: '✗',
-  info: 'i',
-  warning: '!',
-  star: '*',
-  dot: '●',
-  up: '▲',
-  down: '▼',
-};
-
-export const colorClass = (color: Color | undefined): string => (color === undefined ? '' : COLORS[color]);
-
-export function MarkOf({ mark, color }: { mark: Mark; color?: Color | undefined }) {
-  return (
-    <span className={`mark ${colorClass(color)}`} aria-hidden="true">
-      {MARKS[mark]}
-    </span>
-  );
+/** An address within the panel is gone to without loading everything again. */
+function linkOf(address: string) {
+  return address.startsWith(root()) ? linkTo(address.slice(root().length - 1)) : { href: address };
 }
 
-/** A value in words, with all that is said about it. */
-export function ValueText({ value, children }: { value: Value; children?: ReactNode }) {
+/**
+ * A value in words, with all that is said about it.
+ *
+ * @param inLink Whether it stands in a link already: then it is none itself, and is reached with that.
+ */
+export function ValueText({ value, inLink = false, children }: { value: Value; inLink?: boolean; children?: ReactNode }) {
   let shown = children ?? value.text;
-  if (value.badge !== undefined) shown = <span className={`badge ${colorClass(value.badge)}`}>{shown}</span>;
-  else if (value.color !== undefined) shown = <span className={`toned ${colorClass(value.color)}`}>{shown}</span>;
-  if (value.link !== undefined) shown = <a href={value.link}>{shown}</a>;
   if (value.icon !== undefined && children === undefined) {
     shown = (
       <>
-        <MarkOf mark={value.icon} color={value.color} /> {shown}
+        <MarkOf mark={value.icon} />
+        <span>{shown}</span>
       </>
     );
   }
+  const iconed = value.icon !== undefined && children === undefined ? 'iconed' : '';
+  if (value.badge !== undefined) shown = <span className={`badge ${value.badge}`}>{shown}</span>;
+  else if (value.color !== undefined || iconed !== '') {
+    shown = <span className={`${iconed} ${value.color === undefined ? '' : `toned ${value.color}`}`.trim()}>{shown}</span>;
+  }
+  const links = value.link !== undefined && !inLink;
+  if (links) shown = <a {...linkOf(value.link ?? '')}>{shown}</a>;
   return (
     <>
-      <Tip tip={value.tip} reachable={value.link === undefined}>
+      <Tip tip={value.tip} reachable={!links && !inLink}>
         {shown}
       </Tip>
       {value.copy !== undefined && <Copy text={value.copy} />}
@@ -61,16 +46,16 @@ function Tip({ tip, reachable, children }: { tip: string | undefined; reachable:
   if (tip === undefined) return children;
   return (
     <span data-tip={tip} {...(reachable ? { tabIndex: 0 } : {})}>
-      <span>
-        {children}
-        <span className="sr-only"> ({tip})</span>
-      </span>
+      {children}
+      <span className="sr-only"> ({tip})</span>
     </span>
   );
 }
 
 export function Copy({ text }: { text: string }) {
-  const [said, say] = useState('Copy');
+  const [said, say] = useState<'Copy' | 'Copied' | 'Could not copy'>('Copy');
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -78,11 +63,15 @@ export function Copy({ text }: { text: string }) {
     } catch {
       say('Could not copy');
     }
-    setTimeout(() => say('Copy'), 2000);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => say('Copy'), 2000);
   };
   return (
-    <button type="button" className="quiet copy" onClick={() => void copy()}>
-      <span aria-live="polite">{said}</span>
+    <button type="button" className={`plain copy ${said === 'Copied' ? 'done' : ''}`} onClick={() => void copy()} {...(said === 'Copy' ? {} : { 'data-tip': said })}>
+      <MarkOf mark={said === 'Copied' ? 'yes' : said === 'Copy' ? 'copy' : 'no'} />
+      <span className="sr-only" aria-live="polite">
+        {said}
+      </span>
     </button>
   );
 }

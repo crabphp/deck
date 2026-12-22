@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
+import { MarkOf } from '../Marks';
 import type { CodeBlock, IconBlock, ImageBlock, TextBlock } from '../protocol';
-import { Copy, MarkOf, ValueText } from './Value';
+import { Copy, ValueText } from './Value';
 
 type Showing = TextBlock | ImageBlock | IconBlock | CodeBlock;
 
-function Item({ block, children }: { block: Showing; children: ReactNode }) {
+function Item({ block, wide = false, children }: { block: Showing; wide?: boolean; children: ReactNode }) {
   return (
-    <dl className="item">
+    <dl className={wide ? 'item wide' : 'item'}>
       <dt>{block.label}</dt>
-      <dd>{block.value === null ? <span className="faint">{block.placeholder ?? '—'}</span> : children}</dd>
-      {block.help !== undefined && <dd className="muted">{block.help}</dd>}
+      <dd>{block.value === null ? <span className="none">{block.placeholder ?? '—'}</span> : children}</dd>
+      {block.help !== undefined && <dd className="help">{block.help}</dd>}
     </dl>
   );
 }
@@ -29,20 +30,7 @@ export function Text({ block }: { block: TextBlock }) {
 
 export function Icon({ block }: { block: IconBlock }) {
   const { value } = block;
-  return (
-    <Item block={block}>
-      {value !== null && (
-        <ValueText value={value}>
-          {value.icon === undefined ? undefined : (
-            <>
-              <MarkOf mark={value.icon} color={value.color} />
-              <span className="sr-only">{value.text}</span>
-            </>
-          )}
-        </ValueText>
-      )}
-    </Item>
-  );
+  return <Item block={block}>{value !== null && <ValueText value={value} />}</Item>;
 }
 
 export function Image({ block }: { block: ImageBlock }) {
@@ -62,15 +50,27 @@ export function Image({ block }: { block: ImageBlock }) {
 export function Code({ block }: { block: CodeBlock }) {
   const { value } = block;
   return (
-    <Item block={block}>
+    <Item block={block} wide>
       {value !== null && (
-        <>
+        <div className="coded">
           <pre tabIndex={0} role="region" aria-label={block.label}>
             <code>{value.text}</code>
           </pre>
           {value.copy !== undefined && <Copy text={value.copy} />}
-        </>
+        </div>
       )}
     </Item>
+  );
+}
+
+/** A mark in a list stands alone, and its word is said to whoever does not see it. */
+export function MarkAlone({ value }: { value: { text: string; icon?: Parameters<typeof MarkOf>[0]['mark'] } }) {
+  return value.icon === undefined ? (
+    value.text
+  ) : (
+    <>
+      <MarkOf mark={value.icon} />
+      <span className="sr-only">{value.text}</span>
+    </>
   );
 }

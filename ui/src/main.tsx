@@ -1,13 +1,17 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '../design/css/tokens.css';
-import '../design/css/base.css';
-import '../design/css/components.css';
-import './deck.css';
+import './css/tokens.css';
+import './css/base.css';
+import './css/frame.css';
+import './css/blocks.css';
+import './css/form.css';
+import './css/list.css';
+import { follow } from './address';
 import { App } from './App';
 
 const place = document.getElementById('deck');
 if (place === null) throw new Error('The page has no place for the panel.');
+follow();
 createRoot(place).render(
   <StrictMode>
     <App />

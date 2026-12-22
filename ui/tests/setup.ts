@@ -1,13 +1,17 @@
 import { act, type ReactNode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, type Root } from 'react-dom/client';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let before: Root | undefined;
+
 /** Draws into a page of its own, and gives where it was drawn. */
 export async function draw(what: ReactNode): Promise<HTMLElement> {
+  await act(async () => before?.unmount());
   document.body.replaceChildren();
   const place = document.body.appendChild(document.createElement('div'));
-  await act(async () => createRoot(place).render(what));
+  const root = (before = createRoot(place));
+  await act(async () => root.render(what));
   return place;
 }
 
@@ -20,3 +24,28 @@ export async function type(field: Element | null, value: string): Promise<void> 
     field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
   });
 }
+
+/** What the page's own browser has and jsdom has not. A part that waits to be seen waits until a test says it is. */
+class Watch {
+  static readonly all: Watch[] = [];
+  constructor(private readonly see: (entries: { isIntersecting: boolean }[]) => void) {
+    Watch.all.push(this);
+  }
+  observe() {}
+  disconnect() {
+    Watch.all.splice(Watch.all.indexOf(this), 1);
+  }
+  static seen = () => act(async () => [...Watch.all].forEach((watch) => watch.see([{ isIntersecting: true }])));
+}
+class Resize {
+  observe() {}
+  disconnect() {}
+}
+Object.assign(globalThis, { IntersectionObserver: Watch, ResizeObserver: Resize });
+window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof matchMedia;
+document.head.append(Object.assign(document.createElement('base'), { href: '/' }));
+window.scrollTo = () => {};
+Element.prototype.checkVisibility ??= () => true;
+HTMLDialogElement.prototype.close ??= () => {};
+/** The parts of the page have come into view. */
+export const comeIntoView = Watch.seen;

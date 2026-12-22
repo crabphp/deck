@@ -24,14 +24,12 @@ export function Form({ start, blocks, children }: { start: FormStart; blocks: Bl
     <form noValidate onSubmit={(event) => event.preventDefault()}>
       <div aria-live="polite">
         {view.trouble !== null && (
-          <div className="note warn">
-            <p>
-              Not up to date. {view.trouble} What you wrote is kept.{' '}
-              <button type="button" onClick={() => form.retry()}>
-                Try again
-              </button>
-            </p>
-          </div>
+          <p className="note orange">
+            Not up to date. {view.trouble} What you wrote is kept.{' '}
+            <button type="button" className="button" onClick={() => form.retry()}>
+              Try again
+            </button>
+          </p>
         )}
       </div>
       <FormContext value={{ form, view }}>{children}</FormContext>

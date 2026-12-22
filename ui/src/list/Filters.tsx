@@ -1,0 +1,86 @@
+import { useRef, type RefObject } from 'react';
+import { MarkOf } from '../Marks';
+import type { Column, Filter } from '../protocol';
+import { saysOf } from './query';
+
+/** @param set Called with null to take a filter off. */
+export function Filters({ filters, set }: { filters: Filter[]; set: (filter: Filter, value: string | null) => void }) {
+  return filters.map((filter) => <One key={filter.name} filter={filter} set={(value) => set(filter, value)} />);
+}
+
+/**
+ * A filter is the choice and the chip in one. The choice is the browser's
+ * own, laid over the words, so that a phone and a keyboard have what they know.
+ */
+function One({ filter, set }: { filter: Filter; set: (value: string | null) => void }) {
+  const control = useRef<HTMLElement>(null);
+  const isSet = filter.value !== null;
+  const off = isSet && (
+    <button
+      type="button"
+      className="plain off"
+      aria-label={`Remove the filter ${filter.label}`}
+      onClick={() => {
+        set(null);
+        // This button goes, and whoever pressed it by keyboard stays at the filter.
+        control.current?.focus();
+      }}
+    >
+      <MarkOf mark="close" />
+    </button>
+  );
+  if (filter.is === 'toggle') {
+    return (
+      <div className={`filter ${isSet ? 'set' : ''}`}>
+        <button ref={control as RefObject<HTMLButtonElement | null>} type="button" className="face" aria-pressed={isSet} onClick={() => set(isSet ? null : '1')}>
+          <span className="words">{filter.label}</span>
+        </button>
+        {off}
+      </div>
+    );
+  }
+  const options = filter.is === 'yes-no' ? [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] : (filter.options ?? []);
+  return (
+    <div className={`filter ${isSet ? 'set' : ''}`}>
+      <span className="face" aria-hidden="true">
+        <span className="words">{isSet ? `${filter.label}: ${saysOf(filter)}` : filter.label}</span>
+        {!isSet && <MarkOf mark="chevron" />}
+      </span>
+      <select ref={control as RefObject<HTMLSelectElement | null>} aria-label={`Filter by ${filter.label}`} value={filter.value ?? ''} onChange={(event) => set(event.target.value === '' ? null : event.target.value)}>
+        <option value="">Any</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {off}
+    </div>
+  );
+}
+
+/** Where rows are cards there are no heads to press, so the order is a choice of its own. */
+export function SortBy({ columns, sort, set }: { columns: Column[]; sort: string | null; set: (sort: string) => void }) {
+  const sortable = columns.filter((column) => column.sortable === true);
+  if (sortable.length === 0) return null;
+  const now = sortable.find((column) => column.name === sort?.replace(/^-/, ''));
+  return (
+    <div className="filter">
+      <span className="face" aria-hidden="true">
+        <span className="words">{now === undefined ? 'Sort' : now.label}</span>
+        <MarkOf mark={now === undefined ? 'chevron' : 'ascending'} className={sort?.startsWith('-') === true ? 'turned' : ''} />
+      </span>
+      <select aria-label="Sort by" value={now === undefined ? '' : (sort ?? '')} onChange={(event) => set(event.target.value)}>
+        {now === undefined && <option value="">Sort by…</option>}
+        {sortable.flatMap((column) => [
+          <option key={column.name} value={column.name}>
+            {column.label}, ascending
+          </option>,
+          <option key={`-${column.name}`} value={`-${column.name}`}>
+            {column.label}, descending
+          </option>,
+        ])}
+      </select>
+    </div>
+  );
+}
