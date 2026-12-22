@@ -116,7 +116,7 @@ $measured = [
     'A page of 13 parts, without them' => ['GET', '/admin/api/p/growth'],
     '  its numbers, their report kept' => ['GET', '/admin/api/part?page=growth&id=0'],
     '  a chart of 6 series on 60 days' => ['GET', '/admin/api/part?page=growth&id=3&filter[days]=60'],
-    '  a table of 15 rows' => ['GET', '/admin/api/part?page=growth&id=7'],
+    '  a table of 10 rows' => ['GET', '/admin/api/part?page=growth&id=7'],
     '  a list' => ['GET', '/admin/api/part?page=growth&id=12'],
     'A form' => ['GET', '/admin/api/r/news/new'],
     'A live change' => ['POST', '/admin/api/live', $change],

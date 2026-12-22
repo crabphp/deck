@@ -267,7 +267,7 @@ final readonly class GrowthReport
                 ->groupBy('games.title')
                 ->orderBy('players', 'desc')
                 ->orderBy('games.title')
-                ->limit(15);
+                ->limit(10);
             if ($days !== null) {
                 $query->where('games.played_at', '>=', $this->day($days - 1));
             }
@@ -335,7 +335,7 @@ final readonly class GrowthReport
             $focus[] = [
                 'text' => 'Fewer players joined than in the days before.',
                 'why' => 'came',
-                'weight' => 'high',
+                'weight' => 'High',
             ];
         }
         $pays = array_filter(array_column(array_column($funnel, 'steps'), 'Pays'), is_float(...));
@@ -343,13 +343,13 @@ final readonly class GrowthReport
             $focus[] = [
                 'text' => 'Some months brought players who pay, and others did not.',
                 'why' => 'funnel',
-                'weight' => 'high',
+                'weight' => 'High',
             ];
         }
         $focus[] = [
             'text' => $this->systems()[0]['system'] . ' is what most games are for.',
             'why' => 'systems',
-            'weight' => 'low',
+            'weight' => 'Low',
         ];
         return $focus;
     }

@@ -33,39 +33,10 @@
             "every": 60
         },
         {
-            "is": "section",
+            "is": "table",
+            "id": "5",
             "title": "What there is to try",
-            "text": "Each screen has something of its own.",
-            "in": [
-                {
-                    "is": "note",
-                    "text": "Growth: a report with one filter for all of it, parts that load as they are seen, and links from one to another."
-                },
-                {
-                    "is": "note",
-                    "text": "Players: search, sort by any head, filter, and open one. Player 1 has the longest page, and player 3 is banned. Ban one with a reason: a player on Pro is not banned without."
-                },
-                {
-                    "is": "note",
-                    "text": "Tickets: reply to one, close several at once, open one again."
-                },
-                {
-                    "is": "note",
-                    "text": "Games: choose some and find their boxart, which goes on while you do something else. One in seven has none."
-                },
-                {
-                    "is": "note",
-                    "text": "Catalogue: a game with its releases, its box and its tags in one form. Two releases cannot have one SHA-1."
-                },
-                {
-                    "is": "note",
-                    "text": "News: the title writes the slug, the kind changes the sections, and what is published needs a text and a date."
-                },
-                {
-                    "is": "note",
-                    "text": "Saves: nothing is said in PHP but the model."
-                }
-            ]
+            "wide": true
         }
     ],
     "actions": []

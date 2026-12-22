@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Demo\Admin;
 
 use Crab\Deck\Layout\Note;
-use Crab\Deck\Layout\Section;
 use Crab\Deck\Page;
 use Crab\Deck\Person;
 use Crab\Deck\Report\Chart;
 use Crab\Deck\Report\Stat;
 use Crab\Deck\Report\Stats;
+use Crab\Deck\Show\Text;
 use Crab\Deck\Table\Related;
 use Crab\Deck\Table\Table;
 use Crab\Tide\ModelQuery;
@@ -18,6 +18,51 @@ use Demo\GrowthReport;
 
 final class Welcome extends Page
 {
+    private const array SCREENS = [
+        [
+            'screen' => 'Growth',
+            'to' => '/p/growth',
+            'for' => 'admin',
+            'try' => 'Change the period, or the days of one chart. Follow a link under "What to do next".',
+        ],
+        [
+            'screen' => 'Players',
+            'to' => '/r/players',
+            'for' => 'all',
+            'try' => 'Search, sort by any head, and open one. Player 1 has the longest page, and player 3 is banned.',
+        ],
+        [
+            'screen' => 'Tickets',
+            'to' => '/r/tickets',
+            'for' => 'all',
+            'try' => 'Reply to one, close several at once, open one again.',
+        ],
+        [
+            'screen' => 'Games',
+            'to' => '/r/games',
+            'for' => 'admin',
+            'try' => 'Choose some and find their boxart, which goes on while you do something else. One in seven has none.',
+        ],
+        [
+            'screen' => 'Catalogue',
+            'to' => '/r/catalogue',
+            'for' => 'admin',
+            'try' => 'Edit a game with its releases, tags and box, whose picture you can cut.',
+        ],
+        [
+            'screen' => 'News',
+            'to' => '/r/news',
+            'for' => 'admin',
+            'try' => 'Write one: the title writes its address, and what is published needs a text and a date.',
+        ],
+        [
+            'screen' => 'Saves',
+            'to' => '/r/saves',
+            'for' => 'admin',
+            'try' => 'Nothing is said of this one in PHP but its model.',
+        ],
+    ];
+
     public string $label = 'Home';
     public string $mark = 'home-01';
 
@@ -64,27 +109,17 @@ final class Welcome extends Page
                 )
                 ->wide()
                 ->every(60),
-            Section::make('What there is to try')
+            Table::make('What there is to try')
                 ->text('Each screen has something of its own.')
-                ->schema(
-                    Note::make(
-                        'Growth: a report with one filter for all of it, parts that load as they are seen, and links from one to another.',
-                    )->visible(self::isAdmin(...)),
-                    Note::make(
-                        'Players: search, sort by any head, filter, and open one. Player 1 has the longest page, and player 3 is banned. Ban one with a reason: a player on Pro is not banned without.',
-                    ),
-                    Note::make('Tickets: reply to one, close several at once, open one again.'),
-                    Note::make(
-                        'Games: choose some and find their boxart, which goes on while you do something else. One in seven has none.',
-                    )->visible(self::isAdmin(...)),
-                    Note::make(
-                        'Catalogue: a game with its releases, its box and its tags in one form. Two releases cannot have one SHA-1.',
-                    )->visible(self::isAdmin(...)),
-                    Note::make(
-                        'News: the title writes the slug, the kind changes the sections, and what is published needs a text and a date.',
-                    )->visible(self::isAdmin(...)),
-                    Note::make('Saves: nothing is said in PHP but the model.')->visible(self::isAdmin(...)),
-                ),
+                ->rows(static fn(Person $person): array => array_values(array_filter(
+                    self::SCREENS,
+                    static fn(array $row): bool => $row['for'] === 'all' || $person->id === 'admin',
+                )))
+                ->columns(
+                    Text::make('screen')->link(static fn(array $row): string => $row['to']),
+                    Text::make('try')->label('Try this'),
+                )
+                ->wide(),
         ];
     }
 

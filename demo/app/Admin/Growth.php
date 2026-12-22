@@ -202,7 +202,7 @@ final class Growth extends Page
                     Text::make('text')
                         ->label('What')
                         ->link(static fn(array $row): string => "#{$row['why']}"),
-                    Text::make('weight')->label('Weight')->badge(['high' => 'red', 'low' => 'gray']),
+                    Text::make('weight')->label('Weight')->badge(['High' => 'red', 'Low' => 'gray']),
                 )
                 ->anchor('focus'),
             Related::make('newest', Players::class)
