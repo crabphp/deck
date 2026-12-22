@@ -49,7 +49,7 @@ How what Rebit's admin is written with in Filament is written in Deck. It is for
 | `->description(fn ...)` under a value | A column of its own |
 | `->wrap()` | Nothing |
 | `->counts('saves')` | `#[Count('saves')] public int $saves_count;` in the model, and `Text::make('saves_count')` |
-| `IconColumn::make()->boolean()` | `Icon::make()->yesNo()` |
+| `IconColumn::make()->boolean()` | `Icon::make()->yesNo()`. Of a date or a text it says whether there is one |
 | `ImageColumn::make('avatar')->defaultImageUrl(...)` | `Image::make('avatar')->fallback(fn (User $user): string => ...)` |
 | `->recordUrl(fn ...)` | `$table->rowLink(fn (User $user): string => Users::to($user->id))` |
 | `->defaultSort('id', 'desc')`, `->emptyStateHeading()` | `->defaultSort('id', 'desc')`, `->empty('...')` |

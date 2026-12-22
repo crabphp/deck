@@ -400,6 +400,25 @@ final class DescribedTest extends PanelTestCase
         self::assertSame('/r/library/1', $api->get('/admin/api/r/library?sort=')->json('rows.1.links.view'));
     }
 
+    public function testARowIsDeletedOnlyAsItsPageDeletesIt(): void
+    {
+        Library::$infolist = static fn(Infolist $infolist): Infolist => $infolist
+            ->schema(Text::make('title'))
+            ->actions(DeleteAction::make()->run(static fn(Book $book) => $book->save(['title' => 'Kept']))->done(
+                'Not gone',
+            ));
+        $api = $this->api($this->app([Library::class]));
+        self::assertSame('Not gone', $api->delete('/admin/api/r/library/1')->assertStatus(200)->json('message'));
+        self::assertSame('Kept', Book::find(1)?->title);
+        Library::$infolist = static fn(Infolist $infolist): Infolist => $infolist
+            ->schema(Text::make('title'))
+            ->actions();
+        $this
+            ->api($this->app([Library::class]))
+            ->delete('/admin/api/r/library/1')
+            ->assertStatus(404);
+    }
+
     public function testARowOutsideTheQueryCannotBeNamed(): void
     {
         $app = $this->app([Signed::class]);

@@ -16,13 +16,25 @@ use Crab\Tide\DescribedColumn;
  */
 class Icon extends Show
 {
+    /**
+     * Whether it says that there is a value, and not which.
+     */
+    private bool $holds = false;
+
     public function is(): string
     {
         return 'icon';
     }
 
+    public function read(Given $given): mixed
+    {
+        $value = parent::read($given);
+        return $this->holds ? $value !== null : $value;
+    }
+
     /**
-     * A tick for yes and a cross for no.
+     * A tick for yes and a cross for no. A property that is not yes or no itself is yes when it holds something, as in a
+     * YesNoFilter: Icon::make('banned_at')->yesNo().
      */
     public function yesNo(): static
     {
@@ -48,8 +60,11 @@ class Icon extends Show
     protected function check(Place $place, DescribedColumn $column): void
     {
         $yesNo = $this->option('yesNo', false) === true;
-        if ($yesNo && !in_array($column->type, [Field::BOOL, Field::MIXED], true)) {
-            throw $place->mistake("{$this->named()} is yesNo(), and the property is {$column->type}, not bool.");
+        $this->holds = $yesNo && !in_array($column->type, [Field::BOOL, Field::MIXED], true);
+        if ($this->holds && !$column->nullable) {
+            throw $place->mistake(
+                "{$this->named()} is yesNo(), and the property is {$column->type}, not bool, and always has a value.",
+            );
         }
         if ($yesNo === ($this->option('icon') !== null)) {
             throw $place->mistake(

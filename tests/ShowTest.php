@@ -82,6 +82,10 @@ final class ShowTest extends PanelTestCase
             Icon::make('in_print')->yesNo(),
             ['text' => 'Yes', 'icon' => 'tick-02', 'color' => 'green'],
         ];
+        yield 'an icon for a value there is' => [
+            Icon::make('cover')->yesNo(),
+            ['text' => 'Yes', 'icon' => 'tick-02', 'color' => 'green'],
+        ];
         yield 'an icon by its value' => [
             Icon::make('level')->icon(['hard' => 'alert-02'])->color(['hard' => 'orange']),
             ['text' => 'Hard!', 'icon' => 'alert-02', 'color' => 'orange'],
@@ -103,6 +107,12 @@ final class ShowTest extends PanelTestCase
             ],
         ];
         yield 'code' => [Code::make('title'), ['text' => 'First <b>', 'code' => 'text']];
+    }
+
+    public function testAnIconSaysThatThereIsNoValue(): void
+    {
+        $drawn = $this->drawn(Icon::make('sold_at')->yesNo(), 2);
+        self::assertSame(['text' => 'No', 'icon' => 'cancel-01'], $drawn['value']);
     }
 
     /**

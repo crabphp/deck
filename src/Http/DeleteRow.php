@@ -5,23 +5,19 @@ declare(strict_types=1);
 namespace Crab\Deck\Http;
 
 use Crab\Contracts\Http\Request;
-use Crab\Deck\Access;
+use Crab\Deck\Action\Act;
+use Crab\Deck\Action\Doer;
 use Crab\Deck\Action\Finder;
-use Crab\Deck\Changed;
-use Crab\Deck\Form\Saver;
-use Crab\Deck\Tell;
-use Crab\Http\HttpException;
+use Crab\Deck\Action\Spot;
 
 /**
- * Deletes a row.
+ * Deletes a row as the action on its page does, which may do it in a way of its own. A page without one deletes nothing.
  */
 final readonly class DeleteRow
 {
     public function __construct(
         private Finder $finder,
-        private Access $access,
-        private Saver $saver,
-        private Tell $tell,
+        private Doer $doer,
     ) {}
 
     /**
@@ -29,20 +25,7 @@ final readonly class DeleteRow
      */
     public function handle(string $resource, string $key, Request $request): array
     {
-        $person = Gate::person($request);
-        $described = $this->finder->resource($resource, $person);
-        $given = $this->finder->given($person);
-        $row = $this->finder->row($described, $key, $given);
-        if (
-            !in_array('delete', $described->resource->can, true)
-            || !$this->access->may($person, 'delete', $described->resource, $row)
-        ) {
-            throw new HttpException(404, 'There is no such action here.');
-        }
-        $title = $described->listed->titleOf($row, $given);
-        $id = $described->listed->keyOf($row);
-        $this->saver->delete($row, $described->listed, $given, $described->form);
-        $this->tell->say(new Changed($person, 'delete', $described->resource::class, $id, $title));
-        return ['message' => "{$described->one} deleted", 'to' => $described->listed->address()];
+        $spot = new Spot($resource, $key, 'delete', Act::PAGE);
+        return $this->doer->do($this->finder->action($spot, Gate::person($request)), [$key], null);
     }
 }
