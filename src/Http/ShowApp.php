@@ -19,11 +19,17 @@ final readonly class ShowApp
     private string $path;
     private string $name;
 
+    /**
+     * @var list<string>
+     */
+    private array $images;
+
     public function __construct(
         private Built $built,
         Config $config,
     ) {
         $this->path = rtrim((string) $config->get('deck.path'), '/');
+        $this->images = array_values((array) $config->get('deck.images'));
         $this->name = (string) ($config->get('deck.name') ?? $config->get('app.name'));
     }
 
@@ -46,7 +52,7 @@ final readonly class ShowApp
                 "script-src 'nonce-{$nonce}'",
                 "style-src 'self'",
                 "font-src 'self'",
-                "img-src 'self' https: data:",
+                implode(' ', ["img-src 'self' data:", ...$this->images]),
                 "connect-src 'self'",
                 "base-uri 'self'",
                 "form-action 'self'",

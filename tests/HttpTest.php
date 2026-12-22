@@ -124,13 +124,20 @@ final class HttpTest extends PanelTestCase
 
     public function testThePageLetsNoScriptRunButItsOwn(): void
     {
-        $app = $this->app([], config: ['deck' => ['path' => '/staff', 'name' => 'A "B" <c>']]);
+        $app = $this->app([], config: [
+            'deck' => [
+                'path' => '/staff',
+                'name' => 'A "B" <c>',
+                'images' => ['https://cdn.example.com'],
+            ],
+        ]);
         $page = $app->handle(new Request('GET', '/staff/r/books/new', ['Cookie' => 'deck_theme=light']));
         $html = (string) $page->getBody();
         $policy = $page->getHeaderLine('Content-Security-Policy');
         self::assertSame(200, $page->getStatusCode());
         self::assertSame(1, preg_match("/script-src 'nonce-([^']+)';/", $policy, $match));
         self::assertStringContainsString("default-src 'none'", $policy);
+        self::assertStringContainsString("img-src 'self' data: https://cdn.example.com;", $policy);
         self::assertStringContainsString("frame-ancestors 'none'", $policy);
         self::assertSame(1, substr_count($html, '<script'));
         self::assertStringContainsString('nonce="' . $match[1] . '"', $html);

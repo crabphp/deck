@@ -64,7 +64,7 @@ final class MarkdownTest extends TestCase
     #[DataProvider('texts')]
     public function testTextIsWrittenAsHtml(string $text, string $html): void
     {
-        self::assertSame($html, new Markdown('/admin', false)->html($text));
+        self::assertSame($html, new Markdown('/admin', ['https://e.com'], false)->html($text));
     }
 
     /**
@@ -93,7 +93,7 @@ final class MarkdownTest extends TestCase
     #[DataProvider('attacks')]
     public function testNothingOfTheTextIsATagOrRuns(string $text): void
     {
-        $html = new Markdown('/admin', false)->html($text);
+        $html = new Markdown('/admin', ['https://e.com'], false)->html($text);
         preg_match_all('/<[^>]*>/', $html, $tags);
         foreach ($tags[0] as $tag) {
             self::assertMatchesRegularExpression(
@@ -108,7 +108,7 @@ final class MarkdownTest extends TestCase
     public function testALongAndNastyTextIsWrittenSoon(): void
     {
         foreach ([false, true] as $library) {
-            $this->writes(new Markdown('/admin', $library));
+            $this->writes(new Markdown('/admin', ['https://e.com'], $library));
         }
     }
 
@@ -142,7 +142,7 @@ final class MarkdownTest extends TestCase
     public function testALinkLeadsToTheWebAMailOrThePanel(string $address, ?string $to): void
     {
         foreach ([false, true] as $library) {
-            $html = new Markdown('/admin', $library)->html("[words]({$address})");
+            $html = new Markdown('/admin', ['https://e.com'], $library)->html("[words]({$address})");
             preg_match('/href="([^"]*)"/', $html, $match);
             self::assertSame($to, $match[1] ?? null, $html);
             self::assertStringContainsString('words', $html);
@@ -156,7 +156,7 @@ final class MarkdownTest extends TestCase
     #[DataProvider('attacks')]
     public function testNothingRunsWithTheLibraryEither(string $text): void
     {
-        $html = new Markdown('/admin', true)->html($text);
+        $html = new Markdown('/admin', ['https://e.com'], true)->html($text);
         preg_match_all('/<[^>]*>/', $html, $tags);
         foreach ($tags[0] as $tag) {
             self::assertMatchesRegularExpression(
@@ -169,7 +169,7 @@ final class MarkdownTest extends TestCase
 
     public function testTheLibraryWritesGithubsMarkdown(): void
     {
-        $markdown = new Markdown('/admin', true);
+        $markdown = new Markdown('/admin', ['https://e.com'], true);
         self::assertSame(
             "<p><a rel=\"noopener noreferrer\" target=\"_blank\" href=\"https://e.com\">https://e.com</a> <del>a</del></p>\n",
             $markdown->html('https://e.com ~~a~~'),
@@ -177,6 +177,38 @@ final class MarkdownTest extends TestCase
         self::assertStringContainsString('<td>1</td>', $markdown->html("| a |\n|---|\n| 1 |"));
         self::assertSame("<p>&lt;b&gt;a&lt;/b&gt;</p>\n", $markdown->html('<b>a</b>'));
         self::assertSame("<p>a</p>\n", $markdown->html('![a](data:image/png;base64,x)'));
+    }
+
+    /**
+     * Whoever wrote the text would else learn who reads it, and from where.
+     */
+    public function testAPictureElsewhereIsALinkToIt(): void
+    {
+        foreach ([false, true] as $library) {
+            $markdown = new Markdown('/admin', ['https://e.com'], $library);
+            foreach ([
+                'https://evil.example/a.png',
+                'https://e.com.evil.example/a.png',
+                'http://e.com/a.png',
+                'https://e.com@evil.example/a.png',
+            ] as $address) {
+                $html = $markdown->html("![a cat]({$address})");
+                self::assertStringNotContainsString('<img', $html);
+                self::assertStringContainsString("href=\"{$address}\"", $html);
+                self::assertStringContainsString('>a cat</a>', $html);
+            }
+            self::assertStringContainsString(
+                '>https://evil.example/a.png</a>',
+                $markdown->html('![](https://evil.example/a.png)'),
+            );
+            $in = $markdown->html('[![a cat](https://evil.example/a.png)](https://e.com/cats)');
+            self::assertSame(1, substr_count($in, '<a '), $in);
+            self::assertStringContainsString('>a cat</a>', $in);
+            self::assertStringContainsString(
+                '<img src="https://E.com/a.png"',
+                $markdown->html('![a cat](https://E.com/a.png)'),
+            );
+        }
     }
 
     private static function link(string $to, string $words): string

@@ -57,6 +57,8 @@ use Crab\Http\SameOrigin;
  *     name     what it is called; the application's name when null
  *     session  seconds a session lasts without being used; 12 hours
  *     zone     the time zone dates are shown and written in, "Asia/Ho_Chi_Minh"; the application's, app.timezone, when null
+ *     images   the sites that pictures are shown from beside the application's own, such as that of a CDN: ["https://cdn.example.com"].
+ *              A browser asks no other, and in Markdown a picture elsewhere is a link to it
  *
  * With SchedulePlugin before it, `deck:clean` runs every hour.
  *
@@ -80,12 +82,17 @@ final readonly class DeckPlugin implements Plugin
         $config = $container->get(Config::class);
         $config->defaults(
             'deck',
-            ['path' => '/admin', 'name' => null, 'session' => 43_200, 'zone' => null],
+            ['path' => '/admin', 'name' => null, 'session' => 43_200, 'zone' => null, 'images' => []],
             [
                 'session' => ['type' => 'integer', 'minimum' => 60],
                 'path' => ['type' => 'string', 'pattern' => '^/', 'examples' => ['/admin']],
                 'name' => ['type' => ['string', 'null'], 'minLength' => 1],
                 'zone' => ['type' => ['string', 'null'], 'format' => 'timezone', 'examples' => ['Europe/Paris']],
+                'images' => [
+                    'type' => 'array',
+                    'items' => ['type' => 'string', 'pattern' => '^https?://[a-z0-9.:\\[\\]-]+$'],
+                    'examples' => [['https://cdn.example.com']],
+                ],
             ],
         );
         // The routes below are made of the path, so it is checked before them and not only before serving.
@@ -94,7 +101,10 @@ final readonly class DeckPlugin implements Plugin
         $container->singleton(Icons::class);
         $container->singleton(
             Markdown::class,
-            static fn(): Markdown => new Markdown(rtrim((string) $config->get('deck.path'), '/')),
+            static fn(): Markdown => new Markdown(
+                rtrim((string) $config->get('deck.path'), '/'),
+                array_values((array) $config->get('deck.images')),
+            ),
         );
         $container->get(Definitions::class)->add(new PanelDefinition($this->show, $container));
 

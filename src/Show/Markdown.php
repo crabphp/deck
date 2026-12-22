@@ -9,7 +9,9 @@ namespace Crab\Deck\Show;
  * written: headings, paragraphs, lists, quotes, code, tables, rules, links,
  * pictures and emphasis, as GitHub writes them. HTML in the text is text, and
  * a link leads to the web, to a mail or to a screen of the panel, so what
- * comes out is safe in a page.
+ * comes out is safe in a page. A picture is shown when it is on a site that
+ * `deck.images` names, and is a link to it otherwise: whoever wrote the text
+ * would else be told who reads it, and from where.
  *
  * It is no whole CommonMark. An application that has league/commonmark is
  * given what that makes of the text, in both places.
@@ -33,13 +35,17 @@ final readonly class Markdown
 
     /**
      * @param string $path The panel's own, "/admin", which its addresses are under.
+     * @param list<string> $images The sites whose pictures are shown: "https://cdn.example.com".
      * @param bool|null $library Whether league/commonmark writes it; null when it does where it is installed.
      */
     public function __construct(
         private string $path = '',
+        private array $images = [],
         ?bool $library = null,
     ) {
-        $this->library = $library ?? CommonMark::isInstalled() ? new CommonMark($this->link(...)) : null;
+        $this->library = $library ?? CommonMark::isInstalled()
+            ? new CommonMark($this->link(...), $this->picture(...))
+            : null;
     }
 
     /**
@@ -64,11 +70,15 @@ final readonly class Markdown
     }
 
     /**
-     * Where a picture is; null for what is not on the web.
+     * Where a picture is that is shown; null for one that is not.
      */
-    public static function picture(string $address): ?string
+    public function picture(string $address): ?string
     {
-        return preg_match('~^https?://[^\x00-\x20]+$~iD', trim($address)) === 1 ? trim($address) : null;
+        $address = trim($address);
+        $site = preg_match('~^(https?://[^/?#\x00-\x20\\\\]+)(?:[/?#][^\x00-\x20]*)?$~iD', $address, $match) === 1
+            ? $match[1]
+            : null;
+        return $site !== null && in_array(strtolower($site), $this->images, true) ? $address : null;
     }
 
     public function html(string $text): string
@@ -301,10 +311,10 @@ final readonly class Markdown
         $address = '\(\s*<?([^\s<>()]*(?:\([^\s<>()]*\)[^\s<>()]*)*)>?(?:\s+(?:"[^"]*"|\'[^\']*\'))?\s*\)';
         $text = (string) preg_replace_callback(
             "/!\[([^\]]*)\]{$address}/",
-            static function (array $m) use ($keep): string {
-                $source = self::picture($m[2]);
+            function (array $m) use ($keep): string {
+                $source = $this->picture($m[2]);
                 return $source === null
-                    ? $m[1]
+                    ? '[' . ($m[1] === '' ? $m[2] : $m[1]) . "]({$m[2]})"
                     : $keep('<img src="' . self::plain($source) . '" alt="' . self::plain($m[1]) . '">');
             },
             $text,
@@ -324,7 +334,9 @@ final readonly class Markdown
             "/\[((?:[^\[\]]|\[[^\[\]]*\])*)\]{$address}/",
             function (array $m) use ($link): string {
                 $to = $this->link($m[2]);
-                return $to === null ? $m[1] : implode('', $link($to, $m[1]));
+                // A picture that is not shown is a link, and there is none in another.
+                $in = (string) preg_replace('/\[([^\]]*)\]\([^)]*\)/', '$1', $m[1]);
+                return $to === null ? $in : implode('', $link($to, $in));
             },
             $text,
         );

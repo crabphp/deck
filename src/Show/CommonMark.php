@@ -11,6 +11,7 @@ use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\MarkdownConverter;
+use League\CommonMark\Node\Inline\Text;
 use League\CommonMark\Node\Node;
 
 /**
@@ -25,8 +26,9 @@ final readonly class CommonMark
 
     /**
      * @param \Closure(string): ?string $link What a link in the text leads to; null for nowhere.
+     * @param \Closure(string): ?string $picture Where a picture is that is shown; null for one that is only a link.
      */
-    public function __construct(\Closure $link)
+    public function __construct(\Closure $link, \Closure $picture)
     {
         // Lines and lists within one another are counted, as a text of nothing but ">" would take long.
         $environment = new Environment([
@@ -39,11 +41,12 @@ final readonly class CommonMark
         $environment->addExtension(new GithubFlavoredMarkdownExtension());
         $environment->addEventListener(DocumentParsedEvent::class, static function (DocumentParsedEvent $event) use (
             $link,
+            $picture,
         ): void {
             foreach (iterator_to_array($event->getDocument()->iterator(), false) as $node) {
                 match (true) {
                     $node instanceof Link => self::check($node, $link($node->getUrl())),
-                    $node instanceof Image => self::check($node, Markdown::picture($node->getUrl())),
+                    $node instanceof Image => self::check($node, $picture($node->getUrl()), $link($node->getUrl())),
                     default => null,
                 };
             }
@@ -61,8 +64,23 @@ final readonly class CommonMark
         return $this->converter->convert($text)->getContent();
     }
 
-    private static function check(Link|Image $node, ?string $to): void
+    /**
+     * @param string|null $instead For a picture that is not shown, what a link to it leads to.
+     */
+    private static function check(Link|Image $node, ?string $to, ?string $instead = null): void
     {
+        if ($to === null && $instead !== null && !$node->parent() instanceof Link) {
+            $picture = new Link($instead);
+            foreach (iterator_to_array($node->children(), false) as $child) {
+                $picture->appendChild($child);
+            }
+            if (!$picture->hasChildren()) {
+                $picture->appendChild(new Text($instead));
+            }
+            $node->replaceWith($picture);
+            self::check($picture, $instead);
+            return;
+        }
         if ($to === null) {
             self::unwrap($node);
             return;
