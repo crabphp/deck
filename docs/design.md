@@ -165,9 +165,11 @@ public static function ban(): Action
 
 - One action serves in all the places it is put: a table's rows, many rows, a header, an infolist, a `Section`, a dashboard.
 - `run()` takes a closure or a class with `handle()`. Both are given the row, the form's values as `Data`, the person, and any service by its type.
-- **After:** a message, `Done::saying()`, a refresh, going elsewhere, or an error under a field of its form.
+- **After:** a message, `Done::saying()`, `Done::to(Players::to($id))`, or, thrown, `new Failed('Why')` and `Failed::under('reason', 'Why')` for a field of its form. What is seen is fresh in any case.
 - `queued()` makes a Crab job for each row and shows how far it is. It is for what takes long, such as boxart for 200 games.
-- `visible()` is asked again for each row when it runs.
+- `visible()` and `enabled()` are asked again for each row when it runs. A button pressed twice does its work once.
+- What `$can` allows has its buttons by itself: `CreateAction` at the table's head, `EditAction` and `DeleteAction` on a row's page. Naming others in `headerActions()` or the infolist's `actions()` takes their place.
+- In a related list `CreateAction` opens the form in a dialog, without the field that says whose the row is.
 
 ## Infolists
 
@@ -183,7 +185,7 @@ return $infolist->schema(
 );
 ```
 
-`Related` is the other resource's own list with a condition: its columns, filters and actions come with it. `->query()` changes which rows, and `->table(fn (Table $table) => ...)` anything else of it.
+`Related` is the other resource's own list with a condition: its columns, filters and actions come with it, but for the column that would say in each row whose it is. `->query()` changes which rows, and `->table(fn (Table $table) => ...)` anything else of it.
 
 ## Forms
 
@@ -191,7 +193,7 @@ return $infolist->schema(
 return $form->schema(
     Section::make('Content')->schema(
         TextInput::make('title')->required()->live(
-            fn (State $state) => $state->isNew() ? $state->set('slug', Slug::of($state->title)) : null,
+            fn (State $state) => $state->isNew() && !$state->byHand('slug') ? $state->set('slug', Slug::of($state->title)) : null,
         ),
         TextInput::make('slug')->required()->unique(),
         MarkdownEditor::make('body')->required(fn (State $state): bool => $state->is_published),
@@ -199,15 +201,16 @@ return $form->schema(
     Aside::make('Publishing')->schema(
         Toggle::make('is_published')->live(),
         DateTimePicker::make('published_at')->visible(fn (State $state): bool => $state->is_published),
-        Upload::make('cover')->images()->max('12 MB')->store(StoreCover::class),
+        Upload::make('cover')->images()->max('12 MB')->store(StoreCover::class)->current(fn (News $news): ?string => $news->coverUrl()),
     ),
 );
 ```
 
 - **Live fields.** When one changes, the form's values go to PHP, and what is to be set, shown or required comes back. This is where Livewire is strong, and it stays all PHP. What is only shown or hidden by a yes-or-no field is done in the browser at once.
 - **Rows inside a form:** `Repeater::make('releases')->schema(TextInput::make('version'), TextInput::make('sha1'))->min(1)` writes a `HasMany`: new rows added, missing ones deleted, in one transaction with the form.
-- **Uploads** go to a Crab `Disk`, or to a class of yours when a file has a row of its own, as Rebit's covers do.
-- **Saving** is the model's `save()`, unless the resource says `saveWith()`. What people do not fill in, such as the author, is set in `saving()`.
+- **Choosing another model:** `Select::make('player.name')` offers players and writes `player_id`; `Select::make('tags.name')` writes the links of a table between. When there are more than 50 they are searched on the server.
+- **Uploads** go to a Crab `Disk`, or to a class of yours when a file has a row of its own, as Rebit's covers do: `store(StoreCover::class)`, and `current()` for the one a row has. The class takes `?File $file` when a file may be taken away.
+- **Saving** is the model's `save()`, unless the resource says `saveWith()`. What people do not fill in, such as the author, is set in `saving()`. Only the fields that were changed are written, so two people who change different fields lose nothing.
 
 **A resource can only be looked at until it says more:** `public array $can = ['create', 'edit', 'delete'];`. Rebit's battle results write nine methods to get what is here the default.
 

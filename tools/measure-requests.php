@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 // How long the panel takes, and how much of it is the database: php tools/measure-requests.php
-// It asks the demo in this process, so neither a socket nor a browser is in the times. Fill the demo first.
+// It asks the demo in this process, so neither a socket nor a browser is in the times. Fill the demo first. What it
+// changes it changes back, but for the answers to one ticket; DEMO_STORAGE names another demo than your own.
 
 use Crab\Cache\ArrayStore;
 use Crab\Contracts\Cache\Store;
@@ -51,7 +52,7 @@ final class TimedStatement extends PDOStatement
 $app = require dirname(__DIR__) . '/demo/app.php';
 $app->container->instance(Store::class, new ArrayStore());
 $app->container->instance(DatabaseContract::class, new Database(static function (): PDO {
-    $pdo = new PDO(getenv('DB_DSN') ?: 'sqlite:' . dirname(__DIR__) . '/demo/storage/demo.sqlite', getenv('DB_USER') ?: null, getenv('DB_PASSWORD') ?: null);
+    $pdo = new PDO(getenv('DB_DSN') ?: 'sqlite:' . (getenv('DEMO_STORAGE') ?: dirname(__DIR__) . '/demo/storage') . '/demo.sqlite', getenv('DB_USER') ?: null, getenv('DB_PASSWORD') ?: null);
     $pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [TimedStatement::class]);
     return $pdo;
 }, max: 1));
@@ -81,12 +82,29 @@ $change = json_encode([
     'resource' => 'news',
     'turn' => 1,
     'values' => [
-        'title' => 'Hello, World', 'slug' => '', 'summary' => '', 'kind' => 'event', 'section' => '',
+        'title' => 'Hello, World', 'slug' => '', 'summary' => '', 'body' => '', 'cover' => [], 'kind' => 'event', 'section' => '',
         'is_published' => true, 'published_at' => '2026-12-22T12:00',
     ],
     'changed' => ['title', 'kind'],
     'byHand' => ['title'],
 ], JSON_THROW_ON_ERROR);
+$press = static fn(): string => bin2hex(random_bytes(12));
+$act = static fn(string $resource, string $action, array $keys, array $values = []): Closure => static fn(): array => [
+    'POST',
+    '/admin/api/act',
+    json_encode([
+        'resource' => $resource, 'action' => $action, 'at' => count($keys) > 1 ? 'bulk' : 'row', 'keys' => $keys,
+        'values' => (object) $values, 'once' => $press(),
+    ], JSON_THROW_ON_ERROR),
+];
+$entry = json_decode($ask('GET', '/admin/api/r/catalogue/1/edit'), true)['form']['values'];
+$turn = 0;
+$save = static function (array $changed) use ($entry, $press, &$turn): array {
+    // Each save writes something else than the one before, or there would be nothing to write.
+    $values = [...$entry, 'about' => 'About ' . ++$turn];
+    return ['PATCH', '/admin/api/r/catalogue/1', json_encode(['values' => $values, 'changed' => $changed, 'once' => $press()], JSON_THROW_ON_ERROR)];
+};
+$ticket = json_decode($ask('GET', '/admin/api/r/tickets'), true)['rows'][0]['key'];
 $measured = [
     'A route of the application alone' => ['GET', '/'],
     'The menu' => ['GET', '/admin/api/panel'],
@@ -105,19 +123,26 @@ $measured = [
     'A player' => ['GET', '/admin/api/r/players/1'],
     '  their games' => ['GET', '/admin/api/part?resource=players&key=1&id=3'],
     '  their games by system, from PHP' => ['GET', '/admin/api/part?resource=players&key=1&id=4'],
+    'The form of an entry with 2 releases' => ['GET', '/admin/api/r/catalogue/1/edit'],
+    '  one field of it saved' => static fn(): array => $save(['about']),
+    '  its releases and tags too' => static fn(): array => $save(['about', 'releases', 'tags']),
+    'The dialog of an action' => ['GET', "/admin/api/act?resource=tickets&action=reply&at=row&key={$ticket}"],
+    'An action on a row' => $act('tickets', 'reply', [$ticket], ['body' => 'Hello', 'close' => false]),
+    'Players found for a select' => ['GET', '/admin/api/options?resource=games&field=player_id&q=ada'],
 ];
 printf("%-38s %8s %10s %10s %10s\n", TIMES . ' times each, median ms', 'queries', 'all', 'database', 'the rest');
 foreach ($measured as $what => $asked) {
     // The first few read classes from disk, which a worker does once.
     for ($i = 0; $i < 10; $i++) {
-        $ask(...$asked);
+        $ask(...($asked instanceof Closure ? $asked() : $asked));
     }
     $all = $rest = [];
     for ($i = 0; $i < TIMES; $i++) {
         TimedStatement::$spent = 0.0;
         TimedStatement::$count = 0;
+        $request = $asked instanceof Closure ? $asked() : $asked;
         $start = hrtime(true);
-        $ask(...$asked);
+        $ask(...$request);
         $all[$i] = (hrtime(true) - $start) / 1e6;
         $rest[$i] = $all[$i] - TimedStatement::$spent;
     }
