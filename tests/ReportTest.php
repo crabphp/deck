@@ -193,7 +193,7 @@ final class ReportTest extends PanelTestCase
     public function testActionsOfAPageAreDoneOnceAndTold(): void
     {
         Sales::$asked = [];
-        $app = $this->app([Shelf::class, Sales::class]);
+        $app = $this->app([BookShelf::class, Sales::class]);
         $told = [];
         $events = new \Crab\Events\Dispatcher($app->container);
         $app->container->instance(Dispatcher::class, $events);
@@ -231,7 +231,7 @@ final class ReportTest extends PanelTestCase
         $do(['action' => 'none'], 'aaaaaaaaaaaaaaae')->assertStatus(404);
         $do(['action' => 'refresh', 'keys' => ['1']], 'aaaaaaaaaaaaaaaf')->assertStatus(422);
         $do(['action' => 'refresh', 'at' => 'header'], 'aaaaaaaaaaaaaaag')->assertStatus(422);
-        $do(['action' => 'refresh', 'resource' => 'shelf'], 'aaaaaaaaaaaaaaah')->assertStatus(422);
+        $do(['action' => 'refresh', 'resource' => 'book-shelf'], 'aaaaaaaaaaaaaaah')->assertStatus(422);
         $do(['action' => 'refresh', 'on' => ['window' => '1']], 'aaaaaaaaaaaaaaai')->assertStatus(422);
         // A row of a list on the page, which the page's filters keep out of reach.
         $delete = ['action' => 'delete', 'at' => 'row', 'part' => '4', 'keys' => ['1']];
@@ -243,7 +243,7 @@ final class ReportTest extends PanelTestCase
     public function testWhoMayNotIsAnsweredAsIfItWereNotThere(): void
     {
         $access = new Everyone(['eve see', 'eve refresh', 'bob refresh']);
-        $app = $this->app([Shelf::class, Sales::class], $access);
+        $app = $this->app([BookShelf::class, Sales::class], $access);
         foreach (['p/sales', 'part?page=sales&id=0', 'act?page=sales&at=page&action=log'] as $address) {
             $this->api($app, 'eve')->get("/admin/api/{$address}")->assertStatus(404);
         }
@@ -260,31 +260,31 @@ final class ReportTest extends PanelTestCase
         $bob->get('/admin/api/part?page=sales&id=7')->assertStatus(404);
         $this->api($app)->get('/admin/api/part?page=sales&id=7')->assertStatus(200);
         $this->api($app)->get('/admin/api/part?page=sales&id=3')->assertStatus(404);
-        $this->api($app)->get('/admin/api/part?page=shelf&id=3')->assertStatus(404);
+        $this->api($app)->get('/admin/api/part?page=book-shelf&id=3')->assertStatus(404);
     }
 
     public function testWhatIsOnARowsPageIsGivenTheRow(): void
     {
-        $api = $this->api($this->app([Shelf::class]));
-        $page = $api->get('/admin/api/r/shelf/1')->assertStatus(200)->json();
+        $api = $this->api($this->app([BookShelf::class]));
+        $page = $api->get('/admin/api/r/book-shelf/1')->assertStatus(200)->json();
         self::assertSame(['stats', 'chart', 'text'], array_column($page['blocks'], 'is'));
         self::assertSame('First <b>!', $page['blocks'][2]['value']['text']);
         self::assertSame(
             [['label' => 'Letters', 'value' => '9']],
-            $api->get('/admin/api/part?resource=shelf&key=1&id=0')->json('stats'),
+            $api->get('/admin/api/part?resource=book-shelf&key=1&id=0')->json('stats'),
         );
         self::assertSame(
             ['a' => 1],
             array_combine(...array_values(array_intersect_key([
-                ...($chart = $api->get('/admin/api/part?resource=shelf&key=1&id=1')->json()),
+                ...($chart = $api->get('/admin/api/part?resource=book-shelf&key=1&id=1')->json()),
                 'values' => $chart['series'][0]['values'],
             ], ['labels' => 1, 'values' => 1]))),
         );
         self::assertSame(
             [3],
-            $api->get('/admin/api/part?resource=shelf&key=1&id=1&filter[times]=3')->json('series.0.values'),
+            $api->get('/admin/api/part?resource=book-shelf&key=1&id=1&filter[times]=3')->json('series.0.values'),
         );
-        $api->get('/admin/api/part?resource=shelf&key=1&id=1&on[window]=7')->assertStatus(422);
+        $api->get('/admin/api/part?resource=book-shelf&key=1&id=1&on[window]=7')->assertStatus(422);
     }
 
     public function testWhatOnlyAClosureNamesComesWithItsDrawing(): void
@@ -438,7 +438,7 @@ final class ReportTest extends PanelTestCase
 
     private function sales(): Api
     {
-        return $this->api($this->app([Shelf::class, Sales::class]));
+        return $this->api($this->app([BookShelf::class, Sales::class]));
     }
 }
 
@@ -527,12 +527,12 @@ final class Sales extends Page
                     Text::make('at')->state(new \DateTimeImmutable('2026-12-22 12:00')),
                     Code::make('raw')->state(['a' => 1]),
                 ),
-            Related::make('books', Shelf::class)
+            Related::make('books', BookShelf::class)
                 ->text('Those on the shelf')
                 ->query(static fn(ModelQuery $books, Data $filters): ModelQuery => $filters->pro
                     ? $books->where('id', 2)
                     : $books),
-            Related::make('all', Shelf::class),
+            Related::make('all', BookShelf::class),
             Table::make('Made')
                 ->text(static fn(Data $filters): string => "For {$filters->window} days")
                 ->rows(static fn(): array => [['a' => 'x']])
@@ -546,7 +546,7 @@ final class Sales extends Page
     }
 }
 
-final class Shelf extends Resource
+final class BookShelf extends Resource
 {
     public string $model = Book::class;
     public array $can = ['create', 'delete'];
