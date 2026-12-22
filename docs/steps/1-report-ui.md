@@ -52,5 +52,5 @@ The changes to the protocol are those agreed and written in `1-looking.md`. The 
 
 ## For the design
 
-1. A related list shows the column of the row it stands on: a game's saves each name the game. Deck could leave it out by itself.
+1. A related list shows every column of its own table, also the one that says the same in each row: a game's saves each named the game, until the demo gave them columns of their own. Deck could leave that one out by itself.
 2. When a name is `big()` in an infolist and also the title, it stands on the page twice.
