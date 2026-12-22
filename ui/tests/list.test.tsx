@@ -5,6 +5,7 @@ import { go, here } from '../src/address';
 import { forgetAnswers } from '../src/answer';
 import { ListScreen } from '../src/list/ListScreen';
 import { changed } from '../src/list/query';
+import { Rows } from '../src/list/Rows';
 import type { List, Screen as Answer } from '../src/protocol';
 import { Screen } from '../src/Screen';
 import { comeIntoView, draw, type } from './setup';
@@ -198,6 +199,19 @@ describe('a list', () => {
   it('gives a row that has no words a link all the same', async () => {
     const page = await open('/r/players', some({ rows: [{ key: '9', to: '/r/players/9', can: [], cells: some().columns.map(() => null) }] }));
     expect(page.querySelector('a.open')?.textContent).toBe('Open 9');
+  });
+
+  it('heads a card with a link only where the row has no page of its own', async () => {
+    const list = some();
+    const columns = [{ name: 'player', label: 'Player', is: 'text' as const }, { name: 'shop', label: 'Shop', is: 'text' as const }];
+    const row = { key: '1', cells: [{ text: 'ada', link: '/r/players/1' }, { text: 'web' }], can: [] };
+    const head = async (to?: string) => {
+      const rows = [to === undefined ? row : { ...row, to }];
+      const page = await draw(<Rows id="x" name="Paid" list={{ ...list, columns, actions: [], rows }} columns={columns} isNarrow sort={null} setSort={() => undefined} chosen={null} open={new Set()} />);
+      return page.querySelector('.cards .first')?.textContent;
+    };
+    expect(await head()).toBe('ada');
+    expect(await head('/r/sales/1')).toBe('web');
   });
 
   it('leaves the panel for a whole address', async () => {

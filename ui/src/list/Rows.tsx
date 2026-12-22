@@ -26,11 +26,11 @@ interface Props {
 const SHORT = 30;
 const isLong = (value: Value | null): boolean => value !== null && (value.text.length > SHORT || value.text.includes('\n'));
 
-/** The value whose words are a row's name: the first that has some, and is no link itself. */
-function namingColumn(columns: Column[], cell: (column: Column) => Value | null): Column | undefined {
+/** The value whose words are a row's name: the first that has some, and is no link itself unless that is no matter. */
+function namingColumn(columns: Column[], cell: (column: Column) => Value | null, orLink = false): Column | undefined {
   return columns.find((column) => {
     const value = cell(column);
-    return column.is === 'text' && value !== null && value.text.trim() !== '' && value.link === undefined && value.badge === undefined;
+    return column.is === 'text' && value !== null && value.text.trim() !== '' && (orLink || value.link === undefined) && value.badge === undefined;
   });
 }
 
@@ -107,7 +107,8 @@ export function Rows({ id, name, list, columns, isNarrow, sort, setSort, chosen,
         <ul className="cards" aria-label={name}>
           {list.rows.map((row) => {
             const image = columns.find((column) => column.is === 'image' && cell(row, column)?.image !== undefined);
-            const first = opens(row) ?? columns.find((column) => column.is === 'text' && cell(row, column) !== null);
+            // The first value of a row that opens is the link to it, and no link can be in another.
+            const first = namingColumn(columns, (column) => cell(row, column), row.to === undefined) ?? columns.find((column) => column.is === 'text' && cell(row, column) !== null);
             const rest = columns.filter((column) => column !== first && column !== image && cell(row, column) !== null);
             return (
               <li key={row.key} {...whole(row)} {...marks(row)}>
