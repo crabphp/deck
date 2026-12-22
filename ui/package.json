@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "design": "node design.mjs",
     "dev": "vite build --watch",
     "check": "tsc --noEmit && vitest run",
     "build": "tsc --noEmit && vite build"

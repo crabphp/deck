@@ -1,0 +1,59 @@
+.field { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.field > label:not(.check) { color: var(--strong); font-size: 13px; font-weight: 500; }
+.field .hint { margin-inline-start: 6px; color: var(--muted); font-weight: 400; }
+.field > small { color: var(--muted); font-size: 12.5px; }
+
+.input {
+  width: 100%; min-width: 0; height: max(36px, var(--control)); padding: 0 11px;
+  border: 1px solid var(--edge); border-radius: var(--radius-control);
+  background: light-dark(#fff, #141416); color: var(--strong);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.input::placeholder { color: var(--muted); opacity: 1; }
+.input:hover { border-color: light-dark(#a9a9b4, #5d5d67); }
+.input:focus-visible { outline: none; border-color: var(--ring); border-radius: var(--radius-control); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 28%, transparent); }
+.input:disabled { opacity: 0.6; cursor: progress; }
+textarea.input { height: auto; min-height: 112px; padding: 8px 11px; line-height: 1.55; resize: vertical; field-sizing: content; max-height: 60vh; }
+select.input {
+  appearance: none; padding-inline-end: 32px; text-overflow: ellipsis; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2385858f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center; background-size: 18px;
+}
+/* The list a browser opens has its colours from here in some of them. */
+select option { background: var(--raised); color: var(--strong); }
+@media (pointer: coarse) {
+  /* Below 16 px a phone zooms the page into the field. */
+  .input { font-size: 16px; }
+}
+
+.check { display: flex; align-items: center; gap: 10px; min-height: var(--control); color: var(--strong); font-weight: 500; cursor: pointer; }
+.switch {
+  appearance: none; flex: none; position: relative; width: 36px; height: 20px; margin: 0; border-radius: 10px;
+  background: light-dark(#8f8f9a, #5b5b65); cursor: pointer; transition: background-color 0.15s;
+}
+.switch::before {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 30%); transition: transform 0.15s;
+}
+.switch:checked { background: var(--switch); }
+.switch:checked::before { transform: translateX(16px); }
+.switch:focus-visible { border-radius: 10px; }
+
+.tick {
+  appearance: none; flex: none; display: grid; place-items: center; width: 17px; height: 17px; margin: 0;
+  border: 1px solid var(--edge); border-radius: 5px; background: light-dark(#fff, #141416); cursor: pointer;
+}
+.tick:checked {
+  border-color: var(--accent-fill); background: var(--accent-fill)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231f1300' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.3l2.7 2.7L12 5.4'/%3E%3C/svg%3E") center / 15px;
+}
+.tick:disabled { opacity: 0.5; cursor: default; }
+
+form > .note { margin-bottom: var(--gap); }
+.note .button { margin-inline-start: 6px; }
+
+@media (forced-colors: active) {
+  .switch, .tick { appearance: auto; }
+  .switch::before { content: none; }
+  .badge, .note { border: 1px solid; }
+}

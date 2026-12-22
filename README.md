@@ -17,4 +17,4 @@ It has no sign-in, so it answers this machine alone. `DEMO_DELAY=100` adds 100 m
 
 ## Working on it
 
-`composer format:check`, `composer lint`, `composer protocol:check` and `composer test`; in `ui/`, `npm ci`, `npm run check` and `npm run build`. The build in `resources/dist` is committed. `composer protocol` writes the interface's types from the PHP, and `npm run design` copies the shared look from `../design`.
+`composer format:check`, `composer lint`, `composer protocol:check` and `composer test`; in `ui/`, `npm ci`, `npm run check` and `npm run build`. The build in `resources/dist` is committed. `composer protocol` writes the interface's types from the PHP.

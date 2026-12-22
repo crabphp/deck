@@ -1,0 +1,66 @@
+/* Every colour and size of the interface. A colour is written once for a
+   light page and once for a dark one; which of them is used follows the
+   page's data-theme, and the system's when that is "auto". */
+
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#f6f6f7, #111113);
+  --card: light-dark(#ffffff, #1a1a1d);
+  --raised: light-dark(#ffffff, #242428);
+  --sunken: light-dark(#f4f4f6, #141416);
+  --hover: light-dark(#f7f7f9, #202024);
+  --press: light-dark(#ececef, #2a2a2f);
+
+  --line: light-dark(#e4e4e8, #2b2b30);
+  --edge: light-dark(#c6c6cf, #45454d);
+
+  --strong: light-dark(#17171b, #f5f5f7);
+  --text: light-dark(#2c2c33, #dcdce1);
+  --muted: light-dark(#5f5f69, #a3a3ad);
+
+  /* What can be acted on: words and lines in one shade, whole surfaces in another. */
+  --accent: light-dark(#a84b06, #fbbf24);
+  --accent-fill: light-dark(#f7a61b, #f5ab26);
+  --accent-fill-hover: light-dark(#ee9a0c, #fbbb45);
+  --on-accent: #1f1300;
+  --accent-soft: light-dark(#fdf1dc, #2f2614);
+  --switch: light-dark(#c96a04, #f5ab26);
+  --ring: light-dark(#d97706, #fbbf24);
+
+  --gray-text: light-dark(#4a4a54, #c6c6ce);
+  --gray-tint: light-dark(#eeeef1, #2d2d33);
+  --amber-text: light-dark(#854607, #fcd267);
+  --amber-tint: light-dark(#fdf0cd, #392c10);
+  --green-text: light-dark(#14663a, #7fdca4);
+  --green-tint: light-dark(#ddf6e6, #14321f);
+  --orange-text: light-dark(#9a3412, #fdae7b);
+  --orange-tint: light-dark(#ffeadb, #3d2213);
+  --red-text: light-dark(#a11d1d, #fca5a5);
+  --red-tint: light-dark(#fde6e6, #3f1a1c);
+  --blue-text: light-dark(#1d4ea8, #9cc3fd);
+  --blue-tint: light-dark(#e1ecfe, #182a48);
+
+  --shadow: 0 1px 2px light-dark(rgb(23 23 27 / 5%), rgb(0 0 0 / 30%));
+  --shadow-over: 0 8px 28px light-dark(rgb(23 23 27 / 14%), rgb(0 0 0 / 55%)), 0 1px 3px light-dark(rgb(23 23 27 / 10%), rgb(0 0 0 / 40%));
+
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --code: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --radius: 10px;
+  --radius-control: 8px;
+  --control: 34px;
+  --side: 240px;
+  --pad: 20px;
+  --gap: 20px;
+}
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+@media (pointer: coarse) {
+  :root { --control: 44px; }
+}
+@media (max-width: 560px) {
+  :root { --pad: 16px; --gap: 16px; }
+}
