@@ -19,7 +19,6 @@ final class Player extends Model
     public Plan $plan;
     public ?string $avatar;
     public bool $is_verified;
-    public int $storage_used;
     public ?string $bio;
     public ?string $website;
     #[Json]

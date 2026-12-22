@@ -17,7 +17,6 @@ return new class implements Migration {
             $table->string('plan', 20)->index();
             $table->string('avatar')->nullable();
             $table->boolean('is_verified');
-            $table->bigInteger('storage_used');
             $table->text('bio')->nullable();
             $table->string('website')->nullable();
             $table->json('settings');
@@ -37,12 +36,25 @@ return new class implements Migration {
             $table->bigInteger('size');
             $table->dateTime('played_at')->nullable();
         });
+        $schema->create('saves', static function (Table $table) {
+            $table->id();
+            $table->dateTime('created_at')->nullable();
+            $table->foreignId('game_id')->index();
+            $table->foreignId('player_id')->index();
+            $table->string('note')->nullable();
+            $table->integer('slot');
+            $table->string('kind', 20);
+            $table->boolean('is_favourite');
+            $table->json('state');
+            $table->string('path');
+        });
         $schema->create('tickets', static function (Table $table) {
             $table->id();
             $table->dateTime('created_at')->nullable();
             $table->foreignId('player_id')->index();
             $table->string('subject');
             $table->text('body');
+            $table->integer('priority');
             $table->boolean('is_open')->index();
         });
         $schema->create('news', static function (Table $table) {
@@ -60,7 +72,7 @@ return new class implements Migration {
 
     public function down(Schema $schema): void
     {
-        foreach (['news', 'tickets', 'games', 'players'] as $table) {
+        foreach (['news', 'tickets', 'saves', 'games', 'players'] as $table) {
             $schema->drop($table);
         }
     }
