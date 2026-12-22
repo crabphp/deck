@@ -17,13 +17,14 @@ How what Rebit's admin is written with in Filament is written in Deck. It is for
 | Filament | Deck |
 | --- | --- |
 | `protected static ?string $model` | `public string $model = User::class;` |
-| `$navigationGroup`, `$navigationIcon`, `$modelLabel` | `public string $group`, `$mark`, `$label` |
+| `$navigationGroup`, `$navigationIcon`, `$navigationLabel`, `$modelLabel` | `public string $group`, `$mark`, `$label`, `$one` |
 | `getNavigationBadge()` | `public function badge(TicketQuery $tickets): int`. 0 shows none |
 | `getEloquentQuery()` | `public function query(UserQuery $users): UserQuery`. It says which rows, never their order |
 | `$recordTitleAttribute`, `getRecordTitle()` | `public string $title = 'username';` or `public function title(User $user): string` |
 | `canCreate()`, `canEdit()`, `canDelete()` | `public array $can = ['create', 'edit', 'delete'];`. Left out, rows can only be looked at. Who may is asked of `Access` |
 | `getPages()`, the page classes | Nothing. A list, a page, and the forms are there by `$can` |
 | `getRelations()`, a relation manager | `Related::make('games', Games::class)` in the infolist |
+| A relation manager of rows that have no resource | A resource with `public bool $menu = false;`, shown with `Related` |
 | `mutateFormDataBeforeCreate()` | `public function saving(array $values, State $state, Person $person): array` |
 | `UserResource::getUrl('view', [...])` | `Users::to($id)`. A page: `Growth::to()`, a part of it `Growth::to('money')`, and set, `Growth::to('money', ['window' => '7'])` |
 

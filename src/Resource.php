@@ -52,6 +52,17 @@ abstract class Resource
     public string $label = '';
 
     /**
+     * What one row is called in "New ..." and "Delete this ...?", such as "News post"; made from the model's name when
+     * empty.
+     */
+    public string $one = '';
+
+    /**
+     * Whether it is in the menu. One that is not is seen in the related lists that show it, and at its address.
+     */
+    public bool $menu = true;
+
+    /**
      * The property that says what one row is called. The model's own "name" or "title" when empty.
      */
     public string $title = '';

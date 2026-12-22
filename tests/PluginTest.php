@@ -96,6 +96,17 @@ final class PluginTest extends PanelTestCase
         ];
     }
 
+    public function testAResourceOutsideTheMenuIsAtItsAddressAndSaysWhatOneIs(): void
+    {
+        $api = $this->api($this->app([About::class, Unlisted::class]));
+        self::assertSame(['About'], array_column($api->get('/admin/api/panel')->json('menu'), 'label'));
+        self::assertSame(
+            'New shelved book',
+            $api->get('/admin/api/r/unlisted')->assertStatus(200)->json('header.0.label'),
+        );
+        self::assertSame('New shelved book', $api->get('/admin/api/r/unlisted/new')->json('title'));
+    }
+
     public function testAMarkOrATitleThatIsNoneIsRefused(): void
     {
         self::assertStringContainsString('"swrod" is no icon of Hugeicons\' free set. The closest are sword', $this->refusal(fn(): App => $this->app([
@@ -132,6 +143,14 @@ final class PluginTest extends PanelTestCase
         $this->expectException(\Crab\Contracts\Config\InvalidSettings::class);
         $this->app([], config: ['deck' => ['path' => 'admin']]);
     }
+}
+
+final class Unlisted extends Resource
+{
+    public string $model = Book::class;
+    public string $one = 'Shelved book';
+    public bool $menu = false;
+    public array $can = ['create'];
 }
 
 final class BadMark extends Resource

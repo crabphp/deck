@@ -105,6 +105,9 @@ final readonly class Panel
         $groups = [];
         foreach ($this->entries as $name => $entry) {
             $resource = $entry instanceof DescribedResource;
+            if ($resource && !$entry->resource->menu) {
+                continue;
+            }
             if (!$access->may($given->typed(Person::class), 'see', $resource ? $entry->resource : $entry->page, null)) {
                 continue;
             }
@@ -194,7 +197,9 @@ final readonly class Panel
         );
         self::checkMethods($resource);
         $source = new Source($model, $model->key, $label, $asks('query', [$queries, Person::class]));
-        $one = Words::label(new \ReflectionClass($model->model)->getShortName());
+        $one = $resource->one === ''
+            ? Words::label(new \ReflectionClass($model->model)->getShortName())
+            : $resource->one;
         $listed = new Listed(
             self::slug($short),
             $resource,
