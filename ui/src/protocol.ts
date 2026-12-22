@@ -35,8 +35,9 @@ export interface Panel {
   menu: MenuItem[];
 }
 
-/** Whoever uses the panel. */
+/** Whoever uses the panel. The id is how the application knows them, and no two have one. */
 export interface Person {
+  id: string;
   name: string;
 }
 

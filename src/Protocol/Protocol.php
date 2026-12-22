@@ -89,7 +89,10 @@ final class Protocol
             'GET /api/panel: what stands around every screen.',
             ['name' => 'string', 'person' => 'Person', 'menu' => 'MenuItem[]'],
         ],
-        'Person' => ['Whoever uses the panel.', ['name' => 'string']],
+        'Person' => [
+            'Whoever uses the panel. The id is how the application knows them, and no two have one.',
+            ['id' => 'string', 'name' => 'string'],
+        ],
         'MenuItem' => [
             'A screen in the menu, and its address under the panel\'s. Items of one group follow one another.',
             ['label' => 'string', 'to' => 'string', 'group?' => 'string', 'badge?' => 'string', 'mark?' => 'Mark'],

@@ -103,6 +103,8 @@ final readonly class DeckPlugin implements Plugin
         if ($path === '') {
             $routes($router);
         } else {
+            // People type the slash, and proxies add it.
+            $router->get($path . '/', ShowApp::class);
             $router->prefix($path)->group($routes);
         }
 

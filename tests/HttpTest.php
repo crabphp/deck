@@ -138,6 +138,10 @@ final class HttpTest extends PanelTestCase
         self::assertStringContainsString('A &quot;B&quot; &lt;c&gt;', $html);
         self::assertStringContainsString('data-theme="light"', $html);
         self::assertStringNotContainsString('%DECK_', $html);
+        // People type a slash at the end, and no address of the panel's is without its page.
+        foreach (['/staff', '/staff/', '/staff/sign-in?to=/r/books'] as $address) {
+            self::assertSame(200, $app->handle(new Request('GET', $address))->getStatusCode(), $address);
+        }
         $again = $app->handle(new Request('GET', '/staff', ['Cookie' => 'deck_theme=%22%3E%3Cscript%3E']));
         self::assertStringNotContainsString($match[1], $again->getHeaderLine('Content-Security-Policy'));
         self::assertStringContainsString('data-theme="auto"', (string) $again->getBody());

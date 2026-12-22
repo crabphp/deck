@@ -35,7 +35,7 @@ final readonly class ShowPanel
     {
         return [
             'name' => $this->panel->name,
-            'person' => ['name' => $person->name],
+            'person' => ['id' => $person->id, 'name' => $person->name],
             'menu' => $this->panel->menu(Given::to($person, $this->access), $this->access),
         ];
     }

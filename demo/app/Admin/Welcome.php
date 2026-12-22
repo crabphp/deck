@@ -19,7 +19,7 @@ final class Welcome extends Page
             Note::make(static fn(Person $person): string => "Hello, {$person->name}.")->color('blue'),
             Section::make('What there is to try')->schema(
                 Note::make(
-                    'Players: search, sort by any head, filter, and open one. Player 1 has games and tickets on their page, and player 3 is banned.',
+                    'Players: search, sort by any head, filter, and open one. Player 1 has the longest page, and player 3 is banned.',
                 ),
                 Note::make('Tickets: those that are open are shown first. Take the filter off to see all.'),
                 Note::make('Games and Saves: 10,000 and 5,000 rows. Saves says nothing in PHP but its model.')->visible(
