@@ -24,6 +24,7 @@ interface Props {
 
 /** Up to this many letters a value stays on one line; every date is shorter. */
 const SHORT = 30;
+const isLong = (value: Value | null): boolean => value !== null && (value.text.length > SHORT || value.text.includes('\n'));
 
 /** The value whose words are a row's name: the first that has some, and is no link itself. */
 function namingColumn(columns: Column[], cell: (column: Column) => Value | null): Column | undefined {
@@ -161,7 +162,7 @@ export function Rows({ id, name, list, columns, isNarrow, sort, setSort, chosen,
             <tr key={row.key} {...whole(row)} {...marks(row)}>
               {chosen !== null && <td className="ticking">{tick(row)}</td>}
               {columns.map((column, index) => (
-                <td key={column.name} className={`${column.end === true ? 'end ' : ''}${(cell(row, column)?.text.length ?? 0) > SHORT && column.is === 'text' ? 'long' : 'short'}`}>
+                <td key={column.name} className={`${column.end === true ? 'end ' : ''}${column.is === 'text' && isLong(cell(row, column)) ? 'long' : 'short'}`}>
                   {drawn(row, column)}
                   {index === 0 && bare(row)}
                 </td>

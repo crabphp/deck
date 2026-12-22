@@ -177,6 +177,14 @@ progress::-moz-progress-bar { background: var(--accent-fill); }
 .repeater { display: grid; gap: 10px; justify-items: start; }
 .rows-of-fields { display: grid; gap: 10px; width: 100%; }
 .rows-of-fields > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 14px 8px 14px 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--sunken); }
+/* The fields of a row are short, and belong beside each other sooner than those of a page. */
+@container (min-width: 440px) {
+  .rows-of-fields .grid[data-columns='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.rows-of-fields .grid { gap: 14px 16px; }
+/* A part whose title says already what its one field is called does not say it twice, but to those who hear it. */
+.says-it .field > :is(label, .label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.says-it .field .field > :is(label, .label) { position: static; width: auto; height: auto; clip-path: none; }
 .repeater .remove { margin-top: -6px; }
 .simple > .rows-of-fields > div { padding: 0; border: 0; background: none; align-items: start; gap: 4px; }
 .repeater.simple .remove { margin-top: 4px; }

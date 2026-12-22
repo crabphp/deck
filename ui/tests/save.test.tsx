@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { go } from '../src/address';
+import { go, hold, leaving } from '../src/address';
 import { turn } from '../src/form/markdown';
 import type { Save } from '../src/protocol';
 import { Screen } from '../src/Screen';
@@ -75,6 +75,33 @@ describe('saving', () => {
     const page = await open();
     await press(button(page, 'Remove row 1'));
     expect(page.querySelectorAll('[name^="releases.0."]')).toHaveLength(2);
+  });
+
+  it('is not done while a file did not arrive', async () => {
+    const page = await open();
+    const field = page.querySelector<HTMLInputElement>('input[type=file]');
+    if (field === null) throw new Error('There is no field for a file.');
+    const big = new File(['x'], 'big.png');
+    Object.defineProperty(big, 'size', { value: 20_000_000 });
+    Object.defineProperty(field, 'files', { value: [big] });
+    await act(async () => void field.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(page.querySelector('.upload')?.textContent).toContain('at most 12 MB');
+    await press(button(page, 'Save'));
+    expect(saved()).toHaveLength(0);
+    expect(page.querySelector('.problem')?.textContent).toContain('a file did not arrive');
+    await press(button(page, 'Close the message'));
+    await press(button(page, 'Save'));
+    expect(saved()).toHaveLength(1);
+  });
+
+  it('asks for a dialog over a form, and then still for the form', async () => {
+    const asks: string[] = [];
+    const below = hold((leave) => (asks.push('form'), leave()));
+    const above = hold((leave) => (asks.push('dialog'), leave()));
+    leaving(() => asks.push('gone'));
+    expect(asks).toEqual(['dialog', 'form', 'gone']);
+    below();
+    above();
   });
 
   it('holds the screen while something is not saved', async () => {

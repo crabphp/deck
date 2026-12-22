@@ -1,7 +1,7 @@
-import { createContext, use, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { letGo } from '../address';
-import { useAnswer } from '../answer';
-import { once, said, send } from '../api';
+import { askAllAgain, useAnswer } from '../answer';
+import { ApiError, once, said, send } from '../api';
 import { Form, type Saved } from '../form/Form';
 import { Blocks, Grid } from '../blocks/Blocks';
 import { Dialog } from '../parts/Dialog';
@@ -17,6 +17,9 @@ interface Acting {
   /** What is being done now without a dialog of its own: the action's name and the rows' keys. */
   busy: string | null;
 }
+
+/** It is not the connection and not what was written: things are not as they were shown, and are to be shown anew. */
+const isRefused = (failure: unknown): boolean => failure instanceof ApiError && !failure.passing && failure.status !== 422;
 
 const ActingContext = createContext<Acting | null>(null);
 
@@ -63,7 +66,10 @@ export function Acting({ place, done, children }: { place: Place; done?: ((asked
     act(asked, { once: once() })
       .then(
         (answer) => end(asked, answer),
-        (failure: unknown) => tell(`${which.label}: ${said(failure)}`, 'bad'),
+        (failure: unknown) => {
+          tell(`${which.label}: ${said(failure)}`, 'bad');
+          if (isRefused(failure)) askAllAgain();
+        },
       )
       .finally(() => {
         isBusy.current = false;
@@ -92,23 +98,31 @@ interface Open {
 }
 
 /** A question that needs nothing but a yes. */
-function Confirmed({ asked: { act, targets }, send: sends, end, close }: Open) {
+function Confirmed({ asked: { act, at, targets }, send: sends, end, close }: Open) {
   const { confirm } = act;
   return (
     <Dialog title={confirm?.title ?? act.label} text={confirm?.text} close={close}>
-      <Chosen targets={targets} />
+      <Chosen at={at} targets={targets} said={`${confirm?.title} ${confirm?.text}`} />
       <Yes label={confirm?.button ?? act.label} color={act.color} send={(key) => sends({ once: key })} end={end} close={close} />
     </Dialog>
   );
 }
 
-/** The rows an action of several is for, by their names, so that none is forgotten that is not seen. */
-function Chosen({ targets }: { targets: Target[] }) {
-  if (targets.length < 2) return null;
+/** What it is done to, by name, unless the question says it: one may have pressed beside the row one meant. */
+function Chosen({ at, targets, said: words }: { at: At; targets: Target[]; said: string }) {
+  const [first] = targets;
+  if (first === undefined || (at !== 'bulk' && (at !== 'row' || words.includes(first.name)))) return null;
+  if (at === 'row') {
+    return (
+      <p className="chosen-names">
+        <strong>{first.name}</strong>
+      </p>
+    );
+  }
   const MOST = 6;
   return (
     <p className="chosen-names">
-      <strong>{targets.length} rows:</strong> {targets.slice(0, MOST).map(({ name }) => name).join(', ')}
+      <strong>{targets.length === 1 ? '1 row:' : `${targets.length} rows:`}</strong> {targets.slice(0, MOST).map(({ name }) => name).join(', ')}
       {targets.length > MOST && ` and ${targets.length - MOST} more`}
     </p>
   );
@@ -118,6 +132,8 @@ function Chosen({ targets }: { targets: Target[] }) {
 function Yes({ label, color, send: sends, end, close }: { label: string; color: Act['color']; send: (once: string) => Promise<Done>; end: (answer: Done) => void; close: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** It cannot be done, so there is nothing to say yes to. */
+  const [isOver, setOver] = useState(false);
   const isBusy = useRef(false);
   const number = useRef(once());
   const yes = async () => {
@@ -132,6 +148,10 @@ function Yes({ label, color, send: sends, end, close }: { label: string; color: 
       setError(said(failure));
       setBusy(false);
       isBusy.current = false;
+      if (isRefused(failure)) {
+        setOver(true);
+        askAllAgain();
+      }
     }
   };
   const isRed = color === 'red';
@@ -139,14 +159,16 @@ function Yes({ label, color, send: sends, end, close }: { label: string; color: 
     <>
       <div role="alert">{error !== null && <p className="note red">{error}</p>}</div>
       <div className="answers">
-        <button type="button" className={`button ${isRed ? 'danger' : 'main'}`} aria-disabled={busy} {...(isRed ? {} : { 'data-first': true })} onClick={() => void yes()}>
-          {busy && <span className="spin" />}
-          {label}
-          {busy && <span className="sr-only">, working</span>}
-        </button>
+        {!isOver && (
+          <button type="button" className={`button ${isRed ? 'danger' : 'main'}`} aria-disabled={busy} {...(isRed ? {} : { 'data-first': true })} onClick={() => void yes()}>
+            {busy && <span className="spin" />}
+            {label}
+            {busy && <span className="sr-only">, working</span>}
+          </button>
+        )}
         {/* Where something is lost the focus starts at the way out. */}
-        <button type="button" className="button" {...(isRed ? { 'data-first': true } : {})} onClick={close}>
-          Cancel
+        <button type="button" className="button" {...(isRed ? { 'data-first': true } : {})} ref={(way) => (isOver ? way?.focus() : undefined)} onClick={close}>
+          {isOver ? 'OK' : 'Cancel'}
         </button>
       </div>
     </>
@@ -164,13 +186,17 @@ function Asked({ asked, place, send: sends, end, close }: Open & { place: Place 
   /** Closes it. The form asks first when something would be lost. */
   const leave = useRef<() => void>(close);
   const ask = () => leave.current();
+  const isPast = error !== null && error.status >= 400 && error.status < 500 && error.status !== 429;
+  useEffect(() => {
+    if (isPast) askAllAgain();
+  }, [isPast]);
   if (error !== null) {
     return (
       <Dialog title={act.label} close={close}>
-        <Trouble title="This cannot be done now" message={error.message} again={error.status === 0 || error.status >= 500 ? again : undefined} />
+        <Trouble title={error.message} again={error.status === 0 || error.status >= 500 ? again : undefined} />
         <div className="answers">
           <button type="button" className="button" onClick={close}>
-            Close
+            OK
           </button>
         </div>
       </Dialog>
@@ -190,7 +216,7 @@ function Asked({ asked, place, send: sends, end, close }: Open & { place: Place 
   const hasFields = answer.blocks.length > 0;
   return (
     <Dialog key="there" title={answer.title} text={answer.text} wide={isWide(answer)} close={ask}>
-      {at === 'bulk' && <Chosen targets={targets} />}
+      <Chosen at={at} targets={targets} said={`${answer.title} ${answer.text}`} />
       {hasFields ? (
         <Form
           start={answer.form}

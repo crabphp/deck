@@ -36,7 +36,7 @@ it('draws what the server set, showed, required and offered', async () => {
   expect(asked[0]?.changed).toEqual(['title']);
   expect(field<HTMLInputElement>('slug')?.value).toBe('hello-world');
   expect([...(field<HTMLSelectElement>('section')?.options ?? [])].map((option) => option.value)).toEqual(['', 'tournament', 'stream', 'meeting']);
-  expect(field('summary')?.getAttribute('aria-required')).toBe('true');
+  expect(field('body')?.getAttribute('aria-required')).toBe('true');
 });
 
 it('shows the date the moment the switch is on', async () => {

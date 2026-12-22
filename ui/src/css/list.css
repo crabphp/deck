@@ -62,7 +62,8 @@
 .list > .head ~ .rows .trouble { padding-block: 26px; }
 
 /* Wide rows scroll within themselves, never the page. */
-.rows { overflow-x: auto; overscroll-behavior-x: contain; }
+/* What is placed in it by hand, such as words only for the ear, stays inside too. */
+.rows { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
 .rows table { width: 100%; border-collapse: collapse; }
 .rows th {
   padding: 0; background: var(--sunken); color: var(--muted); font-size: 12.5px; font-weight: 500; text-align: start; white-space: nowrap;
@@ -85,7 +86,7 @@
 .rows .end { text-align: end; font-variant-numeric: tabular-nums; }
 .rows th.end > button { flex-direction: row-reverse; justify-content: flex-start; }
 .rows td.short { white-space: nowrap; }
-.rows td.long { min-width: 220px; max-width: 420px; overflow-wrap: anywhere; }
+.rows td.long { white-space: pre-line; min-width: 220px; max-width: 420px; overflow-wrap: anywhere; }
 .rows td img { display: block; width: auto; height: 32px; max-width: 64px; border-radius: 6px; object-fit: cover; }
 .rows td code.block { display: block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

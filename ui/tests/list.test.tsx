@@ -62,7 +62,7 @@ describe('a list', () => {
     const list = some();
     const page = await open('/r/players?q=ada&sort=-seen_at&filter[plan]=pro');
     expect(asked[0]?.path).toBe('/api/r/players?q=ada&sort=-seen_at&filter[plan]=pro');
-    const heads = [...page.querySelectorAll('th')].map((head) => head.textContent);
+    const heads = [...page.querySelectorAll('th:not(.ticking, .acting)')].map((head) => head.textContent);
     expect(heads).toEqual(list.columns.filter((column) => column.off !== true).map((column) => column.label + (column.help === undefined ? '' : ` (${column.help})`)));
     expect(page.querySelectorAll('tbody tr')).toHaveLength(list.rows.length);
     expect(page.querySelector('th[aria-sort]')?.textContent).toBe('Last seen');

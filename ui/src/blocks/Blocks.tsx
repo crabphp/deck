@@ -81,10 +81,10 @@ export function Grid({ columns, children }: { columns: number | 'auto'; children
 }
 
 /** A card, with its title when it has one. */
-function Card({ title, tools, children }: { title: string | undefined; tools?: ReactNode; children: ReactNode }) {
+function Card({ title, tools, className = '', children }: { title: string | undefined; tools?: ReactNode; className?: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section className="card" {...(title === undefined ? {} : { 'aria-labelledby': id })}>
+    <section className={`card ${className}`} {...(title === undefined ? {} : { 'aria-labelledby': id })}>
       {(title !== undefined || tools) && (
         <div className="head">
           {title === undefined ? <span /> : <h2 id={id}>{title}</h2>}
@@ -95,6 +95,12 @@ function Card({ title, tools, children }: { title: string | undefined; tools?: R
     </section>
   );
 }
+
+/** Whether a part holds one field alone, called what the part is called. */
+const saysIt = ({ title, in: inside }: SectionBlock | AsideBlock): string => {
+  const [only] = inside;
+  return title !== undefined && inside.length === 1 && only !== undefined && 'label' in only && !('value' in only) && only.label === title ? 'says-it' : '';
+};
 
 function Section({ block }: { block: SectionBlock }) {
   const targets = usePageTargets();
@@ -112,7 +118,7 @@ function Section({ block }: { block: SectionBlock }) {
   );
   if (block.closed !== true || block.title === undefined) {
     return (
-      <Card title={block.title} tools={tools}>
+      <Card title={block.title} tools={tools} className={saysIt(block)}>
         {inside}
       </Card>
     );
@@ -143,7 +149,7 @@ function Columns({ block }: { block: ColumnsBlock }) {
 function Aside({ block }: { block: AsideBlock }) {
   if (useHidden(block.id)) return null;
   return (
-    <Card title={block.title}>
+    <Card title={block.title} className={saysIt(block)}>
       <Grid columns="auto">
         <Blocks blocks={block.in} />
       </Grid>

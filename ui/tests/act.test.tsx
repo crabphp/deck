@@ -136,6 +136,22 @@ describe('rows that are chosen', () => {
   });
 });
 
+it('names its row, and offers nothing more once it is refused', async () => {
+  const confirm = { title: 'Lock it?', button: 'Lock' };
+  const games = read<List>('list-actions');
+  answers['GET /api/r/games'] = json({ ...games, actions: [{ name: 'reply', label: 'Lock', confirm }] });
+  answers['POST /api/act'] = json({ error: { status: 409, message: 'Something changed.' } }, 409);
+  const page = await list();
+  await press(named(page.querySelector('table, .cards') ?? page, 'Lock')[0]);
+  const dialog = page.querySelector('dialog');
+  expect(dialog?.textContent).toContain('Lunar Harbor');
+  const before = asked.length;
+  await press(dialog?.querySelector('.answers .main'));
+  expect(dialog?.textContent).toContain('Something changed.');
+  expect([...(dialog?.querySelectorAll('.answers button') ?? [])].map((one) => one.textContent)).toEqual(['OK']);
+  expect(asked.slice(before).map(({ path }) => path.split('?')[0])).toEqual(['/api/act', '/api/r/games']);
+});
+
 describe('an action of a page', () => {
   it('sends its form once, however often it is pressed, and then everything is asked for again', async () => {
     const page = await screen();

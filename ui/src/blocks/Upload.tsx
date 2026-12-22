@@ -115,7 +115,7 @@ export function Upload({ block }: { block: UploadBlock }) {
     setSending(null);
     input.current?.focus();
   };
-  const limits = [block.accept?.map(kindOf).filter((kind) => kind !== 'ANY').join(', '), `up to ${sizeOf(block.max)}`].filter(Boolean).join(', ');
+  const limits = [block.accept?.map(kindOf).filter((kind) => kind !== 'ANY').join(', '), `up to ${sizeOf(block.max)}`.replaceAll(' ', '\u00a0')].filter(Boolean).join(', ');
   return (
     <Labelled block={block} field={field} isGroup>
       <div
