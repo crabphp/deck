@@ -42,7 +42,8 @@
                             "value": "psx",
                             "label": "PlayStation"
                         }
-                    ]
+                    ],
+                    "inline": true
                 },
                 {
                     "is": "select",
@@ -142,7 +143,11 @@
                         "image/webp"
                     ],
                     "image": true,
-                    "max": 12582912
+                    "max": 12582912,
+                    "cut": {
+                        "width": 16,
+                        "height": 9
+                    }
                 }
             ]
         }

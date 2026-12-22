@@ -1,0 +1,60 @@
+{
+    "title": "New and lost",
+    "is": "bar",
+    "stacked": true,
+    "labels": [
+        "Week 49",
+        "Week 50",
+        "Week 51"
+    ],
+    "series": [
+        {
+            "name": "New",
+            "values": [
+                12,
+                8,
+                15
+            ],
+            "shown": [
+                "12",
+                "8",
+                "15"
+            ],
+            "color": "green"
+        },
+        {
+            "name": "Lost",
+            "values": [
+                -3,
+                0,
+                -6
+            ],
+            "shown": [
+                "-3",
+                "0",
+                "-6"
+            ],
+            "color": "red"
+        }
+    ],
+    "unit": "players",
+    "filters": [
+        {
+            "is": "select",
+            "name": "days",
+            "label": "Days",
+            "options": [
+                {
+                    "value": "14",
+                    "label": "Last 14 days"
+                },
+                {
+                    "value": "30",
+                    "label": "Last 30 days"
+                }
+            ],
+            "kept": true,
+            "value": "30"
+        }
+    ]
+}

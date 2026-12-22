@@ -1,0 +1,51 @@
+{
+    "title": "Rooms",
+    "text": "Those of the last 90 days.",
+    "columns": [
+        {
+            "name": "name",
+            "label": "Name",
+            "is": "text"
+        }
+    ],
+    "filters": [
+        {
+            "is": "select",
+            "name": "host.username",
+            "label": "Host",
+            "search": true,
+            "options": [
+                {
+                    "value": "7",
+                    "label": "ada (ada@example.com)"
+                }
+            ],
+            "value": "7"
+        },
+        {
+            "is": "select",
+            "name": "winner.username",
+            "label": "Winner",
+            "search": true,
+            "options": [],
+            "value": null
+        }
+    ],
+    "sort": null,
+    "actions": [],
+    "bulk": [],
+    "header": [],
+    "rows": [
+        {
+            "key": "1",
+            "to": "/r/rooms/1",
+            "cells": [
+                {
+                    "text": "Friday"
+                }
+            ],
+            "can": []
+        }
+    ],
+    "next": null
+}

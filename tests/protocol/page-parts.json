@@ -1,0 +1,103 @@
+{
+    "title": "Growth",
+    "text": "Revenue and what players do. Counted every 15 minutes.",
+    "filters": [
+        {
+            "is": "select",
+            "name": "window",
+            "label": "Date window",
+            "options": [
+                {
+                    "value": "7",
+                    "label": "7 days"
+                },
+                {
+                    "value": "30",
+                    "label": "30 days"
+                },
+                {
+                    "value": "all",
+                    "label": "All time"
+                }
+            ],
+            "kept": true,
+            "value": "30"
+        },
+        {
+            "is": "toggle",
+            "name": "pro_only",
+            "label": "Only Pro",
+            "value": null
+        }
+    ],
+    "blocks": [
+        {
+            "is": "stats",
+            "id": "0",
+            "title": "Money",
+            "wide": true,
+            "anchor": "money",
+            "every": 60
+        },
+        {
+            "is": "chart",
+            "id": "1",
+            "title": "MRR",
+            "anchor": "mrr",
+            "height": 260
+        },
+        {
+            "is": "chart",
+            "id": "2",
+            "title": "New and lost"
+        },
+        {
+            "is": "table",
+            "id": "3",
+            "title": "Top games",
+            "anchor": "games"
+        },
+        {
+            "is": "section",
+            "title": "Purchases",
+            "text": "Before the stores take their part.",
+            "columns": 2,
+            "actions": [
+                {
+                    "name": "export",
+                    "label": "Export",
+                    "link": "https://example.com/purchases.csv",
+                    "mark": "download"
+                }
+            ],
+            "in": [
+                {
+                    "is": "stats",
+                    "id": "4.0",
+                    "title": "By platform"
+                },
+                {
+                    "is": "text",
+                    "name": "counted",
+                    "label": "Counted",
+                    "value": {
+                        "text": "22 Dec 2026, 19:00"
+                    }
+                }
+            ]
+        },
+        {
+            "is": "related",
+            "id": "5",
+            "title": "Newest players",
+            "wide": true
+        }
+    ],
+    "actions": [
+        {
+            "name": "refresh",
+            "label": "Refresh",
+            "mark": "refresh"
+        }
+    ]
+}

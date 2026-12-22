@@ -28,10 +28,11 @@ export interface FormView {
 }
 
 /** The fields that say which form it is, wherever something is asked for it. */
-export type Whose = Pick<FormStart, 'resource' | 'key' | 'action' | 'at' | 'owner' | 'part'>;
+export type Whose = Pick<FormStart, 'resource' | 'page' | 'key' | 'action' | 'at' | 'owner' | 'part'>;
 
-export const whose = ({ resource, key, action, at, owner, part }: Whose): Whose => ({
-  resource,
+export const whose = ({ resource, page, key, action, at, owner, part }: Whose): Whose => ({
+  ...(resource === undefined ? {} : { resource }),
+  ...(page === undefined ? {} : { page }),
   ...(key === undefined ? {} : { key }),
   ...(action === undefined ? {} : { action }),
   ...(at === undefined ? {} : { at }),

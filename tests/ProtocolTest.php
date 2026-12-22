@@ -122,19 +122,6 @@ final class ProtocolTest extends TestCase
             'options-found' => ['Options', $ask('GET', '/admin/api/options?resource=games&field=player_id&q=ada')],
             'preview-made' => ['Preview', $ask('POST', '/admin/api/preview', ['text' => "# A\n\n- **b** <i>\n"])],
             'failure' => ['Failure', $ask('GET', '/admin/api/r/players/999')],
-            // Numbers and charts have no PHP yet, only their place in the protocol, so this one is written by hand.
-            'later' => [
-                'Screen',
-                (object) [
-                    'title' => 'Later',
-                    'actions' => [],
-                    'blocks' => array_map(static fn(string $is): object => (object) [
-                        'is' => $is,
-                        'id' => "0.{$is}",
-                        'title' => ucfirst($is),
-                    ], ['stats', 'chart']),
-                ],
-            ],
         ];
         // Written by hand, for states that would take much to come by: the interface's tests rest on what is in them.
         foreach ([
@@ -152,6 +139,14 @@ final class ProtocolTest extends TestCase
             'file' => 'File',
             'options' => 'Options',
             'preview' => 'Preview',
+            'later' => 'Screen',
+            'page-parts' => 'Screen',
+            'screen-written' => 'Screen',
+            'stats' => 'Stats',
+            'chart-line' => 'Chart',
+            'chart-bars' => 'Chart',
+            'chart-empty' => 'Chart',
+            'list-searching' => 'List',
         ] as $name => $type) {
             $examples[$name] = [$type, json_decode((string) file_get_contents(self::FOLDER . "/{$name}.json"))];
         }
@@ -179,7 +174,7 @@ final class ProtocolTest extends TestCase
             'text' => 'a',
             'badge' => 'pink',
         ]));
-        self::assertSame('$.html is not in the protocol', $value(['text' => 'a', 'html' => 'b']));
+        self::assertSame('$.style is not in the protocol', $value(['text' => 'a', 'style' => 'b']));
     }
 
     /**

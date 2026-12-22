@@ -1,0 +1,45 @@
+{
+    "title": "MRR",
+    "text": "At the end of each day.",
+    "is": "line",
+    "labels": [
+        "19 Dec",
+        "20 Dec",
+        "21 Dec",
+        "22 Dec"
+    ],
+    "series": [
+        {
+            "name": "Pro",
+            "values": [
+                980,
+                null,
+                1100.5,
+                1204.5
+            ],
+            "shown": [
+                "USD 980.00",
+                null,
+                "USD 1,100.50",
+                "USD 1,204.50"
+            ]
+        },
+        {
+            "name": "Business",
+            "values": [
+                100,
+                100,
+                0,
+                250
+            ],
+            "shown": [
+                "USD 100.00",
+                "USD 100.00",
+                "USD 0.00",
+                "USD 250.00"
+            ]
+        }
+    ],
+    "unit": "USD",
+    "min": 0
+}

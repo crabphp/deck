@@ -27,5 +27,23 @@
     "changed": [
         "releases"
     ],
-    "once": "w3ErT6yUi8oP0aSd"
+    "once": "w3ErT6yUi8oP0aSd",
+    "opened": {
+        "releases": [
+            {
+                "key": "4",
+                "values": {
+                    "version": "1.0",
+                    "sha1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+            },
+            {
+                "key": "5",
+                "values": {
+                    "version": "0.9",
+                    "sha1": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                }
+            }
+        ]
+    }
 }
