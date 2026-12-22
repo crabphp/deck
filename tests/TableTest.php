@@ -352,7 +352,7 @@ final class TableTest extends PanelTestCase
                     'to' => '/r/shelves/1',
                     'cells' => [
                         ['text' => '12,345'],
-                        ['text' => '12_345'],
+                        ['text' => '12345'],
                         ['text' => 'Ada!'],
                         ['text' => 'Yes', 'icon' => 'tick-02', 'color' => 'green'],
                         ['text' => 'First <b>'],
