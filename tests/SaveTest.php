@@ -180,6 +180,11 @@ final class SaveTest extends DemoTestCase
             ->change($admin, "news/{$post->id}", $values, ['is_published', 'published_at'])
             ->assertStatus(422)
             ->assertJson('error.fields', ['body' => ['Text is required.']]);
+        $spaces = [...$values, 'body' => " \n\n\u{00A0} "];
+        $this
+            ->change($admin, "news/{$post->id}", $spaces, ['body', 'is_published', 'published_at'])
+            ->assertStatus(422)
+            ->assertJson('error.fields', ['body' => ['Text is required.']]);
         $this->change(
             $admin,
             "news/{$post->id}",

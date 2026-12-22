@@ -63,6 +63,14 @@ abstract class Written extends Input
         return $this->option('unique', false) === true;
     }
 
+    /**
+     * Spaces and empty lines alone say nothing.
+     */
+    public function isBlank(mixed $value): bool
+    {
+        return parent::isBlank($value) || is_string($value) && preg_match('/^[\s\x{200B}\x{FEFF}]+$/uD', $value) === 1;
+    }
+
     public function accept(mixed $sent): ?string
     {
         if ($sent === null || $sent === '') {
