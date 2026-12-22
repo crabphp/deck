@@ -23,9 +23,8 @@ Each layer knows only the one below. React knows blocks and nothing of Rebit, pl
 
 A Crab worker answers many requests at once with the same objects. So:
 
-- **A resource is described once a worker, and never holds a request.** `fields()`, `actions()` and `filters()` are called once and kept.
-- **What depends on the person or the row is a closure**, called for each request: `visible()`, `color()`, `run()`.
-- `page()` and `form()` are asked for each request, as they may differ with the row.
+- **A resource is described once a worker, and never holds a request.** `table()`, `form()` and `infolist()` are called once and kept, and so are their columns, filters and actions.
+- **What depends on the person or the row is a closure**, called for each request: `visible()`, `color()`, `options()`, `run()`. A part that differs with the row says so with `visible()`.
 - Blocks are immutable. `->limit(60)` returns a changed copy.
 
 A test asks for two people's pages at once in one worker and checks that nothing crosses.
@@ -40,11 +39,14 @@ deck/
     Resource.php  Page.php
     Access.php  Person.php        what the application answers
     Call.php                      closures and their arguments
-    Block/        Section Columns Aside Note Table Related Stats Chart
-    Field/        Field and its kinds, Cell, Rules
-    Action/       Action Done RunAction QueuedAction
-    Form/         Form Live Repeat Upload Save
-    Lists/        Filter ListQuery SortedKeys
+    Layout/       Section Columns Aside Note
+    Show/         Text Image Icon Code Computed, for tables and infolists
+    Input/        TextInput Select Toggle Upload Repeater ..., for forms
+    Table/        Table Related and the filters, the query, the sorted keys
+    Form/         Form State Live Save
+    Infolist/     Infolist
+    Action/       Action LinkAction Done, running and queued
+    Report/       Stats Chart
     Http/         one class for each address
     Session/      sign-in, its table, OwnOrigin
     Commands/     deck:install  deck:check  make:resource
@@ -86,12 +88,12 @@ A block, and a value in it:
 
 ```json
 { "is": "section", "title": "Library", "columns": 4, "in": [
-    { "is": "field", "name": "plan", "label": "Plan", "value": { "text": "Pro", "badge": "amber" } }
+    { "is": "text", "name": "plan", "label": "Plan", "value": { "text": "Pro", "badge": "amber" } }
 ] }
 ```
 
 - A value is `text`, and what applies of `badge`, `color`, `icon`, `link`, `tip`, `copy`, `image`, `code`.
-- A block that loads later has only an `id`: the place it has on the page. The server finds it again by describing the page once more, so nothing is kept between requests and nothing can be made up.
+- A block that loads later has only an `id`: the place it has on the page. The server finds it again in what the resource describes, so nothing is kept between requests and nothing can be made up.
 - `ui/src/protocol.ts` is written by `deck:check` from the PHP blocks. When they differ, the check fails.
 
 ## 5. How the hard parts work

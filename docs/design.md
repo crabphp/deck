@@ -1,6 +1,6 @@
 # An admin panel for Crab — design
 
-Status: third version, 2026-12-22, after reading all 124 Filament files of Rebit. Nothing is built. The code shows how it should feel; none of it has been run. How it is built, and in what order: `plan.md`.
+Status: fourth version, 2026-12-22: tables, forms and infolists are apart, as in Filament. Made after reading all 124 Filament files of Rebit. Nothing is built. The code shows how it should feel; none of it has been run. How it is built, and in what order: `plan.md`.
 
 Working name: **Deck** (`crabphp/deck`).
 
@@ -35,67 +35,75 @@ It also has no interface of its own making: watching a replay is a link to the c
 
 | The second version said | What Rebit shows | Now |
 | --- | --- | --- |
-| Fields are written once | The same value is cut to 60 letters in a list and whole on its page | Written once, and **changed where it is placed** |
+| Fields are written once for all | A list shows 15 values one way, a form edits 7 in another | **Table, form and infolist are apart.** What shows a value is shared by the first and last; what edits one is only for forms |
 | Only what a model has | Players are sorted by storage used and last seen, which no column holds | A computed value can say **how to sort by it** |
 | Resources are Tide models only | Reports, storage tables and room participants are rows made by PHP | Resources are models; **any table can take rows from a closure** |
 | An action is a class | Most are three lines | A class or a **closure**, with services given by type |
 | A form is a list of fields | A title writes the slug; a date shows when "publish" is on | **Live fields**, answered by PHP |
 | Own React components | Nobody uses one | Later |
 
-## Everything on a screen is a block
-
-A page, a form, a dashboard and a confirmation are all lists of blocks, and blocks hold blocks. There is one set of them to learn, and each works wherever it makes sense.
-
-| Kind | Blocks |
-| --- | --- |
-| Layout | `Section`, `Columns`, `Aside` |
-| Values | `Field` and its kinds |
-| Data | `Table`, `Related`, `Stats`, `Chart` |
-| Other | `Note`, for a sentence |
-
-## Four steps, from least to most control
+## Three parts of a resource
 
 ```php
-// 1. The model says enough.
-final class Games extends Resource
+final class Users extends Resource
 {
-    public string $model = Game::class;
-}
+    public string $model = User::class;
 
-// 2. Name the fields and what they can do.
-public function fields(): array
-{
-    return [
-        Field::make('title')->searchable(),
-        Field::make('system')->filterable(),
-        Field::make('user.username')->label('Owner')->link(Users::class),
-    ];
-}
+    public function table(Table $table): Table
+    {
+        return $table
+            ->columns(
+                Text::make('name')->searchable(),
+                Text::make('plan')->badge(['pro' => 'amber'])->sortable(),
+                Text::make('details')->limit(60),
+            )
+            ->filters(SelectFilter::make('plan'))
+            ->actions(BanUser::action())
+            ->defaultSort('id', 'desc');
+    }
 
-// 3. Choose and change them for one screen.
-public function list(): array
-{
-    return ['id', 'title', $this->field('details')->limit(60), 'user.username'];
-}
+    public function form(Form $form): Form
+    {
+        return $form->schema(TextInput::make('name')->required(), Select::make('plan'));
+    }
 
-// 4. Build the screen from blocks.
-public function page(Game $game): array { return [Section::make('Files')->with(Table::make(...))]; }
+    public function infolist(Infolist $infolist): Infolist
+    {
+        return $infolist->schema(
+            Section::make('Plan')->schema(Text::make('plan')->badge(['pro' => 'amber'])),
+        );
+    }
+}
 ```
 
-`$this->field('details')` gives a copy, so a change for the list does not reach the page. A field that only one screen has is written there.
+| Family | Classes | Where |
+| --- | --- | --- |
+| Layout | `Section`, `Columns`, `Aside`, `Note` | forms, infolists, pages, confirmations |
+| Showing a value | `Text`, `Image`, `Icon`, `Code`, `Computed` | tables and infolists |
+| Editing a value | `TextInput`, `Textarea`, `MarkdownEditor`, `Select`, `Toggle`, `Radio`, `DatePicker`, `DateTimePicker`, `Upload`, `Repeater` | forms alone |
+| Data | `Table`, `Related`, `Stats`, `Chart` | infolists and pages |
 
-## Fields
+Filament has `TextColumn` and `TextEntry`, which do the same work, so a badge's colours are written twice. Here one `Text` serves both, and **each place builds its own**: cut short in the table, whole in the infolist, with nothing holding them together unless you want it.
 
-`Field::make('plan')` takes its kind from the model's property: text, number, yes or no, enum, date, JSON, a relation. `Image`, `LongText`, `Markdown`, `Upload`, `Repeat` and `Computed` are named, as no type says them.
+What only a table can do (`searchable`, `sortable`, `toggleable`) is refused in an infolist when the server starts, with the resource and the name. Nothing is ever quietly ignored.
+
+## Flexible at every size
+
+1. **Say nothing.** A part that is left out is made from the model: its columns, their types, its relations.
+2. **Settle it where it is.** Each option takes a value, or a closure given the row and any service by type.
+3. **Share by plain PHP.** A method or a class of yours returns a component: `PlanBadge::make()`. There is no registry to learn.
+4. **Make your own component** by extending `Text`, `TextInput` or `Action`, still in PHP.
+5. **Split what grows.** `table()` may hand its `$table` to a class of its own.
+6. **Leave the resource behind.** A `Page` holds any blocks, and a `Table` takes rows from any closure.
+
+## Showing a value
+
+`Text::make('plan')` takes how it is written from the model's property: a number, an enum's label, a date, yes or no.
 
 | For | |
 | --- | --- |
-| Showing | `label` `badge` `color` `icon` `limit` `mono` `copyable` `link` `help` `tooltip` `placeholder` `fileSize` `since` `dateTime` `show(fn)` |
-| Lists | `searchable` `sortable` `filterable` `hidden`, until the person asks for it |
-| Forms | `rules` `required` `unique` `default` `options` `live` `clean(fn)` |
-| All | `visible(fn)` |
-
-Each also takes a closure where Filament's do: `->color(fn (string $status) => ...)`.
+| All | `label` `badge` `color` `icon` `limit` `mono` `copyable` `link` `help` `tooltip` `placeholder` `fileSize` `since` `dateTime` `big` `format(fn)` `visible(fn)` |
+| Tables | `searchable` `sortable` `toggleable` |
 
 **Paths** follow relations: `reporter.username`. Deck loads what the shown paths need with one query a relation.
 
@@ -117,97 +125,87 @@ public function query(UserQuery $users): UserQuery
     return $users->askedToBeDeleted();      // a second resource on the same model
 }
 
-public function filters(): array
+public function table(Table $table): Table
 {
-    return [
-        'plan',                             // a field, with its own kind of filter
-        Filter::options('status', ['draft', 'scheduled', 'published'])
-            ->apply(fn (NewsQuery $news, string $status) => $news->withStatus($status))
+    return $table->filters(
+        SelectFilter::make('plan'),
+        SelectFilter::make('status')
+            ->options(['draft', 'scheduled', 'published'])
+            ->query(fn (NewsQuery $news, string $status) => $news->withStatus($status))
             ->default('draft'),
-        Filter::toggle('no_boxart', fn (GameQuery $games) => $games->withoutBoxart()),
-        Filter::yesNo('banned_at')->label('Banned'),
-    ];
+        ToggleFilter::make('no_boxart')->query(fn (GameQuery $games) => $games->withoutBoxart()),
+        YesNoFilter::make('banned_at')->label('Banned'),
+    );
 }
 ```
 
-A row opens its page, or `rowLink()`. Search, sort, filters and page are in the address, so a list can be sent to someone. A field can search its own way, as a player's number does.
+A row opens its page, or what `rowLink()` says. Search, sort, filters and page are in the address, so a list can be sent to someone. `searchable()` takes a closure for a search of its own, as a player's number has.
 
 ## Actions
 
-An action is written once and can be placed on rows, on many rows, in a page's header, in a list's header, on a dashboard.
-
 ```php
-public function actions(): array
+$table
+    ->actions(self::ban(), self::unban(), LinkAction::make('Open as user')->url(fn (User $user): string => ...)->newTab())
+    ->bulkActions(Action::make('find-boxart')->queued()->run(FindBoxart::class))
+    ->headerActions(CreateAction::make());
+
+$infolist->actions(self::ban(), self::unban(), EditAction::make());
+
+public static function ban(): Action
 {
-    return [
-        Action::make('ban')
-            ->danger()
-            ->confirm('Ban this user?', 'They are signed out everywhere and can no longer use Rebit.')
-            ->form(Field::make('reason')->help('Shown to the user when they sign in.'))
-            ->visible(fn (User $user, Staff $staff): bool => $user->banned_at === null && !$staff->has($user))
-            ->run(BanUser::class)
-            ->done('User banned'),
-
-        Action::make('unban')->confirm()
-            ->visible(fn (User $user): bool => $user->banned_at !== null)
-            ->run(fn (User $user, Bans $bans) => $bans->lift($user->id)),
-
-        Action::link('Open as user', fn (User $user): string => ...)->newTab(),
-
-        Action::make('find-boxart')->onMany()->queued()->run(FindBoxart::class),
-    ];
+    return Action::make('ban')
+        ->danger()
+        ->confirm('Ban this user?', 'They are signed out everywhere and can no longer use Rebit.')
+        ->schema(TextInput::make('reason')->help('Shown to the user when they sign in.'))
+        ->visible(fn (User $user, Staff $staff): bool => $user->banned_at === null && !$staff->has($user))
+        ->run(BanUser::class)
+        ->done('User banned');
 }
 ```
 
-- `run()` takes a closure or a class with `handle()`. Both are given the row, the form's values as `Data`, the person, and any service by its type, as Crab's own actions are.
-- **Where:** on a row and its page unless told: `onList()`, `onMany()`, `onPage()`. Any of them can also be named in a `Section`.
+- One action serves in all the places it is put: a table's rows, many rows, a header, an infolist, a `Section`, a dashboard.
+- `run()` takes a closure or a class with `handle()`. Both are given the row, the form's values as `Data`, the person, and any service by its type.
 - **After:** a message, `Done::saying()`, a refresh, going elsewhere, or an error under a field of its form.
 - `queued()` makes a Crab job for each row and shows how far it is. It is for what takes long, such as boxart for 200 games.
 - `visible()` is asked again for each row when it runs.
 
-## Pages
+## Infolists
 
 ```php
-public function page(News $news): array
-{
-    return [
-        Section::make()->with($this->field('title')->big(), 'status', 'author.name'),
-        Section::make('Technical details')->closed()->columns(4)->with('id', 'slug'),
-        Table::make('Participants')
-            ->rows(fn (Room $room, Replays $replays): array => $replays->seats($room))
-            ->columns('seat', 'player', Field::make('host')->yesNo()),
-        Aside::make('Record')->with('id', $this->field('created_at')->since()),
-        Related::make('comments', Comments::class),
-    ];
-}
+return $infolist->schema(
+    Section::make()->schema(Text::make('title')->big(), Text::make('status')->badge(), Text::make('author.name')),
+    Section::make('Technical details')->closed()->columns(4)->schema(Text::make('id'), Text::make('slug')->mono()),
+    Table::make('Participants')
+        ->rows(fn (Room $room, Replays $replays): array => $replays->seats($room))
+        ->columns(Text::make('seat'), Text::make('player'), Icon::make('host')->yesNo()),
+    Aside::make('Record')->schema(Text::make('id'), Text::make('created_at')->since()),
+    Related::make('comments', Comments::class),
+);
 ```
 
-`Related` is the other resource's own list with a condition: its columns, filters and actions come with it. `->query()` changes which rows, and `->list()` which columns.
+`Related` is the other resource's own list with a condition: its columns, filters and actions come with it. `->query()` changes which rows, and `->table(fn (Table $table) => ...)` anything else of it.
 
 ## Forms
 
 ```php
-public function form(): array
-{
-    return [
-        Section::make('Content')->with(
-            Field::make('title')->required()->live(
-                fn (Form $form) => $form->isNew() ? $form->set('slug', Slug::of($form->title)) : null,
-            ),
-            Field::make('slug')->required()->unique(),
-            Markdown::make('body')->required(fn (Form $form): bool => $form->is_published),
+return $form->schema(
+    Section::make('Content')->schema(
+        TextInput::make('title')->required()->live(
+            fn (State $state) => $state->isNew() ? $state->set('slug', Slug::of($state->title)) : null,
         ),
-        Aside::make('Publishing')->with(
-            Field::make('is_published')->live(),
-            Field::make('published_at')->visible(fn (Form $form): bool => $form->is_published),
-            Upload::make('cover')->images()->max('12 MB')->store(StoreCover::class),
-        ),
-    ];
-}
+        TextInput::make('slug')->required()->unique(),
+        MarkdownEditor::make('body')->required(fn (State $state): bool => $state->is_published),
+    ),
+    Aside::make('Publishing')->schema(
+        Toggle::make('is_published')->live(),
+        DateTimePicker::make('published_at')->visible(fn (State $state): bool => $state->is_published),
+        Upload::make('cover')->images()->max('12 MB')->store(StoreCover::class),
+    ),
+);
 ```
 
 - **Live fields.** When one changes, the form's values go to PHP, and what is to be set, shown or required comes back. This is where Livewire is strong, and it stays all PHP. What is only shown or hidden by a yes-or-no field is done in the browser at once.
-- **Rows inside a form:** `Repeat::make('releases')->with('version', 'sha1', 'asset_base_url')->min(1)` writes a `HasMany`: new rows added, missing ones deleted, in one transaction with the form.
+- **Rows inside a form:** `Repeater::make('releases')->schema(TextInput::make('version'), TextInput::make('sha1'))->min(1)` writes a `HasMany`: new rows added, missing ones deleted, in one transaction with the form.
 - **Uploads** go to a Crab `Disk`, or to a class of yours when a file has a row of its own, as Rebit's covers do.
 - **Saving** is the model's `save()`, unless the resource says `saveWith()`. What people do not fill in, such as the author, is set in `saving()`.
 
@@ -218,14 +216,14 @@ public function form(): array
 ```php
 final class Growth extends Page
 {
-    public function filters(): array { return [Filter::options('window', ['7', '30', '90', 'all'])->default('30')]; }
+    public function filters(): array { return [SelectFilter::make('window')->options(['7', '30', '90', 'all'])->default('30')]; }
 
     public function content(): array
     {
         return [
             Stats::make('Money', fn (Data $filters, GrowthReport $report): array => $report->money($filters->window)),
             Chart::line('MRR', fn (Data $filters, GrowthReport $report): array => $report->mrr($filters->window))->unit('USD'),
-            Table::make('Top games')->rows(fn (...) => ...)->columns('title', 'hours'),
+            Table::make('Top games')->rows(fn (...) => ...)->columns(Text::make('title'), Text::make('hours')),
         ];
     }
 }
@@ -248,7 +246,7 @@ interface Access
 ```
 
 - `$do` is `see`, `create`, `edit`, `delete` or an action's name.
-- Only what a shown field names is sent. A property that is `#[Hidden]` in its model is never sent, even when a field names it by mistake.
+- Only what a shown field names is sent. A property that is `#[Hidden]` in its model is never sent, even when a component names it by mistake.
 - Sorting and filtering are only by what allows it. Unknown names are refused and never reach SQL.
 - Changes are protected against requests from other sites, and each sends an event with who, what and which row.
 
@@ -275,7 +273,7 @@ Each step ends with something to click. After step 1 comes the question whether 
 
 ## What could go wrong
 
-- **It grows.** Filament has hundreds of options, and Rebit uses a small part of them. The list in "Fields" is the limit, and a new one needs a screen.
+- **It grows.** Filament has hundreds of options, and Rebit uses a small part of them. The lists of options here are the limit, and a new one needs a screen.
 - **Live fields feel slow**, as each asks the server. Only fields marked `live()` do, after a short pause, and the last answer wins.
 - **`sortBy()` on a large table is slow**, as it is in Filament now. Deck says so in its documentation, and a kept column is the cure.
 - **PHP and React disagree.** One schema describes the blocks, types for React are made from it, and a test draws each kind.
