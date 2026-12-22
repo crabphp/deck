@@ -75,8 +75,13 @@ export const useKept = (): Kept | null => useSyncExternalStore(subscribe, () => 
 /** Where one is, with the query: what a link to this very screen says. */
 export const here = (): string => path() + location.search;
 
+/** A part of the very screen one is at: "#money". */
+const whole = (to: string): string => (to.startsWith('#') ? here() + to : to);
+const pathOf = (to: string): string => to.split(/[?#]/)[0] ?? '';
+const anchorOf = (to: string): string | undefined => to.split('#')[1];
+
 /** A screen's address in the browser. The panel's own has no slash at its end, as the server knows it. */
-export const href = (to: string): string => (root() + to.replace(/^\/+/, '')).replace(/(.)\/$/, '$1');
+export const href = (to: string): string => to.startsWith('#') ? href(whole(to)) : (root() + to.replace(/^\/+/, '')).replace(/(.)\/$/, '$1');
 
 /** The last address of each screen, so that the way back to a list leads to it as it was. */
 const last = new Map<string, string>();
@@ -117,10 +122,11 @@ export function leaving(then: () => void): void {
     });
 }
 
-export function go(to: string, options: { replace?: boolean; state?: Kept } = {}): void {
+export function go(where: string, options: { replace?: boolean; state?: Kept } = {}): void {
   const { replace = false, state = {} } = options;
+  const to = whole(where);
   const from = path();
-  if (isHeld() && to.split('?')[0] !== from) {
+  if (isHeld() && pathOf(to) !== from) {
     leaving(() => go(to, options));
     return;
   }
@@ -136,6 +142,8 @@ export function go(to: string, options: { replace?: boolean; state?: Kept } = {}
   }
   last.set(path(), here());
   tell();
+  const anchor = anchorOf(to);
+  if (anchor !== undefined) bring(anchor);
 }
 
 /** Leaves a screen that is over, such as a form, for where one came from. */
@@ -146,7 +154,7 @@ export function goBack(or: string): void {
 
 /** Goes on from a screen that is over. It is no step to go back to, and neither is the next one twice. */
 export function goOn(to: string): void {
-  if (kept().from === to.split('?')[0]) history.back();
+  if (kept().from === pathOf(to) && anchorOf(to) === undefined) history.back();
   else go(to, { replace: true });
 }
 
@@ -167,16 +175,49 @@ let at = 0;
  * the person moves it.
  */
 function restore({ y = 0, at }: Kept): void {
-  restoring?.();
-  const move = () => {
+  hover(() => {
     window.scrollTo(0, y);
     const link = at === undefined ? null : document.getElementById(at);
     if (link !== null && (document.activeElement === document.body || document.activeElement?.tagName === 'H1')) {
       link.focus({ preventScroll: true });
     }
-    if (Math.abs(window.scrollY - y) < 2 && (at === undefined || link !== null)) stop();
-  };
-  const grows = new ResizeObserver(() => move());
+    return Math.abs(window.scrollY - y) < 2 && (at === undefined || link !== null);
+  });
+}
+
+/**
+ * Goes to a part of a screen by its name. The parts above it, and it itself,
+ * may still be on their way: it is held at the top of the window while they come.
+ */
+function bring(anchor: string): void {
+  let name = anchor;
+  try {
+    name = decodeURIComponent(anchor);
+  } catch {
+    // Written by hand, and taken as it is.
+  }
+  let isThere = false;
+  hover(() => {
+    const part = document.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(name)}"]`);
+    if (part === null) return false;
+    part.scrollIntoView({ block: 'start' });
+    if (!isThere) {
+      isThere = true;
+      part.focus({ preventScroll: true });
+      // It says for a moment which it is, as the last ones of a page cannot be at the top.
+      part.classList.add('came');
+      setTimeout(() => part.classList.remove('came'), 1600);
+    }
+    return false;
+  });
+}
+
+/** @param move Says whether it is where it is to be. */
+function hover(move: () => boolean): void {
+  restoring?.();
+  const grows = new ResizeObserver(() => {
+    if (move()) stop();
+  });
   const people = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
   const stop = () => {
     grows.disconnect();
@@ -198,6 +239,9 @@ export function follow(): void {
   at = kept().i ?? 0;
   tell();
   window.addEventListener('popstate', () => {
+    // An anchor written into the address by hand is a step that the browser took by itself.
+    const isNew = history.state === null && location.hash.length > 1;
+    if (isNew) keep({ i: at + 1 });
     const { i = 0 } = kept();
     if (standing !== undefined) {
       // The step has been taken back, and now it can be asked about.
@@ -214,7 +258,8 @@ export function follow(): void {
     at = i;
     last.set(path(), here());
     tell();
-    restore(kept());
+    if (isNew) bring(location.hash.slice(1));
+    else restore(kept());
   });
   // Leaving by the back button or by loading again gives no time to write where one is, so it is written after each move.
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -227,6 +272,7 @@ export function follow(): void {
     { passive: true },
   );
   if (kept().y !== undefined) restore(kept());
+  else if (location.hash.length > 1) bring(location.hash.slice(1));
 }
 
 /** What a link to a screen needs. A click that asks for a new tab is the browser's. */

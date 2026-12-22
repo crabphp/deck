@@ -180,7 +180,7 @@ const isLost = (failure: unknown): boolean => (failure as { status?: number }).s
 function Asked({ asked, place, send: sends, end, close }: Open & { place: Place }) {
   const { act, at, targets } = asked;
   const [target] = targets;
-  const query = new URLSearchParams({ ...place, action: act.name, at, ...(at === 'bulk' || at === 'header' || target === undefined ? {} : { key: target.key }) });
+  const query = new URLSearchParams({ ...(place as Record<string, string>), action: act.name, at, ...(at === 'bulk' || at === 'header' || target === undefined ? {} : { key: target.key }) });
   // Its form is written in once: it is never shown a second time as it was.
   const { answer, error, again } = useAnswer<ActForm>(`/act?${query}`, () => true);
   /** Closes it. The form asks first when something would be lost. */

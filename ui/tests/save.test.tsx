@@ -81,7 +81,7 @@ describe('saving', () => {
     const page = await open();
     const field = page.querySelector<HTMLInputElement>('input[type=file]');
     if (field === null) throw new Error('There is no field for a file.');
-    const big = new File(['x'], 'big.png');
+    const big = new File(['x'], 'big.gif', { type: 'image/gif' });
     Object.defineProperty(big, 'size', { value: 20_000_000 });
     Object.defineProperty(field, 'files', { value: [big] });
     await act(async () => void field.dispatchEvent(new Event('change', { bubbles: true })));

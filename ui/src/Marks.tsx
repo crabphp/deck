@@ -1,72 +1,105 @@
-import type { Mark } from './protocol';
-
-/** What the interface itself needs besides what an admin can ask for. */
-type Own = 'search' | 'menu' | 'close' | 'chevron' | 'back' | 'forward' | 'ascending' | 'columns' | 'copy' | 'out' | 'more' | 'empty' | 'dots' | 'file' | 'bold' | 'italic' | 'heading' | 'bullets' | 'numbers' | 'quote' | 'source';
+import Add01 from '@hugeicons/core-free-icons/Add01Icon';
+import Alert02 from '@hugeicons/core-free-icons/Alert02Icon';
+import ArrowDown01 from '@hugeicons/core-free-icons/ArrowDown01Icon';
+import ArrowLeft01 from '@hugeicons/core-free-icons/ArrowLeft01Icon';
+import ArrowRight01 from '@hugeicons/core-free-icons/ArrowRight01Icon';
+import ArrowUp01 from '@hugeicons/core-free-icons/ArrowUp01Icon';
+import ArrowUp02 from '@hugeicons/core-free-icons/ArrowUp02Icon';
+import Calendar03 from '@hugeicons/core-free-icons/Calendar03Icon';
+import Cancel01 from '@hugeicons/core-free-icons/Cancel01Icon';
+import ChartColumn from '@hugeicons/core-free-icons/ChartColumnIcon';
+import CircleSmall from '@hugeicons/core-free-icons/CircleSmallIcon';
+import Copy01 from '@hugeicons/core-free-icons/Copy01Icon';
+import Crop from '@hugeicons/core-free-icons/CropIcon';
+import Delete02 from '@hugeicons/core-free-icons/Delete02Icon';
+import File02 from '@hugeicons/core-free-icons/File02Icon';
+import Heading from '@hugeicons/core-free-icons/HeadingIcon';
+import Inbox from '@hugeicons/core-free-icons/InboxIcon';
+import LayoutThreeColumn from '@hugeicons/core-free-icons/LayoutThreeColumnIcon';
+import LeftToRightListBullet from '@hugeicons/core-free-icons/LeftToRightListBulletIcon';
+import LeftToRightListNumber from '@hugeicons/core-free-icons/LeftToRightListNumberIcon';
+import Link04 from '@hugeicons/core-free-icons/Link04Icon';
+import Logout01 from '@hugeicons/core-free-icons/Logout01Icon';
+import Menu01 from '@hugeicons/core-free-icons/Menu01Icon';
+import MoreHorizontal from '@hugeicons/core-free-icons/MoreHorizontalIcon';
+import QuoteUp from '@hugeicons/core-free-icons/QuoteUpIcon';
+import Rotate01 from '@hugeicons/core-free-icons/Rotate01Icon';
+import Search01 from '@hugeicons/core-free-icons/Search01Icon';
+import SourceCode from '@hugeicons/core-free-icons/SourceCodeIcon';
+import Table from '@hugeicons/core-free-icons/TableIcon';
+import TextBold from '@hugeicons/core-free-icons/TextBoldIcon';
+import TextItalic from '@hugeicons/core-free-icons/TextItalicIcon';
+import Tick02 from '@hugeicons/core-free-icons/Tick02Icon';
+import Upload01 from '@hugeicons/core-free-icons/Upload01Icon';
+import { createContext, use, type SVGProps } from 'react';
+import type { Drawing } from './protocol';
 
 /**
- * Every mark, drawn for Deck on a square of 20 with one width of line. A dot
- * that is filled is a line of no length: its round ends make it.
+ * What the interface itself needs, out of the same set that an admin names its
+ * icons from: Hugeicons' free ones, https://hugeicons.com, under the MIT
+ * licence. Each is imported by itself, so that no other is in the build.
  */
-const PATHS: Record<Mark | Own, string> = {
-  yes: 'M4.5 10.5l3.7 3.7 7.3-8',
-  no: 'M5.5 5.5l9 9M14.5 5.5l-9 9',
-  info: 'M10 2.8a7.2 7.2 0 100 14.4 7.2 7.2 0 000-14.4zM10 9.3v4.2M10 6.5v.01',
-  warning: 'M10 3.2l7.3 12.9H2.7L10 3.2zM10 8.3v3.5M10 13.8v.01',
-  star: 'M10 2.8l2.2 4.6 5 .7-3.6 3.5.9 5L10 14.2l-4.5 2.4.9-5L2.8 8.1l5-.7L10 2.8z',
-  dot: 'M10 7.6a2.4 2.4 0 100 4.8 2.4 2.4 0 000-4.8z',
-  up: 'M10 16V4M5 9l5-5 5 5',
-  down: 'M10 4v12M5 11l5 5 5-5',
-  home: 'M3 9.2L10 3.3l7 5.9M4.8 7.9v8.6h10.4V7.9M8.2 16.5v-4.7h3.6v4.7',
-  users: 'M7.6 4a2.8 2.8 0 100 5.6 2.8 2.8 0 000-5.6zM2.2 16.2c.4-2.7 2.6-4.1 5.4-4.1s5 1.4 5.4 4.1M13.2 4.2a2.8 2.8 0 010 5.2M15 12.5c1.6.6 2.6 1.9 2.8 3.7',
-  gamepad: 'M6.4 5.6h7.2c2.4 0 3.6 2 4 5.2.4 2.6-.2 4-1.6 4-1.6 0-2.2-2.4-3.6-2.4H7.6c-1.4 0-2 2.4-3.6 2.4-1.4 0-2-1.4-1.6-4 .4-3.2 1.6-5.2 4-5.2zM7 7.7v2.6M5.7 9h2.6M12.2 9.8v.01M14 8.2v.01',
-  ticket: 'M2.8 5.2h14.4v3a1.9 1.9 0 000 3.6v3H2.8v-3a1.9 1.9 0 000-3.6v-3zM12 5.4v1.3M12 9.3v1.4M12 13.3v1.3',
-  news: 'M3 4h11.2v10.6c0 1 .6 1.7 1.4 1.7s1.4-.7 1.4-1.7V7.5h-2.8M15.6 16.3H4.6C3.6 16.3 3 15.6 3 14.6V4M5.8 7h5.6v2.8H5.8zM5.8 12.8h5.6',
-  chart: 'M3.2 3.2v13.6h13.6M6.8 13.6v-3M10.2 13.6V6.8M13.6 13.6V9',
-  disk: 'M10 3.2c-3.7 0-6.4 1-6.4 2.4S6.3 8 10 8s6.4-1 6.4-2.4S13.7 3.2 10 3.2zM3.6 5.6v8.8c0 1.4 2.7 2.4 6.4 2.4s6.4-1 6.4-2.4V5.6M3.6 10c0 1.4 2.7 2.4 6.4 2.4s6.4-1 6.4-2.4',
-  chat: 'M3 4h14v9.6H9.3l-3.7 3v-3H3V4zM6.6 7.5h6.8M6.6 10.2h4.2',
-  flag: 'M4.6 17.2V3.4M4.6 4.2c3.6-1.6 6 1.5 11 0l-1.8 3.9 1.8 3.9c-5 1.5-7.4-1.6-11 0',
-  trophy: 'M6.2 3.2h7.6v5c0 2.4-1.5 4-3.8 4s-3.8-1.6-3.8-4v-5zM6.2 4.8H3.1c0 2.7 1.2 4.2 3.3 4.5M13.8 4.8h3.1c0 2.7-1.2 4.2-3.3 4.5M10 12.2v2.8M6.8 16.8h6.4M10 15l-1.6 1.8M10 15l1.6 1.8',
-  box: 'M10 2.7l6.7 3.5v7.6L10 17.3l-6.7-3.5V6.2L10 2.7zM3.5 6.3L10 9.8l6.5-3.5M10 9.8v7.3',
-  trash: 'M3.6 5.6h12.8M7.6 5.4V3.3h4.8v2.1M5 5.8l.8 11h8.4l.8-11M8.4 8.8v5M11.6 8.8v5',
-  edit: 'M12.9 3.7l3.4 3.4-9 9-4.1.7.7-4.1 9-9zM10.8 5.8l3.4 3.4',
-  eye: 'M2.3 10c1.7-3.2 4.3-4.9 7.7-4.9s6 1.7 7.7 4.9c-1.7 3.2-4.3 4.9-7.7 4.9S4 13.2 2.3 10zM10 7.6a2.4 2.4 0 100 4.8 2.4 2.4 0 000-4.8z',
-  plus: 'M10 4v12M4 10h12',
-  download: 'M10 3.2v9M6.2 8.6l3.8 3.8 3.8-3.8M3.6 13.4v3h12.8v-3',
-  upload: 'M10 12.4v-9M6.2 7L10 3.2 13.8 7M3.6 13.4v3h12.8v-3',
-  refresh: 'M16.3 9.2A6.4 6.4 0 004.9 6.1L3.4 7.7M3.4 3.8v3.9h3.9M3.7 10.8a6.4 6.4 0 0011.4 3.1l1.5-1.6M16.6 16.2v-3.9h-3.9',
-  link: 'M8.6 11.4a3.2 3.2 0 004.6 0l2.7-2.7a3.25 3.25 0 00-4.6-4.6l-1.1 1.1M11.4 8.6a3.2 3.2 0 00-4.6 0l-2.7 2.7a3.25 3.25 0 004.6 4.6l1.1-1.1',
-  reply: 'M7.8 4.6L3.4 9l4.4 4.4M3.6 9h7.6c3.2 0 5.4 2 5.4 6.2',
-  play: 'M6 3.8l10 6.2-10 6.2V3.8z',
-  ban: 'M10 2.8a7.2 7.2 0 100 14.4 7.2 7.2 0 000-14.4zM4.9 4.9l10.2 10.2',
-  lock: 'M4.6 9h10.8v7.8H4.6V9zM6.8 8.8V6.4a3.2 3.2 0 016.4 0v2.4M10 12v1.8',
-  unlock: 'M4.6 9h10.8v7.8H4.6V9zM6.8 8.8V6.2a3.2 3.2 0 016.2-1M10 12v1.8',
-  dots: 'M4.6 10v.01M10 10v.01M15.4 10v.01',
-  file: 'M5 2.9h6.6L15 6.4v10.7H5V2.9zM11.4 3.1v3.5h3.5',
-  bold: 'M6 4h4.6a2.9 2.9 0 010 5.8H6V4zM6 9.8h5.4a3.1 3.1 0 010 6.2H6V9.8z',
-  italic: 'M8.6 4h5M6.4 16h5M11.4 4L8.6 16',
-  heading: 'M5 4v12M15 4v12M5 10h10',
-  bullets: 'M8 5h8.4M8 10h8.4M8 15h8.4M4 5v.01M4 10v.01M4 15v.01',
-  numbers: 'M9 5h7.4M9 10h7.4M9 15h7.4M3.6 4.2l1.2-.7v4M3.4 12.6c.4-1 2.4-.9 2.3.3 0 .9-1.6 1.7-2.3 2.9h2.5',
-  quote: 'M8 6c-2.6.8-4 2.6-4 5v2.8h3.8V10.2H5.6M16 6c-2.6.8-4 2.6-4 5v2.8h3.8V10.2h-2.2',
-  source: 'M7 5.5L2.8 10 7 14.5M13 5.5L17.2 10 13 14.5',
-  search: 'M8.8 3.4a5.4 5.4 0 100 10.8 5.4 5.4 0 000-10.8zM12.8 12.8l3.9 3.9',
-  menu: 'M3.5 5.5h13M3.5 10h13M3.5 14.5h13',
-  close: 'M5.5 5.5l9 9M14.5 5.5l-9 9',
-  chevron: 'M6 8l4 4 4-4',
-  back: 'M11.8 5.5L7.3 10l4.5 4.5',
-  forward: 'M8.2 5.5l4.5 4.5-4.5 4.5',
-  ascending: 'M10 15.5v-11M5.6 8.8L10 4.5l4.4 4.3',
-  columns: 'M3 4h14v12H3V4zM7.7 4v12M12.3 4v12',
-  copy: 'M7.2 7.2h9.3v9.3H7.2V7.2zM4.8 12.8H3.5V3.5h9.3v1.3',
-  out: 'M8.2 3.5H3.8v13h4.4M8 10h8.7M13.3 6.5l3.5 3.5-3.5 3.5',
-  more: 'M6 12.2l4-4 4 4',
-  empty: 'M3 11.5L5.2 4.5h9.6L17 11.5v4.7H3v-4.7zM3.2 11.5h4l1 2h3.6l1-2h4',
+const OWN = {
+  search: Search01,
+  menu: Menu01,
+  close: Cancel01,
+  chevron: ArrowDown01,
+  back: ArrowLeft01,
+  forward: ArrowRight01,
+  ascending: ArrowUp02,
+  columns: LayoutThreeColumn,
+  table: Table,
+  chart: ChartColumn,
+  calendar: Calendar03,
+  turn: Rotate01,
+  cut: Crop,
+  copy: Copy01,
+  out: Logout01,
+  more: ArrowUp01,
+  empty: Inbox,
+  dots: MoreHorizontal,
+  file: File02,
+  bold: TextBold,
+  italic: TextItalic,
+  heading: Heading,
+  bullets: LeftToRightListBullet,
+  numbers: LeftToRightListNumber,
+  quote: QuoteUp,
+  source: SourceCode,
+  link: Link04,
+  yes: Tick02,
+  no: Cancel01,
+  warning: Alert02,
+  trash: Delete02,
+  plus: Add01,
+  upload: Upload01,
+  dot: CircleSmall,
 };
+export type Own = keyof typeof OWN;
 
-export function MarkOf({ mark, className = '' }: { mark: Mark | Own; className?: string }) {
+/** One of the interface's own icons. It is only for the eye: what it means stands beside it in words. */
+export function MarkOf({ mark, className = '' }: { mark: Own; className?: string }) {
   return (
-    <svg className={`mark ${className}`} viewBox="0 0 20 20" aria-hidden="true">
-      <path d={PATHS[mark]} />
+    <svg className={`mark ${className}`} viewBox="0 0 24 24" aria-hidden="true">
+      {OWN[mark].map(([Shape, { d, cx, cy, r, fill }], index) =>
+        Shape === 'circle' ? <circle key={index} cx={cx} cy={cy} r={r} {...filled(fill)} /> : <path key={index} d={String(d)} {...filled(fill)} />,
+      )}
+    </svg>
+  );
+}
+/** A dot is filled in the set, and its line would only make it larger. */
+const filled = (fill: unknown): SVGProps<SVGPathElement & SVGCircleElement> => (fill === undefined ? {} : { fill: 'currentColor', stroke: 'none' });
+
+/** The drawings of all icons that this person's screens can name, as PHP sent them with the panel. */
+export const IconsContext = createContext<Record<string, Drawing>>({});
+
+/** An icon that PHP named. */
+export function IconOf({ name, className = '' }: { name: string; className?: string }) {
+  const drawing = use(IconsContext)[name];
+  return (
+    <svg className={`mark ${className}`} viewBox="0 0 24 24" aria-hidden="true" data-icon={name}>
+      {drawing?.lines.map((d, index) => <path key={index} d={d} />)}
+      {drawing?.fills?.map((d, index) => <path key={`fill ${index}`} d={d} fill="currentColor" fillRule="evenodd" stroke="none" />)}
     </svg>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNod
 import { Corner } from './act/Corner';
 import { leaving, linkTo } from './address';
 import { root, said } from './api';
-import { MarkOf } from './Marks';
+import { IconOf, MarkOf } from './Marks';
 import { Menu } from './parts/Menu';
 import { Tips } from './parts/Tips';
 import type { MenuItem, Panel } from './protocol';
@@ -104,7 +104,7 @@ function Side({ panel, path, leave }: Around) {
               {items.map((item) => (
                 <li key={item.to}>
                   <a {...linkTo(item.to)} {...(isAt(path, item.to) ? { 'aria-current': 'page' } : {})}>
-                    <MarkOf mark={item.mark ?? 'dot'} />
+                    {item.mark === undefined ? <MarkOf mark="dot" /> : <IconOf name={item.mark} />}
                     <span>{item.label}</span>
                     {item.badge !== undefined && <span className="count">{item.badge}</span>}
                   </a>

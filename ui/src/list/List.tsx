@@ -6,8 +6,11 @@ import type { Step } from '../address';
 import { useAnswer } from '../answer';
 import { MarkOf } from '../Marks';
 import { Trouble } from '../parts/Trouble';
+import { Stale } from '../part/Stale';
+import { useFresh } from '../part/Part';
 import { useNarrow as useSmall } from '../parts/narrow';
 import type { Done, Filter, List as Answer } from '../protocol';
+import { Named } from '../part/Named';
 import { NotShown, Title } from '../Screen';
 import { Bones } from './Bones';
 import { useChosen, type ChosenRows } from './chosen';
@@ -32,6 +35,8 @@ interface Props {
   query: string;
   trail: Step[];
   set: SetList;
+  /** The seconds after which it is asked for again by itself. */
+  every?: number | undefined;
 }
 
 /** Below this a table's columns do not fit, and each row is a card. */
@@ -39,8 +44,10 @@ const NARROW = 600;
 
 const count = (number: number): string => number.toLocaleString('en');
 
-export function List({ id, label, panel, source, place, query, trail, set }: Props) {
-  const { answer: list, old, busy, error, again } = useAnswer<Answer>(source + query);
+export function List({ id, label, panel, source, place, query, trail, set, every }: Props) {
+  const asked = useAnswer<Answer>(source + query);
+  const { answer: list, old, busy, error, again, stale } = asked;
+  useFresh(asked, every);
   const [isNarrow, box] = useNarrow();
   const [shown, showColumn] = useShown(source, list?.columns ?? []);
   const title = useId();
@@ -92,14 +99,15 @@ export function List({ id, label, panel, source, place, query, trail, set }: Pro
         (name === undefined ? (
           <span className="bone" />
         ) : (
-          <Title text={name} panel={panel}>
+          <Title text={name} says={list?.text} panel={panel}>
             {heads}
           </Title>
         ))}
-      <section ref={box} tabIndex={-1} className="card list" aria-labelledby={isScreen ? undefined : title} aria-label={isScreen ? name : undefined} aria-busy={busy}>
+      <section ref={box} tabIndex={-1} className="card list" aria-labelledby={isScreen || name === undefined ? undefined : title} aria-label={isScreen ? name : undefined} aria-busy={busy}>
         {!isScreen && (
           <div className="head">
-            <h2 id={title}>{name}</h2>
+            <Named id={title} title={name} text={list?.text} />
+            <Stale message={stale} again={() => again()} />
             {heads}
             {columnsMenu}
           </div>
@@ -120,18 +128,19 @@ export function List({ id, label, panel, source, place, query, trail, set }: Pro
         </Trouble>,
       );
     }
-    return <NotShown panel={panel} error={error} again={again} />;
+    return <NotShown panel={panel} error={error} again={() => again()} />;
   }
   if (list === null) {
-    return around(error === null ? <Bones rows={isScreen ? 10 : 3} tools={isScreen} /> : <Trouble title="This could not be loaded" message={error.message} again={again} />);
+    return around(error === null ? <Bones rows={isScreen ? 10 : 3} tools={isScreen} /> : <Trouble title="This could not be loaded" message={error.message} again={() => again()} />);
   }
 
   const q = get(query, 'q') ?? '';
   const after = get(query, 'after');
-  const isSet = q !== '' || list.filters.some((filter) => filter.value !== null);
+  const isOn = (filter: Filter) => filter.value !== null && filter.kept !== true;
+  const isSet = q !== '' || list.filters.some(isOn);
   /** An empty value takes a default off; where there is none the filter only leaves the address. */
   const offValue = (filter: Filter): string | null => (usual.current.get(filter.name) === null ? null : '');
-  const without = () => Object.fromEntries(list.filters.map((filter) => [filterName(filter), offValue(filter)]));
+  const without = () => Object.fromEntries(list.filters.filter((filter) => filter.kept !== true).map((filter) => [filterName(filter), offValue(filter)]));
   const sort = get(query, 'sort') ?? list.sort;
   const before = trail.reduce((sum, step) => sum + step.rows, 0);
   // A list that was sent to someone from its middle does not say how many rows came before.
@@ -166,8 +175,8 @@ export function List({ id, label, panel, source, place, query, trail, set }: Pro
           change={(text, isMore) => set(changed(query, { q: text === '' ? null : text }), { replace: isMore })}
         />
       )}
-      {hasTools && <Filters filters={list.filters} set={(filter, value) => set(changed(query, { [filterName(filter)]: value ?? offValue(filter) }))} />}
-      {isSet && (list.filters.filter((filter) => filter.value !== null).length > 1 || (q !== '' && list.filters.some((filter) => filter.value !== null))) && (
+      {hasTools && <Filters filters={list.filters} whose={place} set={(filter, value) => set(changed(query, { [filterName(filter)]: value ?? offValue(filter) }))} />}
+      {isSet && (list.filters.filter(isOn).length > 1 || (q !== '' && list.filters.some(isOn))) && (
         <button type="button" className="link" onClick={() => set(changed(query, { q: null, ...without() }))}>
           Clear all
         </button>
@@ -191,7 +200,7 @@ export function List({ id, label, panel, source, place, query, trail, set }: Pro
       {hasBar && <div className="tools">{tools}</div>}
       {error !== null ? (
         <div className="rows">
-          <Trouble title="This could not be loaded" message={error.message} again={again} />
+          <Trouble title="This could not be loaded" message={error.message} again={() => again()} />
         </div>
       ) : list.rows.length === 0 ? (
         <div className="rows">

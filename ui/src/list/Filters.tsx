@@ -1,20 +1,28 @@
 import { useRef, type RefObject } from 'react';
 import { MarkOf } from '../Marks';
+import type { Place } from '../act/doing';
 import type { Column, Filter } from '../protocol';
 import { saysOf } from './query';
+import { SearchFilter } from './SearchFilter';
 
-/** @param set Called with null to take a filter off. */
-export function Filters({ filters, set }: { filters: Filter[]; set: (filter: Filter, value: string | null) => void }) {
-  return filters.map((filter) => <One key={filter.name} filter={filter} set={(value) => set(filter, value)} />);
+/**
+ * @param whose The list, chart or page they are of, as the server is asked for what one that searches offers.
+ * @param set Called with null to take a filter off.
+ */
+export function Filters({ filters, whose, set }: { filters: Filter[]; whose: Place; set: (filter: Filter, value: string | null) => void }) {
+  const of = new URLSearchParams({ ...whose } as Record<string, string>).toString();
+  return filters.map((filter) => <One key={filter.name} filter={filter} whose={of} set={(value) => set(filter, value)} />);
 }
 
 /**
  * A filter is the choice and the chip in one. The choice is the browser's
  * own, laid over the words, so that a phone and a keyboard have what they know.
  */
-function One({ filter, set }: { filter: Filter; set: (value: string | null) => void }) {
+function One({ filter, whose, set }: { filter: Filter; whose: string; set: (value: string | null) => void }) {
   const control = useRef<HTMLElement>(null);
-  const isSet = filter.value !== null;
+  // One that always has a value says nothing by having one, and cannot be taken off.
+  const isKept = filter.kept === true;
+  const isSet = filter.value !== null && !isKept;
   const off = isSet && (
     <button
       type="button"
@@ -39,15 +47,23 @@ function One({ filter, set }: { filter: Filter; set: (value: string | null) => v
       </div>
     );
   }
+  if (filter.search === true) {
+    return (
+      <div className={`filter ${isSet ? 'set' : ''}`}>
+        <SearchFilter filter={filter} whose={whose} control={control} set={set} />
+        {off}
+      </div>
+    );
+  }
   const options = filter.is === 'yes-no' ? [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] : (filter.options ?? []);
   return (
     <div className={`filter ${isSet ? 'set' : ''}`}>
       <span className="face" aria-hidden="true">
-        <span className="words">{isSet ? `${filter.label}: ${saysOf(filter)}` : filter.label}</span>
+        <span className="words">{filter.value === null ? filter.label : isKept ? saysOf(filter) : `${filter.label}: ${saysOf(filter)}`}</span>
         {!isSet && <MarkOf mark="chevron" />}
       </span>
       <select ref={control as RefObject<HTMLSelectElement | null>} aria-label={`Filter by ${filter.label}`} value={filter.value ?? ''} onChange={(event) => set(event.target.value === '' ? null : event.target.value)}>
-        <option value="">Any</option>
+        {(!isKept || filter.value === null) && <option value="">Any</option>}
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}

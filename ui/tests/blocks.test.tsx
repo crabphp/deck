@@ -27,11 +27,12 @@ describe('the examples PHP wrote', () => {
         if ('label' in block) expect(text).toContain(block.label);
         if ('title' in block && block.title !== undefined) expect(text).toContain(block.title);
         if (block.is === 'note') expect(text).toContain(block.text);
-        if ('value' in block && block.value !== null && block.is !== 'image') expect(text).toContain(block.value.text);
+        if ('value' in block && block.value?.html !== undefined) expect(page.querySelector('.prose')?.innerHTML).toBe(block.value.html);
+        else if ('value' in block && block.value !== null && block.is !== 'image') expect(text).toContain(block.value.text);
         if ('value' in block && block.value === null) expect(text).toContain(block.placeholder ?? '—');
       }
       for (const field of page.querySelectorAll('input, select, textarea')) {
-        expect((field as HTMLInputElement).labels?.length, `${field.id} is named`).toBe(1);
+        expect(field.hasAttribute('aria-label') || (field as HTMLInputElement).labels?.length === 1, `${field.outerHTML} is named`).toBe(true);
       }
     });
   }

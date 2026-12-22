@@ -1,4 +1,4 @@
-import type { Chart, Series } from '../protocol';
+import type { Series } from '../protocol';
 
 /** Where the values of a chart stand on its height, and the numbers written beside it. */
 export interface Scale {
@@ -49,14 +49,11 @@ export function writeTicks(ticks: number[]): string[] {
   const largest = Math.max(...ticks.map(Math.abs), 0);
   const [size, letter] = largest >= 1e9 ? [1e9, 'B'] : largest >= 1e6 ? [1e6, 'M'] : largest >= 1e4 ? [1e3, 'K'] : [1, ''];
   const step = ticks.length > 1 ? Math.abs((ticks[1] ?? 0) - (ticks[0] ?? 0)) / size : 1;
-  const digits = Math.min(6, Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) + (isBetween(step) ? 1 : 0));
+  // As many digits as the step has: 25 has none, 2.5 has one.
+  let digits = 0;
+  while (digits < 6 && !Number.isInteger(tidy(step * 10 ** digits))) digits++;
   return ticks.map((tick) => (tick === 0 ? '0' : `${minus((tick / size).toLocaleString('en', { minimumFractionDigits: digits, maximumFractionDigits: digits }))}${letter}`));
 }
-/** A step of 2.5 or 0.25 needs a digit more than its size says. */
-const isBetween = (step: number): boolean => {
-  const first = step / 10 ** Math.floor(Math.log10(step) + 1e-9);
-  return Math.abs(first - Math.round(first)) > 1e-6;
-};
 const minus = (text: string): string => text.replace('-', '−');
 
 /** A number as people write it. */
@@ -146,7 +143,7 @@ export function labelsUnder(labels: string[], slot: number, measure: (text: stri
       return { labels: short.map((label, at) => ({ at, lines: [label] })), slanted: true, height: Math.ceil(reach * Math.SQRT1_2) + 12 };
     }
   }
-  const every = stepOf(Math.ceil((widest + 16) / slot), labels.length);
+  const every = stepOf(Math.ceil((widest + 20) / slot), labels.length);
   // The last is the one that is looked for, so it is counted back from there.
   return { labels: all.filter(({ at }) => (labels.length - 1 - at) % every === 0), slanted: false, height: LINE };
 }

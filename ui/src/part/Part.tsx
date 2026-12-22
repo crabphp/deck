@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Asked } from '../answer';
 import type { ChartBlock, RelatedBlock, StatsBlock, TableBlock } from '../protocol';
 import { isEnded } from '../session';
@@ -7,8 +7,13 @@ import { WhereContext } from './where';
 
 export type PartBlock = TableBlock | RelatedBlock | StatsBlock | ChartBlock;
 
-/** Whether a part is near enough to be seen for its questions to be worth asking. */
-const NearContext = createContext(true);
+interface Around {
+  /** Whether it is near enough to be seen for its questions to be worth asking. */
+  near: boolean;
+  /** Something is there to be seen, be it that it could not be had. */
+  arrived: () => void;
+}
+const AroundContext = createContext<Around>({ near: true, arrived: () => {} });
 
 /** How far below the window a part is asked for, so that it is mostly there when one comes to it. */
 const AHEAD = 400;
@@ -25,7 +30,9 @@ export function Part({ block, guess, bones, children }: { block: PartBlock; gues
   const place = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
   const [near, setNear] = useState(false);
-  const [room, setRoom] = useState<number | undefined>(guess);
+  const [room, setRoom] = useState(guess);
+  const [isThere, setThere] = useState(false);
+  const arrived = useCallback(() => setThere(true), []);
   const name = `${kind} ${block.id}`;
   useLayoutEffect(() => {
     const box = place.current;
@@ -44,10 +51,8 @@ export function Part({ block, guess, bones, children }: { block: PartBlock; gues
   }, [name, guess]);
   useEffect(() => {
     const box = place.current;
-    if (!seen || box === null) return;
+    if (!isThere || box === null) return;
     const watch = new ResizeObserver(() => {
-      if (box.querySelector('[data-waits]') !== null) return;
-      setRoom(undefined);
       // The card itself, and not the room it is given beside a higher one.
       const own = box.firstElementChild;
       if (own !== null && own.clientHeight > 0) keepHeight(name, box.clientWidth, own.clientHeight);
@@ -55,21 +60,22 @@ export function Part({ block, guess, bones, children }: { block: PartBlock; gues
     watch.observe(box);
     if (box.firstElementChild !== null) watch.observe(box.firstElementChild);
     return () => watch.disconnect();
-  }, [seen, name]);
+  }, [isThere, name]);
   return (
-    <div ref={place} className={`part ${block.is}`} {...(block.anchor === undefined ? {} : { 'data-anchor': block.anchor })} style={{ minHeight: room }}>
-      <NearContext value={near}>{seen ? children : bones}</NearContext>
+    <div ref={place} className={`part ${block.wide === true ? 'wide' : ''}`} {...(block.anchor === undefined ? {} : { 'data-anchor': block.anchor, tabIndex: -1, role: 'group', 'aria-label': block.title })} style={{ minHeight: isThere ? undefined : room }}>
+      <AroundContext value={{ near, arrived }}>{seen ? children : bones}</AroundContext>
     </div>
   );
 }
 
 /**
- * Asks for a part again every so many seconds. Nobody is there to see it
- * while the tab is hidden or the part far away: then it waits, and is asked
- * for at once when that is over.
+ * What every part does with its answer: it says that it is there, and asks
+ * for it again every so many seconds. Nobody sees it while the tab is
+ * hidden or the part far away: then it waits, and is asked for at once when
+ * that is over.
  */
-export function useEvery(asked: Pick<Asked<unknown>, 'again' | 'busy' | 'answer' | 'stale' | 'error'>, every: number | undefined): void {
-  const near = use(NearContext);
+export function useFresh(asked: Pick<Asked<unknown>, 'again' | 'busy' | 'answer' | 'stale' | 'error'>, every: number | undefined): void {
+  const { near, arrived } = use(AroundContext);
   const again = useRef(asked.again);
   again.current = asked.again;
   /** When it was last brought up to date, or tried to be. */
@@ -80,6 +86,10 @@ export function useEvery(asked: Pick<Asked<unknown>, 'again' | 'busy' | 'answer'
   useEffect(() => {
     at.current = Date.now();
   }, [answer, stale, error]);
+  const isThere = answer !== null || error !== null;
+  useLayoutEffect(() => {
+    if (isThere) arrived();
+  }, [isThere, arrived]);
   const waits = every === undefined || !near || busy || answer === null || error !== null;
   useEffect(() => {
     if (waits || every === undefined) return;

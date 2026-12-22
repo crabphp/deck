@@ -3,13 +3,15 @@ import { Acting } from './act/Acting';
 import { Acts } from './act/Acts';
 import { finish } from './act/doing';
 import { PageContext } from './act/page';
-import { goBack, isHeld, lastAt, linkTo } from './address';
+import { go, goBack, isHeld, kept, lastAt, linkTo, useQuery } from './address';
 import { useAnswer } from './answer';
 import { send } from './api';
 import { Cards } from './blocks/Blocks';
 import { Form, type Saved } from './form/Form';
 import { MarkOf } from './Marks';
-import { ScreenPath } from './list/ListPart';
+import { Filters } from './list/Filters';
+import { changed, filterName } from './list/query';
+import { filtersOf, WhereContext, whereOf } from './part/where';
 import { Trouble } from './parts/Trouble';
 import { useNarrow } from './parts/narrow';
 import type { Done, FormStart, MenuItem, Screen as Answer } from './protocol';
@@ -20,11 +22,18 @@ import type { Done, FormStart, MenuItem, Screen as Answer } from './protocol';
  * @param from The list above it in the menu, to go back to.
  */
 export function Screen({ path, from, panel }: { path: string; from: MenuItem | undefined; panel: string }) {
-  const { answer, error, again } = useAnswer<Answer>(path, (screen) => screen.form !== undefined);
+  // A page that is about no row is narrowed by its address, as a list is.
+  const query = useQuery();
+  const filters = path.startsWith('/p/') ? filtersOf(query) : '';
+  const where = useMemo(() => whereOf(path, filters), [path, filters]);
+  const { answer, error, again } = useAnswer<Answer>(filters === '' ? path : `${path}?${filters}`, (screen) => screen.form !== undefined);
   // A form that is asked for once more, after it was saved, begins anew. Any other screen only changes.
   const isForm = answer?.form !== undefined;
   const number = useMemo(() => (isForm ? ++forms : 0), [isForm, answer]);
-  if (error !== null) return <NotShown panel={panel} from={from} error={error} again={again} />;
+  if (error !== null) {
+    const isWrong = filters !== '' && error.status >= 400 && error.status < 500 && error.status !== 404;
+    return <NotShown panel={panel} from={from} error={error} again={() => again()} without={isWrong ? path : undefined} />;
+  }
   if (answer === null) {
     return (
       <>
@@ -37,9 +46,9 @@ export function Screen({ path, from, panel }: { path: string; from: MenuItem | u
     );
   }
   return (
-    <ScreenPath value={path}>
-      <Drawn key={number} path={path} screen={answer} from={from} panel={panel} again={again} />
-    </ScreenPath>
+    <WhereContext value={where}>
+      <Drawn key={number} path={path} filters={filters} screen={answer} from={from} panel={panel} again={() => again()} />
+    </WhereContext>
   );
 }
 
@@ -52,13 +61,18 @@ function rowOf(path: string): { resource: string; key: string | undefined } {
 }
 
 /** A screen that could not be had. Asking again is offered only when it may help. */
-export function NotShown({ panel, from, error, again }: { panel: string; from?: MenuItem | undefined; error: { status: number; message: string }; again: () => void }) {
+export function NotShown({ panel, from, error, again, without }: { panel: string; from?: MenuItem | undefined; error: { status: number; message: string }; again: () => void; without?: string | undefined }) {
   const isGone = error.status === 404 || error.status === 403;
   return (
     <>
       <Title text={isGone ? 'Not found' : 'Not shown'} from={from} panel={panel} />
       <div className="card">
-        <Trouble mark={isGone ? 'search' : 'warning'} title={isGone ? 'There is nothing here' : 'This could not be loaded'} message={error.message} again={isGone ? undefined : again}>
+        <Trouble mark={isGone ? 'search' : 'warning'} title={isGone ? 'There is nothing here' : 'This could not be loaded'} message={error.message} again={isGone || without !== undefined ? undefined : again}>
+          {without !== undefined && (
+            <a className="button" {...linkTo(without)}>
+              Show it without filters
+            </a>
+          )}
           {isGone && from !== undefined && (
             <a className="button" {...linkTo(lastAt(from.to))}>
               Back to {from.label}
@@ -70,8 +84,10 @@ export function NotShown({ panel, from, error, again }: { panel: string; from?: 
   );
 }
 
-export function Drawn({ path = '', screen, from, panel, again = () => {} }: { path?: string; screen: Answer; from?: MenuItem | undefined; panel: string; again?: () => void }) {
+export function Drawn({ path = '', filters = '', screen, from, panel, again = () => {} }: { path?: string; filters?: string; screen: Answer; from?: MenuItem | undefined; panel: string; again?: () => void }) {
+  const isPage = path.startsWith('/p/');
   const { resource, key } = rowOf(path);
+  const place = isPage ? { page: resource } : { resource };
   const targets = useMemo(() => (key === undefined ? [] : [{ key, name: screen.title }]), [key, screen.title]);
   const isNarrow = useNarrow();
   const beside = screen.blocks.filter((block) => block.is === 'aside');
@@ -79,7 +95,7 @@ export function Drawn({ path = '', screen, from, panel, again = () => {} }: { pa
   const body = (
     <div className={beside.length === 0 ? '' : 'beside'}>
       <div className="stack">
-        <Cards blocks={main} />
+        <Cards blocks={main} isGrid={isPage} />
       </div>
       {beside.length > 0 && (
         <div className="stack">
@@ -91,16 +107,30 @@ export function Drawn({ path = '', screen, from, panel, again = () => {} }: { pa
   const { form, actions } = screen;
   return (
     <Acting
-      place={{ resource }}
+      place={place}
       done={(_, answer) => {
         // The fields may have changed with it. A form that is written in stays as it is.
         if (form !== undefined && answer.to === undefined && !isHeld()) again();
       }}
     >
       <PageContext value={targets}>
-        <Title text={screen.title} from={from} panel={panel}>
+        <Title text={screen.title} says={screen.text} from={from} panel={panel}>
           {actions.length > 0 && <Acts acts={actions} at="page" targets={targets} most={isNarrow ? 2 : 4} />}
         </Title>
+        {screen.filters !== undefined && screen.filters.length > 0 && (
+          <div className="narrows" role="group" aria-label="What this page shows">
+            <Filters
+              filters={screen.filters}
+              whose={place}
+              set={(filter, value) => {
+                const next = changed(filters, { [filterName(filter)]: value ?? '' });
+                // The parts keep their own order and filters, but begin again at their first rows: a cursor belongs to one set of them.
+                const lists = Object.fromEntries(Object.entries(kept().lists ?? {}).map(([id, list]) => [id, { query: changed(list.query ?? '', {}) }]));
+                go(`${path}?${next}`, { state: { lists } });
+              }}
+            />
+          </div>
+        )}
         {form === undefined ? (
           body
         ) : (
@@ -131,7 +161,7 @@ const save = (form: FormStart, saved: Saved): Promise<Done> =>
   form.key === undefined ? send<Done>(listOf(form), 'POST', { ...saved }) : send<Done>(pageOf(form), 'PATCH', { ...saved });
 
 /** The screen's heading. A new screen is told to a screen reader by going to it. */
-export function Title({ text, from, panel, children }: { text: string; from?: MenuItem | undefined; panel: string; children?: ReactNode }) {
+export function Title({ text, says, from, panel, children }: { text: string; says?: string | undefined; from?: MenuItem | undefined; panel: string; children?: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     document.title = `${text} · ${panel}`;
@@ -144,9 +174,12 @@ export function Title({ text, from, panel, children }: { text: string; from?: Me
     <div className="heading">
       {from !== undefined && <Crumb to={from} />}
       <div className="line">
-        <h1 ref={heading} tabIndex={-1}>
-          {text}
-        </h1>
+        <div>
+          <h1 ref={heading} tabIndex={-1}>
+            {text}
+          </h1>
+          {says !== undefined && <p>{says}</p>}
+        </div>
         {children && <div className="acts">{children}</div>}
       </div>
     </div>

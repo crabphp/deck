@@ -58,6 +58,7 @@ details.card > summary:focus-visible { border-radius: var(--radius); outline-off
 .item { min-width: 0; }
 .item dt { margin-bottom: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .item dd { color: var(--strong); overflow-wrap: anywhere; }
+.item .prose { max-width: 80ch; }
 .item dd.help { margin-top: 2px; color: var(--muted); font-size: 12.5px; }
 .item .words { white-space: pre-line; }
 .item .big { font-size: 20px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; }

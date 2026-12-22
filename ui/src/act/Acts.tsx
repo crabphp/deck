@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { linkTo } from '../address';
-import { MarkOf } from '../Marks';
+import { IconOf, MarkOf } from '../Marks';
 import { Menu } from '../parts/Menu';
 import type { Act, At } from '../protocol';
 import { busyName, useActing } from './Acting';
@@ -30,7 +30,7 @@ function Doing({ act, at, targets, link, off, className, bare = false }: One & {
   const words = bare ? <span className="sr-only">{act.label}</span> : <span>{act.label}</span>;
   const inside = (
     <>
-      {isBusy ? <span className="spin" /> : act.mark !== undefined && <MarkOf mark={act.mark} />}
+      {isBusy ? <span className="spin" /> : act.mark !== undefined && <IconOf name={act.mark} />}
       {words}
       {isBusy && <span className="sr-only">, working</span>}
       {act.newTab === true && to !== undefined && <span className="sr-only"> (opens a new tab)</span>}
@@ -121,7 +121,7 @@ function More({ name, children }: { name?: string; children: ReactNode }) {
       label={label}
       button={
         <>
-          <MarkOf mark="dots" className="heavy" />
+          <MarkOf mark="dots" />
           <span className="sr-only">{label}</span>
         </>
       }

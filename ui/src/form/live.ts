@@ -178,6 +178,15 @@ export class LiveForm {
     return Object.keys(this.view.values).filter((name) => !same(this.view.values[name], this.start.values[name]));
   }
 
+  /** What those of these fields that are repeaters held when the form was opened. */
+  opened(names: string[]): Record<string, Item[]> {
+    const opened: Record<string, Item[]> = {};
+    for (const name of names) {
+      if (isItems(this.start.values[name]) || isItems(this.view.values[name])) opened[name] = this.start.values[name] as Item[];
+    }
+    return opened;
+  }
+
   /**
    * Holds the form still until it is known whether it was saved. First comes
    * what is on its way: files, and what the last change to a live field sets.

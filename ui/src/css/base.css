@@ -36,7 +36,9 @@ button { cursor: pointer; }
 .muted { color: var(--muted); }
 
 /* One size for every mark: it stands on the line of the words beside it. */
-.mark { flex: none; width: 18px; height: 18px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mark { flex: none; width: 18px; height: 18px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* The line is as wide in a small one as in a large one. */
+.mark > * { vector-effect: non-scaling-stroke; }
 
 /* Buttons. */
 .button {
@@ -102,7 +104,7 @@ button { cursor: pointer; }
 .note.blue { background: var(--blue-tint); color: var(--blue-text); }
 
 .trouble { display: grid; justify-items: center; gap: 4px; padding: 44px 24px; text-align: center; }
-.trouble > .mark { width: 28px; height: 28px; margin-bottom: 6px; color: var(--muted); stroke-width: 1.3; }
+.trouble > .mark { width: 28px; height: 28px; margin-bottom: 6px; color: var(--muted); }
 .trouble > strong { color: var(--strong); font-size: 15px; font-weight: 600; }
 .trouble > p { max-width: 52ch; color: var(--muted); overflow-wrap: anywhere; }
 .trouble > .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
@@ -150,4 +152,3 @@ button { cursor: pointer; }
   .spin { animation-duration: 3s !important; animation-iteration-count: infinite !important; }
 }
 .mark.turned { transform: rotate(180deg); }
-.mark.heavy { stroke-width: 2.6; }

@@ -7,6 +7,7 @@ import { ask, root, said } from './api';
 import { Frame } from './Frame';
 import { ListScreen } from './list/ListScreen';
 import type { Panel } from './protocol';
+import { IconsContext } from './Marks';
 import { Screen } from './Screen';
 import { begun, isEnded, subscribe } from './session';
 import { SignIn } from './SignIn';
@@ -65,7 +66,7 @@ export function App() {
   const first = panel?.menu[0]?.to;
   useEffect(() => {
     if (panel === null) {
-      if (isOut && path !== DOOR) go(`${DOOR}?to=${encodeURIComponent(here())}`, { replace: true });
+      if (isOut && path !== DOOR) go(`${DOOR}?to=${encodeURIComponent(here() + location.hash)}`, { replace: true });
     } else if (path === DOOR && !isOut) go(wanted(), { replace: true });
     else if (path === '/' && first !== undefined) go(first, { replace: true });
   }, [path, first, panel, isOut]);
@@ -111,14 +112,16 @@ export function App() {
     <>
       {isOut && <SignIn name={panel?.name ?? NAME} again={panel !== null} enter={enter} />}
       {panel !== null && (
-        // What was open stays, unseen, until its person is back.
-        <div key={person} hidden={isOut}>
-          <Frame panel={panel} path={path} leave={leave}>
-            <Guard key={path}>
-              <At path={path} panel={panel} />
-            </Guard>
-          </Frame>
-        </div>
+        <IconsContext key={person} value={panel.icons}>
+          {/* What was open stays, unseen, until its person is back. */}
+          <div hidden={isOut}>
+            <Frame panel={panel} path={path} leave={leave}>
+              <Guard key={path}>
+                <At path={path} panel={panel} />
+              </Guard>
+            </Frame>
+          </div>
+        </IconsContext>
       )}
       {panel === null && !isOut && (
         <span className="sr-only" role="status">
@@ -142,7 +145,7 @@ export function wanted(search: string = location.search): string {
   const to = new URLSearchParams(search).get('to') ?? '/';
   const url = new URL(root() + to.replace(/^\/+/, ''), location.origin);
   const beneath = url.pathname.startsWith(root()) ? url.pathname.slice(root().length) : '';
-  return /^[rp]\//.test(beneath) ? `/${beneath}${url.search}` : '/';
+  return /^[rp]\//.test(beneath) ? `/${beneath}${url.search}${url.hash}` : '/';
 }
 
 function At({ path, panel }: { path: string; panel: Panel }) {

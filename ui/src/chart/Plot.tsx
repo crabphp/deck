@@ -173,7 +173,7 @@ const Marks = memo(function Marks({ is, isStacked, reached, shown, inks, frame, 
     const dots = frame.slot >= 36 && row.length > 1 ? row.flatMap((reach, at) => (reach === null ? [] : [at])) : alone;
     return (
       <g key={which} className={faint}>
-        {(isStacked || shown.length === 1) && <path className="wash" fill={ink?.color} fillOpacity={isStacked ? 0.28 : 0.1} d={area} />}
+        {(isStacked || (shown.length === 1 && nothing === 0)) && <path className="wash" fill={ink?.color} fillOpacity={isStacked ? 0.28 : 0.1} d={area} />}
         <path className="run" stroke={ink?.color} strokeDasharray={ink?.broken === true ? '5 4' : undefined} d={line} />
         {dots.map((at) => (
           <circle key={at} className="dot" cx={frame.x(at)} cy={frame.y(row[at]?.to ?? 0)} r={row.length === 1 ? 5 : 3.5} fill={ink?.color} />

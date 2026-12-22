@@ -2,11 +2,14 @@ import { useId, type ReactNode } from 'react';
 import { useHidden } from '../form/context';
 import { ListPart } from '../list/ListPart';
 import { MarkOf } from '../Marks';
-import { Trouble } from '../parts/Trouble';
-import type { AsideBlock, Block, ChartBlock, ColumnsBlock, NoteBlock, SectionBlock, StatsBlock } from '../protocol';
+import type { AsideBlock, Block, ColumnsBlock, NoteBlock, SectionBlock } from '../protocol';
+import { ChartPart } from '../chart/ChartPart';
+import { StatsPart } from '../chart/StatsPart';
+import { Named } from '../part/Named';
 import { Acts } from '../act/Acts';
 import { usePageTargets } from '../act/page';
-import { DateInput, Radio, Select, Textarea, TextInput, Toggle } from './Inputs';
+import { DateInput } from './DateInput';
+import { Radio, Select, Textarea, TextInput, Toggle } from './Inputs';
 import { Markdown } from './Markdown';
 import { Repeater } from './Repeater';
 import { Code, Icon, Image, Text } from './Shows';
@@ -58,8 +61,9 @@ function One({ block }: { block: Block }) {
     case 'related':
       return <ListPart block={block} />;
     case 'stats':
+      return <StatsPart block={block} />;
     case 'chart':
-      return <Later block={block} />;
+      return <ChartPart block={block} />;
     default:
       return unknown(block);
   }
@@ -81,17 +85,20 @@ export function Grid({ columns, children }: { columns: number | 'auto'; children
 }
 
 /** A card, with its title when it has one. */
-function Card({ title, tools, className = '', children }: { title: string | undefined; tools?: ReactNode; className?: string; children: ReactNode }) {
+function Card({ title, text, tools, className = '', children }: { title: string | undefined; text?: string | undefined; tools?: ReactNode; className?: string; children: ReactNode }) {
   const id = useId();
   return (
     <section className={`card ${className}`} {...(title === undefined ? {} : { 'aria-labelledby': id })}>
       {(title !== undefined || tools) && (
         <div className="head">
-          {title === undefined ? <span /> : <h2 id={id}>{title}</h2>}
+          {title === undefined ? <span /> : <Named id={id} title={title} text={text} />}
           {tools}
         </div>
       )}
-      <div className="body">{children}</div>
+      <div className="body">
+        {title === undefined && text !== undefined && <p className="says">{text}</p>}
+        {children}
+      </div>
     </section>
   );
 }
@@ -118,7 +125,7 @@ function Section({ block }: { block: SectionBlock }) {
   );
   if (block.closed !== true || block.title === undefined) {
     return (
-      <Card title={block.title} tools={tools} className={saysIt(block)}>
+      <Card title={block.title} text={block.text} tools={tools} className={saysIt(block)}>
         {inside}
       </Card>
     );
@@ -130,6 +137,7 @@ function Section({ block }: { block: SectionBlock }) {
         <MarkOf mark="chevron" />
       </summary>
       <div className="body">
+        {block.text !== undefined && <p className="says">{block.text}</p>}
         {tools}
         {inside}
       </div>
@@ -162,20 +170,28 @@ function Note({ block }: { block: NoteBlock }) {
   return <p className={`note ${block.color ?? 'gray'}`}>{block.text}</p>;
 }
 
-/** What loads when it comes into view. The steps that build these draw them. */
-function Later({ block }: { block: StatsBlock | ChartBlock }) {
-  return (
-    <Card title={block.title}>
-      <Trouble mark="empty" title="This part is not drawn yet" />
-    </Card>
-  );
+/** Which of the blocks take half the width: parts that are not wide, unless one would be left alone beside a hole. */
+export function halvesOf(blocks: (Block | undefined)[]): boolean[] {
+  const isHalf = (block: Block | undefined) => block !== undefined && PARTS.has(block.is) && (block as { wide?: true }).wide !== true;
+  const halves = blocks.map(isHalf);
+  let run = 0;
+  halves.forEach((half, index) => {
+    run = half ? run + 1 : 0;
+    if (run % 2 === 1 && halves[index + 1] !== true) halves[index] = false;
+  });
+  return halves;
 }
+const PARTS: ReadonlySet<Block['is']> = new Set(['table', 'related', 'stats', 'chart']);
 
 const STANDS: ReadonlySet<Block['is']> = new Set(['section', 'aside', 'note', 'table', 'related', 'stats', 'chart']);
 const stands = (block: Block): boolean => STANDS.has(block.is) || (block.is === 'columns' && block.in.some(stands));
 
-/** The blocks of a whole screen: what does not stand by itself shares a card with what is beside it. */
-export function Cards({ blocks }: { blocks: Block[] }) {
+/**
+ * The blocks of a whole screen: what does not stand by itself shares a card with what is beside it.
+ *
+ * @param isGrid Whether its parts stand two beside each other where there is room.
+ */
+export function Cards({ blocks, isGrid = false }: { blocks: Block[]; isGrid?: boolean }) {
   const cards: { loose: boolean; blocks: Block[] }[] = [];
   for (const block of blocks) {
     const loose = !stands(block);
@@ -183,7 +199,7 @@ export function Cards({ blocks }: { blocks: Block[] }) {
     if (loose && before?.loose === true) before.blocks.push(block);
     else cards.push({ loose, blocks: [block] });
   }
-  return cards.map((card, index) =>
+  const drawn = cards.map((card, index) =>
     card.loose ? (
       <Card key={index} title={undefined}>
         <Grid columns={1}>
@@ -193,5 +209,18 @@ export function Cards({ blocks }: { blocks: Block[] }) {
     ) : (
       <Blocks key={index} blocks={card.blocks} />
     ),
+  );
+  if (!isGrid) return drawn;
+  const halves = halvesOf(cards.map(({ blocks: [block] }) => block));
+  return (
+    <div className="fits">
+      <div className="parts">
+        {drawn.map((card, index) => (
+          <div key={index} className={`spot ${halves[index] === true ? '' : 'whole'}`}>
+            {card}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

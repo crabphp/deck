@@ -4,7 +4,9 @@ import { listOf, RowContext, useField, useForm, useHidden } from '../form/contex
 import { whose } from '../form/live';
 import { MarkOf } from '../Marks';
 import type { File as Sent, UploadBlock } from '../protocol';
+import { Cutter, type Source } from './Cutter';
 import { Labelled } from './Inputs';
+import { kindOf } from '../parts/cut';
 
 export function sizeOf(bytes: number): string {
   const units = ['bytes', 'KB', 'MB', 'GB'];
@@ -17,8 +19,11 @@ export function sizeOf(bytes: number): string {
   return `${unit === 0 || size >= 100 ? Math.round(size) : Number(size.toFixed(1))} ${units[unit]}`;
 }
 
+/** What another site sent may be shown, but no browser lets it be read again. */
+const isOurs = (address: string): boolean => address.startsWith('data:') || new URL(address, document.baseURI).origin === location.origin;
+
 /** "image/png" as people call it. */
-const kindOf = (type: string): string => type.replace(/^[a-z]+\/(x-|vnd\.)?/, '').replace(/^\*$/, 'any').replace('jpeg', 'jpg').replace(/^\./, '').replace(/\+.*/, '').toUpperCase();
+const nameOfKind = (type: string): string => type.replace(/^[a-z]+\/(x-|vnd\.)?/, '').replace(/^\*$/, 'any').replace('jpeg', 'jpg').replace(/^\./, '').replace(/\+.*/, '').toUpperCase();
 
 interface Sending {
   file: File;
@@ -36,6 +41,10 @@ export function Upload({ block }: { block: UploadBlock }) {
   const [isOver, setOver] = useState(false);
   const stop = useRef<AbortController>(undefined);
   const input = useRef<HTMLInputElement>(null);
+  const [cutting, setCutting] = useState<Source | null>(null);
+  /** The picture as it was chosen, so that it can be cut otherwise than it was. */
+  const chosenFile = useRef<{ id: string; file: File } | null>(null);
+  const uncut = useRef<File | null>(null);
   /** What is read out once a file has arrived. */
   const word = useRef('');
   const { id: place } = field;
@@ -89,6 +98,7 @@ export function Upload({ block }: { block: UploadBlock }) {
         (sent) => {
           if (signal.aborted) return true;
           field.arrived(sent);
+          if (uncut.current !== null) chosenFile.current = { id: sent.id, file: uncut.current };
           word.current = `${sent.name} has arrived`;
           setSending(null);
           return true;
@@ -102,11 +112,26 @@ export function Upload({ block }: { block: UploadBlock }) {
       ),
     );
   };
+  /** One of a fixed shape is cut before it is sent, and any other can be afterwards. */
+  const take = (chosen: File) => {
+    uncut.current = chosen;
+    if (typeof block.cut === 'object' && kindOf(chosen) !== null && chosen.size > 0) setCutting({ file: chosen });
+    else send(chosen);
+  };
+  const original = chosenFile.current !== null && chosenFile.current.id === id ? chosenFile.current.file : null;
+  const source: Source | null =
+    block.cut === undefined || file === undefined
+      ? null
+      : original !== null
+        ? kindOf(original) === null ? null : { file: original }
+        : file.image !== undefined && kindOf(file) !== null && isOurs(file.image)
+          ? { name: file.name, address: file.image }
+          : null;
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setOver(false);
     const [dropped] = event.dataTransfer.files;
-    if (dropped !== undefined) send(dropped);
+    if (dropped !== undefined) take(dropped);
   };
   const choose = () => input.current?.click();
   const cancel = () => {
@@ -115,7 +140,7 @@ export function Upload({ block }: { block: UploadBlock }) {
     setSending(null);
     input.current?.focus();
   };
-  const limits = [block.accept?.map(kindOf).filter((kind) => kind !== 'ANY').join(', '), `up to ${sizeOf(block.max)}`.replaceAll(' ', '\u00a0')].filter(Boolean).join(', ');
+  const limits = [block.accept?.map(nameOfKind).filter((kind) => kind !== 'ANY').join(', '), `up to ${sizeOf(block.max)}`.replaceAll(' ', '\u00a0')].filter(Boolean).join(', ');
   return (
     <Labelled block={block} field={field} isGroup>
       <div
@@ -158,6 +183,11 @@ export function Upload({ block }: { block: UploadBlock }) {
                   <span className="name">{file.name}</span>
                   {file.size !== undefined && <span className="muted">{sizeOf(file.size)}</span>}
                 </div>
+                {source !== null && (
+                  <button type="button" className="button small" aria-haspopup="dialog" onClick={() => setCutting(source)}>
+                    Cut
+                  </button>
+                )}
                 <button type="button" className="button small" onClick={choose}>
                   Replace
                 </button>
@@ -194,7 +224,7 @@ export function Upload({ block }: { block: UploadBlock }) {
               const [chosen] = event.target.files ?? [];
               // The same file can be chosen again after it was refused.
               event.target.value = '';
-              if (chosen !== undefined) send(chosen);
+              if (chosen !== undefined) take(chosen);
             }}
           />
           <MarkOf mark="upload" />
@@ -219,6 +249,17 @@ export function Upload({ block }: { block: UploadBlock }) {
         >
           Keep {first.name} after all
         </button>
+      )}
+      {cutting !== null && (
+        <Cutter
+          source={cutting}
+          shape={typeof block.cut === 'object' ? block.cut : null}
+          done={(cut) => {
+            setCutting(null);
+            send(cut);
+          }}
+          close={() => setCutting(null)}
+        />
       )}
     </Labelled>
   );

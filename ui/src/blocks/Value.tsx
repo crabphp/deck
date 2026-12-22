@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { linkProps } from '../act/Acts';
-import { MarkOf } from '../Marks';
+import { IconOf, MarkOf } from '../Marks';
 import type { Value } from '../protocol';
 
 /**
@@ -13,7 +13,7 @@ export function ValueText({ value, inLink = false, children }: { value: Value; i
   if (value.icon !== undefined && children === undefined) {
     shown = (
       <>
-        <MarkOf mark={value.icon} />
+        <IconOf name={value.icon} />
         <span>{shown}</span>
       </>
     );

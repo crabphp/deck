@@ -4,7 +4,7 @@
 export type Color = "gray" | "amber" | "green" | "orange" | "red" | "blue";
 
 /** The marks an icon can be. */
-export type Mark = "yes" | "no" | "info" | "warning" | "star" | "dot" | "up" | "down" | "home" | "users" | "gamepad" | "ticket" | "news" | "chart" | "disk" | "chat" | "flag" | "trophy" | "box" | "trash" | "edit" | "eye" | "plus" | "download" | "upload" | "search" | "refresh" | "link" | "reply" | "play" | "ban" | "lock" | "unlock";
+export type Mark = string;
 
 /** Where an action stands: on each row of a list, on several chosen, at the list's head, or on a row's page. */
 export type At = "row" | "bulk" | "header" | "page";
@@ -37,6 +37,12 @@ export interface Panel {
   name: string;
   person: Person;
   menu: MenuItem[];
+  icons: Record<string, Drawing>;
+}
+
+export interface Drawing {
+  lines: string[];
+  fills?: string[];
 }
 
 /** Whoever uses the panel. The id is how the application knows them, and no two have one. */

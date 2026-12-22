@@ -5,9 +5,10 @@ import { tell } from '../parts/told';
 import type { Act, At, Done } from '../protocol';
 import { follow } from './runs';
 
-/** Whose actions they are: a resource's, or those of a list inside a row's page. */
+/** Whose actions they are: a resource's or a page's, or those of a list inside one of its screens. */
 export interface Place {
-  resource: string;
+  resource?: string;
+  page?: string;
   owner?: string;
   part?: string;
 }

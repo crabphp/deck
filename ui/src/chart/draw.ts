@@ -34,7 +34,8 @@ const n = (value: number): string => value.toFixed(1).replace(/\.0$/, '');
 /** All bars of one series in one path, as a page may have thousands. */
 export function barsOf(reaches: (Reach | null)[], which: number, among: number, isStacked: boolean, { x, y, slot }: Frame): string {
   const beside = isStacked ? 1 : among;
-  const group = Math.min(slot * (slot < 5 ? 0.9 : 0.76), beside * THICK);
+  // Bars thinner than a point with gaps between them are only a flicker: then they are one surface.
+  const group = slot < 3 ? slot * 1.04 : Math.min(slot * (slot < 6 ? 0.86 : 0.76), beside * THICK);
   const gap = group / beside >= 5 ? 2 : group / beside >= 3 ? 1 : 0;
   const width = Math.max(0.6, (group - gap * (beside - 1)) / beside);
   const place = isStacked ? 0 : which;

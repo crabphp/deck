@@ -145,11 +145,9 @@ export function Select({ block }: { block: SelectBlock }) {
 export function Radio({ block }: { block: RadioBlock }) {
   const field = useField(block);
   if (useHidden(block.id)) return null;
-  // A few short words stand beside each other; more than that is read more easily as a column.
-  const isShort = block.options.length <= 4 && block.options.every(({ label }) => label.length <= 22);
   return (
     <Labelled block={block} field={field} isGroup>
-      <div className={`radios ${isShort ? 'beside-each-other' : ''}`}>
+      <div className={`radios ${block.inline === true ? 'beside-each-other' : ''}`}>
         {block.options.map((option, index) => (
           <label key={option.value} className="check">
             <input
@@ -182,16 +180,5 @@ export function Toggle({ block }: { block: ToggleBlock }) {
       <Wrong id={`${field.id}-wrong`} messages={field.errors} />
       {block.help !== undefined && <small id={`${field.id}-help`}>{block.help}</small>}
     </div>
-  );
-}
-
-export function DateInput({ block }: { block: DateBlock | DateTimeBlock }) {
-  const field = useField(block);
-  if (useHidden(block.id)) return null;
-  const hasTime = block.is === 'date-time';
-  return (
-    <Labelled block={block} field={field} hint={hasTime ? block.zone : undefined}>
-      <input {...field.attributes} className="input" type={hasTime ? 'datetime-local' : 'date'} value={textOf(field.value)} onChange={(event) => field.change(event.target.value, true)} />
-    </Labelled>
   );
 }

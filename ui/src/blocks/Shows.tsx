@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
-import { MarkOf } from '../Marks';
+import type { MouseEvent, ReactNode } from 'react';
+import { go } from '../address';
+import { root } from '../api';
+import { IconOf } from '../Marks';
 import type { CodeBlock, IconBlock, ImageBlock, TextBlock } from '../protocol';
 import { Copy, ValueText } from './Value';
 
@@ -17,6 +19,14 @@ function Item({ block, wide = false, children }: { block: Showing; wide?: boolea
 
 export function Text({ block }: { block: TextBlock }) {
   const { value } = block;
+  if (value?.html !== undefined) {
+    return (
+      <Item block={block} wide>
+        {/* PHP made every tag of it, and what people wrote is only text in them. */}
+        <div className="prose" onClick={follow} dangerouslySetInnerHTML={{ __html: value.html }} />
+      </Item>
+    );
+  }
   return (
     <Item block={block}>
       {value !== null && (
@@ -26,6 +36,19 @@ export function Text({ block }: { block: TextBlock }) {
       )}
     </Item>
   );
+}
+
+/** A link in Markdown to the panel's own screens leads there as any other does, and one elsewhere is opened beside the panel. */
+function follow(event: MouseEvent<HTMLDivElement>): void {
+  const link = event.target instanceof Element ? event.target.closest('a') : null;
+  if (link === null || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (link.origin === location.origin && link.pathname.startsWith(root())) {
+    event.preventDefault();
+    go(`/${link.pathname.slice(root().length)}${link.search}${link.hash}`);
+  } else if (/^https?:$/.test(link.protocol)) {
+    event.preventDefault();
+    window.open(link.href, '_blank', 'noopener');
+  }
 }
 
 export function Icon({ block }: { block: IconBlock }) {
@@ -64,12 +87,12 @@ export function Code({ block }: { block: CodeBlock }) {
 }
 
 /** A mark in a list stands alone, and its word is said to whoever does not see it. */
-export function MarkAlone({ value }: { value: { text: string; icon?: Parameters<typeof MarkOf>[0]['mark'] } }) {
+export function MarkAlone({ value }: { value: { text: string; icon?: string } }) {
   return value.icon === undefined ? (
     value.text
   ) : (
     <>
-      <MarkOf mark={value.icon} />
+      <IconOf name={value.icon} />
       <span className="sr-only">{value.text}</span>
     </>
   );

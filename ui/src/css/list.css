@@ -45,7 +45,7 @@
 .filter > button.face { height: 100%; padding-inline: 11px; border: 0; background: none; pointer-events: auto; font-weight: inherit; }
 .filter > .off { position: relative; z-index: 1; width: 24px; height: 24px; margin-inline-end: 4px; color: inherit; }
 .filter > .off .mark { width: 15px; height: 15px; }
-.filter:has(:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+.filter:has(> :focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
 .filter:has(.off:focus-visible) { outline: none; }
 .filter > button.face:focus-visible { outline: none; }
 .filter.set { border-color: light-dark(#eac78c, #6a4f1b); background: var(--accent-soft); color: var(--accent); font-weight: 500; }

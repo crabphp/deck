@@ -1,12 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ask, said } from '../api';
 import { listOf, textOf, useForm, type Field } from '../form/context';
 import { whose } from '../form/live';
 import { MarkOf } from '../Marks';
-import type { Option, Options, SelectBlock } from '../protocol';
+import { useSearched, type Offered } from '../parts/options';
+import type { Option, SelectBlock } from '../protocol';
 import { Labelled } from './Inputs';
-
-const PAUSE = 200;
 
 /** Words without their marks and capitals, so that "nguyen" finds "Nguyễn". */
 const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
@@ -155,36 +153,14 @@ export function Choose({ block, field }: { block: SelectBlock; field: Field }) {
 }
 
 /** What is offered for the words that are typed: found here among all, or on the server when they are many. */
-function useOptions(block: SelectBlock, field: Field, open: boolean, text: string) {
+function useOptions(block: SelectBlock, field: Field, open: boolean, text: string): Offered {
   const { form } = useForm();
   const isSearched = block.search === true;
-  const [answer, setAnswer] = useState<{ q: string; options: Option[] } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [tries, setTries] = useState(0);
-  const q = text.trim();
-  useEffect(() => {
-    if (!isSearched || !open) return;
-    const asking = new AbortController();
-    const timer = setTimeout(
-      () => {
-        setError(null);
-        ask<Options>(`/options?${new URLSearchParams({ ...whose(form.start), field: field.name, q })}`, { signal: asking.signal }).then(
-          ({ options }) => asking.signal.aborted || setAnswer({ q, options }),
-          (failure: unknown) => asking.signal.aborted || setError(said(failure)),
-        );
-      },
-      q === '' ? 0 : PAUSE,
-    );
-    return () => {
-      clearTimeout(timer);
-      asking.abort();
-    };
-  }, [isSearched, open, q, tries, field.name, form]);
-  const again = () => setTries(tries + 1);
-  if (isSearched) return { options: error === null ? (answer?.options ?? []) : [], old: answer?.q !== q && error === null, error, again };
+  const searched = useSearched(isSearched ? new URLSearchParams({ ...whose(form.start), field: field.name } as Record<string, string>).toString() : null, open, text);
+  if (isSearched) return searched;
   const all = block.options ?? field.offered;
-  const words = plain(q);
-  return { options: (all ?? []).filter(({ label }) => plain(label).includes(words)), old: all === undefined, error: null, again };
+  const words = plain(text.trim());
+  return { options: (all ?? []).filter(({ label }) => plain(label).includes(words)), old: all === undefined, error: null, again: () => {} };
 }
 
 /** Keeps what opens under a field at the field, also while something around it is scrolled. */
