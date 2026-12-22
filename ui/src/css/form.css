@@ -140,6 +140,8 @@ form > .note { margin-bottom: var(--gap); }
 .prose h1 { font-size: 20px; } .prose h2 { font-size: 17px; } .prose :is(h3, h4, h5, h6) { font-size: 14.5px; margin-bottom: 0; }
 .prose :is(ul, ol) { padding-inline-start: 1.5em; } .prose ul { list-style: disc; } .prose ol { list-style: decimal; }
 .prose blockquote { margin-inline: 0; padding-inline-start: 14px; border-inline-start: 3px solid var(--line); color: var(--muted); }
+/* Among words a link is told by more than its colour. */
+.prose a { text-decoration: underline; text-underline-offset: 3px; }
 .prose code { padding: 1px 5px; border-radius: 4px; background: var(--gray-tint); }
 .prose pre { padding: 10px 12px; overflow: auto; border-radius: 8px; background: var(--sunken); border: 1px solid var(--line); }
 .prose pre code { padding: 0; background: none; }

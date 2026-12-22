@@ -35,7 +35,7 @@
 - With example data made to be hard: slow parts, one that fails, no values, one value, 400, twelve series, a session that ends while a filter changes, a filter that does not exist.
 - With the real demo: both pages, their filters and links, Refresh, a ban in the list on Growth, a release changed in the Catalogue, a box cut to 3 by 4 and cut again after saving, a date in the News in the zone of the panel, games by player, and `support`, who is told that there is no Growth.
 - Looked at in light and dark, at 1440, 1024 and 390 px.
-- axe on Home and Growth at two sizes, a News page, Players, the calendar and the cutting: nothing found.
+- axe on Home and Growth at two sizes, a News page, Players, the calendar and the cutting: nothing found after the last of the faults below was mended.
 - Firefox: Growth, hints, the calendar, cutting, anchors.
 
 ## Found by using it, and mended
@@ -44,6 +44,7 @@
 2. A chart beside a much higher part stood at its bottom, under a large hole.
 3. A part that failed was drawn faint, like old numbers.
 4. Only what had been scrolled to was printed.
+5. A link in Markdown was told from the words around it by its colour alone.
 
 ## Decided on the way
 
