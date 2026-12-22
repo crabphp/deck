@@ -113,7 +113,7 @@ final class Related extends Part
             );
         }
         $copy = parent::prepare($place);
-        $owner = $relation === null ? null : new Owner($relation, $other->model);
+        $owner = $relation === null ? null : new Owner($relation, $other->model, $place->listed);
         $table = $this->change === null ? $other->undone : ($this->change)($other->undone);
         if ($owner !== null && $table->hasColumnsOf($other->undone)) {
             // Nobody named the columns for this place, and one that says the same in each row says nothing.

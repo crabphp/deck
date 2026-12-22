@@ -21,9 +21,13 @@ final readonly class Owner
 {
     private DescribedKeys $keys;
 
+    /**
+     * @param Listed|null $listed The resource whose row it is.
+     */
     public function __construct(
         private DescribedRelation $relation,
         private Description $related,
+        private ?Listed $listed = null,
     ) {
         $this->keys = $relation->keys();
     }
@@ -61,6 +65,15 @@ final readonly class Owner
                 : $owner->{$this->local()};
         }
         return $values;
+    }
+
+    /**
+     * What the owner is called.
+     */
+    public function titleOf(Given $given): ?string
+    {
+        $owner = $given->typed($this->relation->model);
+        return $owner instanceof Model ? $this->listed?->titleOf($owner, $given) : null;
     }
 
     /**

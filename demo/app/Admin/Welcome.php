@@ -21,7 +21,7 @@ final class Welcome extends Page
                 Note::make(
                     'Players: search, sort by any head, filter, and open one. Player 1 has the longest page, and player 3 is banned. Ban one with a reason: a player on Pro is not banned without.',
                 ),
-                Note::make('Tickets: answer one, close several at once, open one again.'),
+                Note::make('Tickets: reply to one, close several at once, open one again.'),
                 Note::make(
                     'Games: choose some and find their boxart, which goes on while you do something else. One in seven has none.',
                 )->visible(self::isAdmin(...)),

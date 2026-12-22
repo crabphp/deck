@@ -13,6 +13,11 @@ use Crab\Deck\Show\Markdown;
  */
 final readonly class Preview
 {
+    /**
+     * Bytes. A worker that writes a longer one keeps others waiting.
+     */
+    private const int LONGEST = 100_000;
+
     public function __construct(
         private Markdown $markdown,
     ) {}
@@ -25,6 +30,9 @@ final readonly class Preview
         $text = Body::of($request, ['text'])['text'] ?? null;
         if (!is_string($text)) {
             throw new Refused('"text" takes the text to look at.');
+        }
+        if (strlen($text) > self::LONGEST) {
+            throw new Refused('This is too long to look at here.');
         }
         return ['html' => $this->markdown->html($text)];
     }

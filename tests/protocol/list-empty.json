@@ -82,7 +82,7 @@
             "color": "gray",
             "quiet": true,
             "confirm": {
-                "title": "Close without an answer?",
+                "title": "Close this ticket?",
                 "button": "Close"
             }
         },
@@ -100,7 +100,7 @@
             "mark": "lock",
             "color": "gray",
             "confirm": {
-                "title": "Close without an answer?",
+                "title": "Close this ticket?",
                 "button": "Close"
             }
         }
