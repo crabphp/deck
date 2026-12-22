@@ -16,7 +16,11 @@ use Psr\Http\Message\MessageInterface;
  *
  * The signature is read once, when the server starts, and an argument that
  * could never be given is refused then. A Call is kept for the worker's life
- * and shared by every request, so it holds the plan and never a value.
+ * and shared by every request, so it holds the plan and never a value. The
+ * closure is shared too: what it keeps from one call, in a `static` or in
+ * what it takes by reference, would be there for the next person. Those are
+ * refused as well. A class with handle() is made once a worker, like any
+ * service, and must keep nothing of a call either.
  */
 final readonly class Call
 {
@@ -50,6 +54,7 @@ final readonly class Call
     ): self {
         if ($do instanceof \Closure) {
             $function = new \ReflectionFunction($do);
+            self::mustKeepNothing($function, $where);
         } elseif (class_exists($do) && method_exists($do, 'handle')) {
             $function = new \ReflectionMethod($do, 'handle');
         } else {
@@ -69,6 +74,28 @@ final readonly class Call
             );
         }
         return new self($do, $plan, $container);
+    }
+
+    /**
+     * @throws \LogicException for a closure that has a place to keep something for its next call.
+     */
+    private static function mustKeepNothing(\ReflectionFunction $closure, string $where): void
+    {
+        $used = $closure->getClosureUsedVariables();
+        // Of a method, as in $this->canSee(...), the statics are the method's own and no less shared.
+        $statics = array_keys(array_diff_key($closure->getStaticVariables(), $used));
+        $shared = array_filter(
+            array_keys($used),
+            static fn(string $name): bool => \ReflectionReference::fromArrayElement($used, $name) !== null,
+        );
+        $name = [...$statics, ...array_values($shared)][0] ?? null;
+        if ($name !== null) {
+            throw new \LogicException(
+                "{$where} keeps \${$name} from one call to the next, "
+                . ($statics === [] ? 'by reference' : 'as a static')
+                . ', and one closure answers everyone. Work it out each time, or ask a service for it.',
+            );
+        }
     }
 
     /**

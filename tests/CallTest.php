@@ -54,6 +54,14 @@ final class CallTest extends TestCase
         self::assertFalse($call->takes(State::class));
     }
 
+    public function testEachOfTwoPeopleIsAnsweredByTheSamePreparedClosure(): void
+    {
+        $prefix = 'person ';
+        $call = $this->call(static fn(Person $person): string => $prefix . $person->id);
+        $ask = static fn(string $id): mixed => $call->with(new Given([], new Person($id, $id)));
+        self::assertSame(['person 1', 'person 2', 'person 1'], [$ask('1'), $ask('2'), $ask('1')]);
+    }
+
     /**
      * @return iterable<string, array{\Closure|string, string}>
      */
@@ -78,6 +86,21 @@ final class CallTest extends TestCase
         yield 'no such class' => [
             'App\Missing',
             'names App\Missing; give a closure, or a class with a handle() method',
+        ];
+        yield 'a static, which the next person would find' => [
+            static function (Person $person): string {
+                static $first = null;
+                return $first ??= $person->id;
+            },
+            'keeps $first from one call to the next, as a static',
+        ];
+        $seen = [];
+        yield 'what is taken by reference, likewise' => [
+            static function (Person $person) use (&$seen): int {
+                $seen[] = $person->id;
+                return count($seen);
+            },
+            'keeps $seen from one call to the next, by reference',
         ];
         yield 'a class without handle()' => [Shelf::class, 'a class with a handle() method'];
     }
