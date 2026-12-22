@@ -14,7 +14,7 @@
 - **Dates** in fields are written as in the lists, typed in any way that has one meaning, or chosen in a calendar of the panel's own.
 - **Cutting a picture**: free or in a fixed shape, turning, by keyboard too. A fixed shape is asked for before sending, a free one is offered after. It can be cut again from the whole picture until the form is saved.
 - **Filters that search**, Markdown on a page, `Radio::inline()`.
-- **Hugeicons** everywhere. The interface has 32 of its own in the build, each imported by itself; what PHP names is drawn from the paths it sends.
+- **Hugeicons** everywhere. The interface has 33 of its own in the build, each imported by itself; what PHP names is drawn from the paths it sends.
 
 ## Measurements
 
@@ -33,7 +33,7 @@
 
 - 123 interface tests, on the JSON of the PHP tests.
 - With example data made to be hard: slow parts, one that fails, no values, one value, 400, twelve series, a session that ends while a filter changes, a filter that does not exist.
-- With the real demo: both pages, their filters and links, Refresh, a ban in the list on Growth, a release changed in the Catalogue, a date in the News, and `support`, who is told that there is no Growth.
+- With the real demo: both pages, their filters and links, Refresh, a ban in the list on Growth, a release changed in the Catalogue, a box cut to 3 by 4 and cut again after saving, a date in the News in the zone of the panel, games by player, and `support`, who is told that there is no Growth.
 - Looked at in light and dark, at 1440, 1024 and 390 px.
 - axe on Home and Growth at two sizes, a News page, Players, the calendar and the cutting: nothing found.
 - Firefox: Growth, hints, the calendar, cutting, anchors.
