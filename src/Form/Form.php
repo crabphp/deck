@@ -199,10 +199,12 @@ final class Form
         $with = $given->with($state);
         $gone = [];
         foreach ($row === null ? [] : $inputs as $name => $input) {
-            if ($input instanceof Repeater && in_array($name, $changed ?? [], true)) {
-                $had = $this->had($input, $opened[$name] ?? null);
-                [$values[$name], $gone[$name]] = $input->since($values[$name], $had, $given->with($first));
+            if (!($input instanceof Repeater && in_array($name, $changed ?? [], true))) {
+                continue;
             }
+
+            $had = $this->had($input, $opened[$name] ?? null);
+            [$values[$name], $gone[$name]] = $input->since($values[$name], $had, $given->with($first));
         }
         $checking = new Checking($with, $row, $files, $form, gone: $gone);
         $hidden = self::shown($on, $with)['hidden'];

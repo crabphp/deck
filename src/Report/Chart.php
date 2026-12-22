@@ -8,7 +8,6 @@ use Crab\Deck\Call;
 use Crab\Deck\Color;
 use Crab\Deck\Given;
 use Crab\Deck\Place;
-use Crab\Deck\Refused;
 use Crab\Deck\Show\Words;
 use Crab\Deck\Table\Asked;
 use Crab\Deck\Table\Filter;

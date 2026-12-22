@@ -122,9 +122,11 @@ final class Icons
         }
         $drawing = [];
         foreach (self::PARTS as $index => $part) {
-            if (($parts[$index + 1] ?? '') !== '') {
-                $drawing[$part] = $parts[$index + 1];
+            if (($parts[$index + 1] ?? '') === '') {
+                continue;
             }
+
+            $drawing[$part] = $parts[$index + 1];
         }
         return $drawing;
     }

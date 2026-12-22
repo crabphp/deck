@@ -283,9 +283,11 @@ class Repeater extends Input
     {
         $before = [];
         foreach ($this->cleaned($opened, $given) as $row) {
-            if ($row['key'] !== null) {
-                $before[$row['key']] = $row['values'];
+            if ($row['key'] === null) {
+                continue;
             }
+
+            $before[$row['key']] = $row['values'];
         }
         foreach ($rows as $index => $row) {
             if ($row['key'] === null) {
@@ -333,11 +335,13 @@ class Repeater extends Input
         $inputs = $this->inputsFor($checking->given);
         $gone = $checking->gone[$this->name] ?? [];
         foreach ($rows as $index => $row) {
-            if ($row['key'] !== null && !isset($keys[$row['key']])) {
-                $problems["{$index}.{$inputs[0]->name}"] = [
-                    'This row was deleted by someone else meanwhile. Take it away here too, or add it anew.',
-                ];
+            if (!($row['key'] !== null && !isset($keys[$row['key']]))) {
+                continue;
             }
+
+            $problems["{$index}.{$inputs[0]->name}"] = [
+                'This row was deleted by someone else meanwhile. Take it away here too, or add it anew.',
+            ];
         }
         foreach ($inputs as $input) {
             $seen = [];

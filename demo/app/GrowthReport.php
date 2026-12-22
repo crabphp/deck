@@ -99,9 +99,11 @@ final readonly class GrowthReport
             $at = 0;
             foreach ($days as $day) {
                 for (; isset($all[$at]) && $all[$at]['day'] <= $day; $at++) {
-                    if (isset($sums[$all[$at]['plan']])) {
-                        $sums[$all[$at]['plan']] += $all[$at]['number'] * self::PRICES[$all[$at]['plan']];
+                    if (!isset($sums[$all[$at]['plan']])) {
+                        continue;
                     }
+
+                    $sums[$all[$at]['plan']] += $all[$at]['number'] * self::PRICES[$all[$at]['plan']];
                 }
                 $series['Plus'][] = round($sums['plus'], 2);
                 $series['Pro'][] = round($sums['pro'], 2);

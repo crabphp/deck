@@ -26,7 +26,6 @@ use Crab\Deck\Tests\Support\Book;
 use Crab\Deck\Tests\Support\Level;
 use Crab\Deck\Tests\Support\PanelTestCase;
 use Crab\Schedule\SchedulePlugin;
-use Crab\Testing\Api;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**

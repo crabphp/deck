@@ -74,9 +74,11 @@ final readonly class Panel
             $entries[$resource->name] = self::pagesOf($class, $resource, $resources, $container, $services);
         }
         foreach ($entries as $entry) {
-            if ($entry instanceof DescribedPage) {
-                $entries[$entry->name] = self::filled($entry, $resources, $container, $services);
+            if (!$entry instanceof DescribedPage) {
+                continue;
             }
+
+            $entries[$entry->name] = self::filled($entry, $resources, $container, $services);
         }
         return new self($name, $entries, $services->getArrayCopy());
     }
