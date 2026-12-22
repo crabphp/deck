@@ -77,3 +77,4 @@ Made by `deck-php`, and agreed with `deck-ui`. The types and what each means are
 7. **`Row.to`** is an address under the panel's, or a whole one (`https://...`) when `rowLink()` leaves the panel.
 8. **`title`** of what loads later is always there.
 9. `/api/part` takes `resource`, `key` and `id`, with `q`, `sort`, `filter` and `after`. A table on a `Page` has no address yet; it comes with the reports of step 4.
+10. **`Person.id`**, asked for by `deck-ui`: what was open when a session ended is shown again after signing in, to the same person only, and two may have one name.

@@ -15,6 +15,7 @@ use Crab\Deck\Tests\Support\Book;
 use Crab\Deck\Tests\Support\Everyone;
 use Crab\Deck\Tests\Support\PanelTestCase;
 use Crab\Http\Request;
+use Crab\Testing\Api;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 require_once __DIR__ . '/Support/Panels.php';
@@ -43,12 +44,37 @@ final class PluginTest extends PanelTestCase
         self::assertSame(401, $ask('http://127.0.0.1/admin/api/panel', ''));
     }
 
-    public function testAnApplicationsAccessIsAskedForASignInThatIsNotHereYet(): void
+    public function testWhatAProxyOfThisMachinePassesOnIsNotOfThisMachine(): void
     {
         $app = $this->app([About::class], null, ['app' => ['debug' => true]]);
-        $app->container->instance(\Crab\Deck\Access::class, new Everyone());
-        $request = new Request('GET', 'http://127.0.0.1/admin/api/panel', serverParams: ['REMOTE_ADDR' => '127.0.0.1']);
-        self::assertSame(401, $app->handle($request)->getStatusCode());
+        // What nginx sends when nobody told it otherwise: its own address, and the panel's as the host.
+        $ask = static fn(array $headers): int => $app->handle(new Request(
+            'GET',
+            'http://127.0.0.1:8099/admin/api/panel',
+            $headers,
+            serverParams: ['REMOTE_ADDR' => '127.0.0.1'],
+        ))->getStatusCode();
+        self::assertSame(200, $ask(['Accept' => 'application/json']));
+        foreach ([
+            'Forwarded' => 'for=192.0.2.7',
+            'X-Forwarded-For' => '192.0.2.7',
+            'x-forwarded-proto' => 'https',
+            'X-Forwarded-Anything' => '',
+            'X-Real-IP' => '127.0.0.1',
+            'Via' => '1.1 proxy',
+        ] as $header => $value) {
+            self::assertSame(401, $ask([$header => $value]), $header);
+        }
+    }
+
+    public function testWithoutAnAccessThereIsNothingToSignInTo(): void
+    {
+        $app = $this->app([About::class], null, ['app' => ['debug' => true]]);
+        $answer = new Api($app, ['Sec-Fetch-Site' => 'same-origin'])->post('/admin/api/session', [
+            'name' => 'admin',
+            'password' => 'password',
+        ]);
+        self::assertStringContainsString('no sign-in yet', (string) $answer->assertStatus(422)->json('error.message'));
     }
 
     /**
@@ -65,6 +91,16 @@ final class PluginTest extends PanelTestCase
             Misspelt::class,
             Misspelt::class . ', infolist, format() of Text "name" takes $valeu',
         ];
+    }
+
+    public function testAMarkOrATitleThatIsNoneIsRefused(): void
+    {
+        self::assertStringContainsString('"sword" is not an icon', $this->refusal(fn(): App => $this->app([
+            BadMark::class,
+        ])));
+        self::assertStringContainsString('titles its rows by "secret"', $this->refusal(fn(): App => $this->app([
+            BadTitle::class,
+        ])));
     }
 
     #[DataProvider('mistakes')]
@@ -93,6 +129,18 @@ final class PluginTest extends PanelTestCase
         $this->expectException(\Crab\Contracts\Config\InvalidSettings::class);
         $this->app([], config: ['deck' => ['path' => 'admin']]);
     }
+}
+
+final class BadMark extends Resource
+{
+    public string $model = Author::class;
+    public string $mark = 'sword';
+}
+
+final class BadTitle extends Resource
+{
+    public string $model = Author::class;
+    public string $title = 'secret';
 }
 
 final class NoModel extends Resource {}

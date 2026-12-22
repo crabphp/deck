@@ -18,7 +18,7 @@ use Demo\Slug;
  * Makes the demo's tables again and fills them. The rows are made up, and
  * the same each time but for their dates, which count back from today.
  */
-final readonly class Fill implements Command
+final class Fill implements Command
 {
     private const int PLAYERS = 2_000;
     private const int GAMES = 10_000;
@@ -120,10 +120,13 @@ final readonly class Fill implements Command
         8 => 'Pokémen & Friends™ 🎲',
     ];
 
+    private int $players = self::PLAYERS;
+    private int $games = self::GAMES;
+
     public function __construct(
-        private Database $db,
-        private Migrator $migrator,
-        private Clock $clock,
+        private readonly Database $db,
+        private readonly Migrator $migrator,
+        private readonly Clock $clock,
     ) {}
 
     public function description(): string
@@ -134,15 +137,7 @@ final readonly class Fill implements Command
     public function handle(Input $input, Output $output): int
     {
         $this->migrator->fresh();
-        mt_srand(20_261_222);
-        $db = $this->db;
-        $db->transaction(function (Connection $db): void {
-            $this->many($db, 'players', self::PLAYERS, $this->player(...));
-            $this->many($db, 'games', self::GAMES, $this->game(...));
-            $this->many($db, 'saves', self::SAVES, $this->save(...));
-            $this->many($db, 'tickets', self::TICKETS, $this->ticket(...));
-            $this->many($db, 'news', self::NEWS, $this->news(...));
-        });
+        $this->rows();
         $output->line(sprintf(
             '%d players, %d games, %d saves, %d tickets and %d news posts. Now: php demo/cua start, and open http://127.0.0.1:8099/admin. Sign in as admin or support, with "password".',
             self::PLAYERS,
@@ -152,6 +147,25 @@ final readonly class Fill implements Command
             self::NEWS,
         ));
         return 0;
+    }
+
+    /**
+     * Fills the tables, which are there and empty.
+     *
+     * @param int $of One row in so many, for a test that has no use for them all.
+     */
+    public function rows(int $of = 1): void
+    {
+        mt_srand(20_261_222);
+        $this->players = intdiv(self::PLAYERS, $of);
+        $this->games = intdiv(self::GAMES, $of);
+        $this->db->transaction(function (Connection $db) use ($of): void {
+            $this->many($db, 'players', $this->players, $this->player(...));
+            $this->many($db, 'games', $this->games, $this->game(...));
+            $this->many($db, 'saves', intdiv(self::SAVES, $of), $this->save(...));
+            $this->many($db, 'tickets', intdiv(self::TICKETS, $of), $this->ticket(...));
+            $this->many($db, 'news', self::NEWS, $this->news(...));
+        });
     }
 
     /**
@@ -194,7 +208,7 @@ final readonly class Fill implements Command
                 'pads' => [['port' => 1, 'kind' => 'usb']],
             ], JSON_THROW_ON_ERROR),
             'token' => hash('sha256', "token {$id}"),
-            'favourite_id' => ($id % 6) === 0 ? null : mt_rand(1, self::GAMES),
+            'favourite_id' => ($id % 6) === 0 ? null : mt_rand(1, $this->games),
             'seen_at' => ($id % 25) === 0 ? null : $this->ago(60),
             'banned_at' => $banned ? $this->ago(30) : null,
             'ban_reason' => $banned ? 'Sold copies of other people\'s games.' : null,
@@ -210,7 +224,7 @@ final readonly class Fill implements Command
             'id' => $id,
             'created_at' => $this->ago(700),
             // The first has many, for a list on a page, and those after so many have none.
-            'player_id' => ($id % 300) === 0 ? 1 : mt_rand(1, self::PLAYERS - 200),
+            'player_id' => ($id % 300) === 0 ? 1 : mt_rand(1, (int) ($this->players * 0.9)),
             'title' => self::TITLES[$id] ?? self::gameTitle(),
             'system' => self::one(self::SYSTEMS),
             'sha1' => sha1("game {$id}"),
@@ -227,8 +241,8 @@ final readonly class Fill implements Command
         return [
             'id' => $id,
             'created_at' => $this->ago(400),
-            'game_id' => ($id % 200) === 0 ? 7 : mt_rand(1, self::GAMES),
-            'player_id' => mt_rand(1, self::PLAYERS),
+            'game_id' => ($id % 200) === 0 ? 7 : mt_rand(1, $this->games),
+            'player_id' => mt_rand(1, $this->players),
             'note' => ($id % 3) === 0 ? 'Before the ' . strtolower(self::one(self::NOUNS)) : null,
             'slot' => mt_rand(1, 9),
             'kind' => mt_rand(0, 2) === 0 ? 'by_hand' : 'automatic',
@@ -246,7 +260,7 @@ final readonly class Fill implements Command
         return [
             'id' => $id,
             'created_at' => $this->ago(90),
-            'player_id' => ($id % 100) === 0 ? 1 : mt_rand(1, self::PLAYERS),
+            'player_id' => ($id % 100) === 0 ? 1 : mt_rand(1, $this->players),
             'subject' => ['My save is gone', 'Sound stops after a while', 'Cannot sign in', 'A refund, please'][mt_rand(
                 0,
                 3,

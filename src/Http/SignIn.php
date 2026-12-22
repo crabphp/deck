@@ -25,15 +25,14 @@ use Crab\Validation\RejectUnknown;
 final readonly class SignIn
 {
     /**
-     * Seconds. Longer than a password takes to check.
+     * @param float $refusedAfter Seconds, longer than a password takes to check.
      */
-    private const float REFUSED_AFTER = 0.6;
-
     public function __construct(
         private Access $access,
         private Sessions $sessions,
         private Tries $tries,
         private ShowPanel $panel,
+        private float $refusedAfter = 0.6,
     ) {}
 
     public function handle(
@@ -57,7 +56,7 @@ final readonly class SignIn
                 : $this->access->signIn($name, $password);
         if ($person === null) {
             $passed = (hrtime(true) - $start) / 1e9;
-            Async::sleep(EventLoop::current(), max(0.0, self::REFUSED_AFTER - $passed));
+            Async::sleep(EventLoop::current(), max(0.0, $this->refusedAfter - $passed));
             throw new HttpException(422, 'That name and password do not go together.');
         }
         $this->tries->forget($name);

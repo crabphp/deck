@@ -21,7 +21,7 @@ use Demo\Admin\Welcome;
 final readonly class Staff implements Access
 {
     private const array NAMES = ['admin' => 'Ada Admin', 'support' => 'Sam Support'];
-    private const string HASH = '$2y$12$M16R3DzZFLVJhfcnbLTP9eTzsCGaN2/TYdTMp6CFE5W6yn4XqytnS';
+    private const string HASH = '$2y$10$RkU1jxn2XMEPY77b7aY/MuKNgnLXD/kpun0//3io.YvtlNJHfx2Ga';
 
     public function __construct(
         private PasswordHasher $passwords,
