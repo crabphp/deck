@@ -7,9 +7,11 @@ namespace Crab\Deck\Tests;
 use Crab\Deck\Panel;
 use Crab\Deck\Resource;
 use Crab\Deck\Show\Computed;
+use Crab\Deck\Show\Text;
 use Crab\Deck\Table\Table;
 use Crab\Deck\Tests\Support\DemoTestCase;
 use Demo\Models\Player;
+use Demo\Models\Ticket;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -295,6 +297,28 @@ final class ListTest extends DemoTestCase
         }
     }
 
+    #[DataProvider('drivers')]
+    public function testALongTextIsSortedByWithoutBeingInTheAddress(string $driver): void
+    {
+        $this->start($driver);
+        $admin = $this->as('admin');
+        $this->app->container->instance(Panel::class, Panel::describe('Test', [Letters::class], $this->app->container));
+        $long = str_repeat('long ', 2_000);
+        $this->db->execute('update tickets set body = ? where id % 3 = 0', [$long]);
+        $this->db->execute('update tickets set body = ? where id % 3 = 1', ["{$long}and more"]);
+        foreach (['body', '-body'] as $sort) {
+            $falling = $sort === 'body' ? 'asc' : 'desc';
+            $expected = $this->db->select("select id from tickets order by body {$falling}, id {$falling}");
+            [$keys] = $this->all($admin, "/admin/api/r/letters?sort={$sort}");
+            self::assertSame(array_map(strval(...), array_column($expected, 'id')), $keys);
+        }
+        $first = $admin->get('/admin/api/r/letters?sort=-body');
+        self::assertLessThan(200, strlen((string) $first->json('next')));
+        $last = (int) $first->json('rows.6.key');
+        $this->db->execute('delete from tickets where id = ?', [$last]);
+        $admin->get('/admin/api/r/letters?sort=-body&after=' . $first->json('next'))->assertStatus(422);
+    }
+
     /**
      * What only an expression says: a fraction, which SQLite would compare as text, a date, and nothing at all.
      */
@@ -446,5 +470,15 @@ final class Averages extends Resource
             ))->sortBy(self::AVERAGE),
             Computed::make('latest', static fn(array $rows): array => [])->sortBy(self::LATEST),
         );
+    }
+}
+
+final class Letters extends Resource
+{
+    public string $model = Ticket::class;
+
+    public function table(Table $table): Table
+    {
+        return $table->columns(Text::make('body')->sortable()->limit(20))->perPage(7);
     }
 }

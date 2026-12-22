@@ -12,6 +12,8 @@ const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replac
 const servers = [];
 
 async function serve(port, delay) {
+  // One that is there already has a delay of its own, and would be measured in place of this one.
+  if (await fetch(`http://127.0.0.1:${port}/`).then(() => true, () => false)) throw new Error(`Something answers at port ${port} already.`);
   servers.push(spawn('php', [demo, 'start'], { env: { ...process.env, DEMO_PORT: port, DEMO_DELAY: delay }, stdio: 'ignore' }));
   const url = `http://127.0.0.1:${port}/admin/r/news/new`;
   for (let tries = 0; tries < 50; tries++) {
@@ -24,6 +26,11 @@ async function serve(port, delay) {
 async function open(browser, url) {
   const context = await browser.newContext();
   const page = await context.newPage();
+  const signedIn = await context.request.post(new URL('/admin/api/session', url).href, {
+    data: { name: 'admin', password: 'password' },
+    headers: { 'Sec-Fetch-Site': 'same-origin' },
+  });
+  if (!signedIn.ok()) throw new Error(`Signing in answered ${signedIn.status()}.`);
   await page.goto(url);
   await page.waitForSelector('[name=title]');
   // The last key, by the browser's own clock, and the first frame in which the slug is right.
@@ -127,7 +134,7 @@ async function trouble(browser, port) {
 
 const browser = await chromium.launch();
 try {
-  const [said, ...rows] = await Promise.all([trouble(browser, 8103), ...[0, 100, 300].map((delay, i) => speed(browser, delay, 8100 + i))]);
+  const [said, ...rows] = await Promise.all([trouble(browser, 8193), ...[0, 100, 300].map((delay, i) => speed(browser, delay, 8190 + i))]);
   console.table(rows);
   console.log(said);
 } finally {

@@ -96,7 +96,7 @@
                     "is": "text",
                     "name": "storage",
                     "label": "Storage",
-                    "help": "Of 5 GB",
+                    "help": "All their games together",
                     "value": {
                         "text": "8.0 MB"
                     }

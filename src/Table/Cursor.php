@@ -18,18 +18,37 @@ use Crab\Deck\Refused;
  */
 final readonly class Cursor
 {
+    /**
+     * A longer text is not put in an address, which servers and proxies take
+     * only so long. The cursor then says that it is to be looked up by the row's key.
+     */
+    private const int LONGEST = 500;
+
+    /**
+     * @param bool $lookedUp Whether the value is still to be asked of the database, with at().
+     */
     public function __construct(
         private int|string|float|bool|null $value,
-        private int|string $key,
+        public int|string $key,
+        public bool $lookedUp = false,
     ) {}
+
+    /**
+     * The same place, with the value its row has.
+     */
+    public function at(int|string|float|bool|null $value): self
+    {
+        return new self($value, $this->key);
+    }
 
     /**
      * @param string $list What it is a place in: a cursor of another list, or of another order, is refused there.
      */
     public function write(string $list): string
     {
+        $long = is_string($this->value) && strlen($this->value) > self::LONGEST;
         $json = json_encode(
-            [hash('crc32b', $list), $this->value, $this->key],
+            [hash('crc32b', $list), ...($long ? [$this->key] : [$this->value, $this->key])],
             JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
         );
         return rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
@@ -44,17 +63,20 @@ final readonly class Cursor
     {
         $json = base64_decode(strtr($sent, '-_', '+/'), true);
         $parts = $json === false ? null : json_decode($json, true, 2);
-        if (
-            is_array($parts)
-            && array_is_list($parts)
-            && count($parts) === 3
-            && $parts[0] === hash('crc32b', $list)
-            && $holds($parts[1])
-            && $isKey($parts[2])
-        ) {
-            return new self($parts[1], $parts[2]);
+        if (is_array($parts) && array_is_list($parts) && ($parts[0] ?? null) === hash('crc32b', $list)) {
+            if (count($parts) === 3 && $holds($parts[1]) && $isKey($parts[2])) {
+                return new self($parts[1], $parts[2]);
+            }
+            if (count($parts) === 2 && $isKey($parts[1])) {
+                return new self(null, $parts[1], true);
+            }
         }
-        throw new Refused('This is no place in this list. Start from its beginning.');
+        throw self::none();
+    }
+
+    public static function none(): Refused
+    {
+        return new Refused('This is no place in this list. Start from its beginning.');
     }
 
     /**

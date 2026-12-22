@@ -107,10 +107,10 @@ What only a table can do (`searchable`, `sortable`, `toggleable`) is refused in 
 
 **Paths** follow relations: `reporter.username`. Deck loads what the shown paths need with one query a relation.
 
-**Computed values** are asked for all rows of the page at once, so a list cannot ask once a row. One that people sort by says how:
+**Computed values** are asked for all rows of the page at once, as `$rows`, so a list cannot ask once a row. They are given back by the rows' keys, or as a list in the rows' order. One that people sort by says how:
 
 ```php
-Computed::make('storage', fn (array $users, Storage $storage): array => $storage->used(array_column($users, 'id')))
+Computed::make('storage', fn (array $rows, Storage $storage): array => $storage->used(array_column($rows, 'id')))
     ->fileSize()
     ->sortBy('(select coalesce(sum(size), 0) from media where media.user_id = users.id)')
 ```
@@ -240,7 +240,8 @@ The application answers one interface. Without it Deck does not start, so an adm
 ```php
 interface Access
 {
-    public function user(Request $request): ?Person;
+    public function signIn(string $name, string $password): ?Person;
+    public function person(string $id): ?Person;      // asked on each request
     public function may(Person $person, string $do, Resource|Page $on, ?Model $row): bool;
 }
 ```

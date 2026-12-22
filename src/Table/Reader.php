@@ -90,6 +90,11 @@ final readonly class Reader
         $sortedName = $sorted === null ? null : "{$table}.{$sorted}";
         $keyName = "{$table}.{$key->column}";
         $direction = $falling ? 'desc' : 'asc';
+        if ($cursor?->lookedUp === true) {
+            $row = $sortedName === null ? null : (clone $from)->where($keyName, $cursor->key)->first();
+            // It may have been deleted meanwhile, and nobody can say then where it was.
+            $cursor = $row === null ? throw Cursor::none() : $cursor->at($row[$sorted]);
+        }
         if ($cursor !== null) {
             $cursor->follow($from, $sortedName, $keyName, $falling, $query->connection->driver() === 'sqlite');
         }

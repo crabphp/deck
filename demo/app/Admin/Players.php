@@ -107,7 +107,7 @@ final class Players extends Resource
                         ->label('Games')
                         ->visible(self::seesGames(...)),
                     self::storage()
-                        ->help('Of 5 GB')
+                        ->help('All their games together')
                         ->visible(self::seesGames(...)),
                     Text::make('favourite.title')
                         ->label('Favourite')
@@ -122,6 +122,7 @@ final class Players extends Resource
                         Text::make('size')->fileSize()->sortable(),
                         Text::make('played_at')->label('Last played')->since()->placeholder('Never')->sortable(),
                     )
+                    ->defaultSort('title')
                     ->perPage(10),
             ),
             Table::make('Games by system')
