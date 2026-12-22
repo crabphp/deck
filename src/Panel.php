@@ -16,7 +16,6 @@ use Crab\Deck\Table\Part;
 use Crab\Deck\Table\Source;
 use Crab\Deck\Table\Table;
 use Crab\Tide\Description;
-use Crab\Tide\ModelMap;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -161,7 +160,7 @@ final readonly class Panel
         $short = new \ReflectionClass($class)->getShortName();
         $label = $resource->label === '' ? Words::label($short) : $resource->label;
         $place = new Place($class, 'table', [Part::class], [Person::class], false, $model, $container, $services);
-        $queries = ModelMap::of($model->model)->queryClass;
+        $queries = $model->query;
         $asks = static fn(string $method, array $types): ?Call => (
             method_exists($resource, $method)
                 ? $place->in($method . '()')->giving($types)->call([$resource, $method](...), 'its parameters')
