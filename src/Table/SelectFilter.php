@@ -35,7 +35,10 @@ class SelectFilter extends Filter
      * @var list<array{value: string, label: string}> The property's enum's, when nothing else is said.
      */
     private array $cases = [];
-    private ?string $relation = null;
+    /**
+     * The column that holds the key of what the row belongs to.
+     */
+    private ?string $foreignKey = null;
     private ?Description $related = null;
 
     public function is(): string
@@ -100,8 +103,8 @@ class SelectFilter extends Filter
 
     protected function compare(ModelQuery $query, string $value): void
     {
-        if ($this->relation !== null) {
-            $query->where(Path::foreignKey($query, $this->relation), $this->keyOf($value));
+        if ($this->foreignKey !== null) {
+            $query->where($this->foreignKey, $this->keyOf($value));
             return;
         }
         $column = $this->column ?? throw new \LogicException("{$this->named()} was asked before it was prepared.");
@@ -165,7 +168,7 @@ class SelectFilter extends Filter
         if ($this->option('options') !== null) {
             throw $place->mistake("{$this->named()} offers what the rows belong to, and options() besides; keep one.");
         }
-        $this->relation = $relation;
+        $this->foreignKey = $described->keys()->local;
         $this->related = $related;
     }
 

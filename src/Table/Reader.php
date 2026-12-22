@@ -115,9 +115,7 @@ final readonly class Reader
         if (!$own) {
             return [$this->byKeys(array_map($this->key(...), $rows)), $next];
         }
-        $models = array_map($query->hydrate(...), $rows);
-        $query->loadRelations($models);
-        return [$models, $next];
+        return [$query->models($rows), $next];
     }
 
     /**
@@ -133,7 +131,7 @@ final readonly class Reader
         if ($order->expression !== null) {
             $query->builder()->selectRaw("({$order->expression}) as deck_sort");
         } elseif ($order->path !== null) {
-            $path = Path::in($query, $order->path);
+            $path = Path::in($query, $this->source->model, $order->path);
             is_string($path)
                 ? $query->builder()->addSelect("{$path} as deck_sort")
                 : $query->builder()->selectSub($path, 'deck_sort');
@@ -203,7 +201,7 @@ final readonly class Reader
                 }
                 continue;
             }
-            $path = Path::in($query, $one);
+            $path = Path::in($query, $this->source->model, $one);
             $columns[] = is_string($path) ? [Cursor::quote($path), []] : ["({$path->toSql()})", $path->bindings()];
         }
         if ($columns === [] && $own === []) {

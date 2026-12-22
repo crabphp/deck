@@ -6,18 +6,13 @@ namespace Crab\Deck\Table;
 
 use Crab\Contracts\Database\Query;
 use Crab\Tide\Description;
-use Crab\Tide\HasOne;
-use Crab\Tide\ModelMap;
 use Crab\Tide\ModelQuery;
-use Crab\Tide\MorphOne;
+use Crab\Tide\RelationKind;
 
 /**
  * The value at the end of a path such as "player.name", as the database
  * finds it: a query inside another, so that rows can be searched and put in
  * order by what another table holds without joining it.
- *
- * It reads the relations' keys from Tide's own map, which its Description
- * does not tell. This is the one place that does.
  *
  * @internal
  */
@@ -44,21 +39,13 @@ final class Path
     /**
      * What names the value in the query: its column, or a query in it.
      */
-    public static function in(ModelQuery $query, string $path): string|Query
+    public static function in(ModelQuery $query, Description $model, string $path): string|Query
     {
         $steps = explode('.', $path);
         $last = (string) array_pop($steps);
         return $steps === []
-            ? $query->qualifier . '.' . $query->map->fields[$last]->column
-            : self::value($query, $query->map, $query->qualifier, $steps, $last, 1);
-    }
-
-    /**
-     * The column of the model that holds the key of the one it belongs to.
-     */
-    public static function foreignKey(ModelQuery $query, string $relation): string
-    {
-        return $query->map->relation($relation)->keys($query->map)[1]->column;
+            ? $query->qualifier . '.' . $model->columns[$last]->column
+            : self::value($query, $model, $query->qualifier, $steps, $last, 1);
     }
 
     /**
@@ -66,30 +53,32 @@ final class Path
      */
     private static function value(
         ModelQuery $query,
-        ModelMap $map,
+        Description $model,
         string $of,
         array $steps,
         string $last,
         int $depth,
     ): Query {
-        $relation = $map->relation(array_shift($steps));
-        [$related, $local, $foreign] = $relation->keys($map);
+        $relation = $model->relations[array_shift($steps)];
+        $related = Description::of(
+            $relation->related ?? throw new \LogicException("{$relation->name} is of many models."),
+        );
+        $keys = $relation->keys();
         $as = "deck_{$depth}";
         $value = $query->connection->table($related->table, $as)->whereColumn(
-            "{$as}.{$foreign->column}",
+            "{$as}.{$keys->foreign}",
             '=',
-            "{$of}.{$local->column}",
+            "{$of}.{$keys->local}",
         );
-        $morph = $relation->morphType($map);
-        if ($morph !== null) {
-            $value->where("{$as}.{$morph[0]}", $morph[1]);
+        if ($keys->type !== null) {
+            $value->where("{$as}.{$keys->type}", $keys->morph);
         }
-        if ($relation->attribute instanceof HasOne || $relation->attribute instanceof MorphOne) {
+        if ($relation->kind !== RelationKind::BelongsTo && $related->key !== null) {
             // Of several, Tide shows the first by key.
-            $value->orderBy("{$as}.{$related->requireKey()->column}")->limit(1);
+            $value->orderBy("{$as}.{$related->key->column}")->limit(1);
         }
         return $steps === []
-            ? $value->select("{$as}.{$related->fields[$last]->column}")
+            ? $value->select("{$as}.{$related->columns[$last]->column}")
             : $value->selectSub(self::value($query, $related, $as, $steps, $last, $depth + 1), 'deck_value');
     }
 }
