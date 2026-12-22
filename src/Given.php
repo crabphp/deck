@@ -31,11 +31,33 @@ final readonly class Given
     }
 
     /**
+     * What is given for this person, before there is a row or a form.
+     */
+    public static function to(Person $person, Access $access): self
+    {
+        // By name, since what is given by type is given by its own class. No closure is offered it.
+        return new self(['access' => $access], $person);
+    }
+
+    /**
      * The same, with one more value by name.
      */
     public function and(string $name, mixed $value): self
     {
         return new self([...$this->named, $name => $value], ...array_values($this->typed));
+    }
+
+    /**
+     * The same, with one more object by its type, in place of another of its class.
+     */
+    public function with(object $object): self
+    {
+        return new self($this->named, ...[...array_values($this->typed), $object]);
+    }
+
+    public function has(string $name): bool
+    {
+        return array_key_exists($name, $this->named);
     }
 
     public function named(string $name): mixed

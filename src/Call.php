@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Crab\Deck;
 
 use Crab\Tide\Model;
+use Crab\Tide\ModelQuery;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\MessageInterface;
 
@@ -76,6 +77,14 @@ final readonly class Call
     public function takes(string $class): bool
     {
         return in_array([self::TYPED, $class], $this->plan, true);
+    }
+
+    /**
+     * Whether any argument is the value of this name.
+     */
+    public function asks(string $name): bool
+    {
+        return in_array([self::NAMED, $name], $this->plan, true);
     }
 
     /**
@@ -168,6 +177,7 @@ final readonly class Call
     {
         foreach ([
             Model::class,
+            ModelQuery::class,
             Person::class,
             Form\State::class,
             \Crab\Validation\Data::class,

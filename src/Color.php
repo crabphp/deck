@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Crab\Deck;
 
 /**
- * The colours a value can have. They are the shared look's own, each set
- * for a light and a dark page, so there are these and no others.
+ * The colours a value can have. The interface has each for a light and for
+ * a dark page, so there are these and no others.
  */
 enum Color: string
 {

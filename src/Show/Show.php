@@ -6,8 +6,12 @@ namespace Crab\Deck\Show;
 
 use Crab\Contracts\Database\Field;
 use Crab\Deck\Block;
+use Crab\Deck\Call;
+use Crab\Deck\Color;
 use Crab\Deck\Given;
 use Crab\Deck\Place;
+use Crab\Deck\Table\Order;
+use Crab\Deck\Table\Path;
 use Crab\Tide\DescribedColumn;
 use Crab\Tide\Description;
 use Crab\Tide\Model;
@@ -21,10 +25,16 @@ use Crab\Tide\Model;
 abstract class Show extends Block
 {
     /**
-     * @var class-string<Model>|null The row's class; null until prepared.
+     * What is said once for a whole column of a table, and so is given no row.
+     */
+    private const array ONCE = ['label', 'help'];
+
+    /**
+     * @var class-string<Model>|null The row's class; null until prepared, and where PHP makes the rows.
      */
     private ?string $model = null;
     private ?DescribedColumn $column = null;
+    private ?Order $order = null;
 
     /**
      * @var array{relations: list<string>, counts: list<string>}
@@ -78,6 +88,41 @@ abstract class Show extends Block
         return $this->with('format', $format);
     }
 
+    /**
+     * In a table, whether the search looks in this column. A closure searches
+     * in a way of its own, as another choice beside the other columns, and
+     * finds nothing by adding no condition:
+     *
+     *     Text::make('id')->searchable(fn (UserQuery $users, string $search) => ctype_digit($search)
+     *         ? $users->where('id', (int) $search)
+     *         : $users)
+     */
+    public function searchable(bool|\Closure $searchable = true): static
+    {
+        return $this->with('searchable', $searchable);
+    }
+
+    /**
+     * In a table, whether people may put the rows in this column's order.
+     */
+    public function sortable(bool $sortable = true): static
+    {
+        return $this->with('sortable', $sortable);
+    }
+
+    /**
+     * In a table, lets people hide the column, or show it when it is not shown at first.
+     */
+    public function toggleable(bool $shown = true): static
+    {
+        return $this->with('toggleable', $shown);
+    }
+
+    public function name(): string
+    {
+        return $this->name;
+    }
+
     public function named(): string
     {
         return parent::named() . " \"{$this->name}\"";
@@ -86,12 +131,39 @@ abstract class Show extends Block
     public function prepare(Place $place): static
     {
         $copy = parent::prepare($place);
-        $model = $place->model ?? throw $place->mistake(
-            "{$this->named()} shows a value of a row, and there is none here.",
-        );
-        $copy->model = $model->model;
-        $copy->column = $copy->find($place, $model);
+        if ($place->once === null) {
+            foreach (['searchable', 'sortable', 'toggleable'] as $option) {
+                if ($this->option($option) !== null) {
+                    throw $place->mistake("{$this->named()} is {$option}(), which is for a column of a table.");
+                }
+            }
+        }
+        if ($place->model === null) {
+            if ($place->once === null) {
+                throw $place->mistake("{$this->named()} shows a value of a row, and there is none here.");
+            }
+            foreach (['searchable', 'sortable'] as $option) {
+                if ($this->option($option, false) !== false) {
+                    throw $place->mistake(
+                        "{$this->named()} is {$option}(), and the rows are made by rows(); only those of a resource are searched and sorted.",
+                    );
+                }
+            }
+            // Only the rows themselves can say what they hold.
+            $copy->column = new DescribedColumn($this->name, $this->name, Field::MIXED, true, null, false, null, false);
+            $copy->check($place, $copy->column);
+            return $copy;
+        }
+        $copy->model = $place->model->model;
+        $copy->column = $copy->find($place, $place->model);
         $copy->check($place, $copy->column);
+        $copy->order = $copy->orderBy($place, $place->model);
+        if ($this->option('sortable', false) === true && $copy->order === null) {
+            throw $place->mistake("{$this->named()} is sortable(), and {$copy->unordered()}.");
+        }
+        if ($this->option('searchable') === true) {
+            $copy->checkSearch($place, $place->model);
+        }
         return $copy;
     }
 
@@ -111,13 +183,98 @@ abstract class Show extends Block
             return null;
         }
         $given = $given->and('value', $this->read($given));
+        $value = $given->named('value');
+        $empty = $value === null || $value === '';
         return [
             'is' => $this->is(),
             'name' => $this->name,
-            'label' => (string) $this->value('label', $given, Words::label($this->name)),
+            'label' => $this->heading($given),
             ...self::said(['help' => $this->value('help', $given), ...$this->describe()]),
-            ...$this->drawValue($given),
+            'value' => $empty ? null : $this->filled($value, $given),
+            ...self::said(['placeholder' => $empty ? $this->value('placeholder', $given) : null]),
         ];
+    }
+
+    /**
+     * The value as a table's cell; null when there is nothing to say.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function cell(Given $given): ?array
+    {
+        if (!$this->shown($given)) {
+            return null;
+        }
+        $value = $this->read($given);
+        $given = $given->and('value', $value);
+        if ($value !== null && $value !== '') {
+            return $this->filled($value, $given);
+        }
+        $placeholder = $this->value('placeholder', $given);
+        return $placeholder === null ? null : ['text' => (string) $placeholder, 'color' => Color::Gray->value];
+    }
+
+    /**
+     * Whether this person's table has the column at all. One whose visible()
+     * asks about the row is there, with nothing in the cells of some.
+     */
+    public function present(Given $given): bool
+    {
+        $visible = $this->option('visible');
+        return $visible instanceof Call && $this->perRow($visible) || $this->shown($given);
+    }
+
+    /**
+     * The head of the column.
+     *
+     * @param list<mixed> $values What this page has in it.
+     * @return array<string, mixed>
+     */
+    public function column(Given $given, array $values): array
+    {
+        $toggleable = $this->option('toggleable');
+        return [
+            'name' => $this->name,
+            'label' => $this->heading($given),
+            'is' => $this->is(),
+            ...self::said([
+                'help' => $this->value('help', $given),
+                'sortable' => $this->isSortable(),
+                'end' => $this->isAmount($values),
+                'mono' => $this->option('mono', false),
+                'toggleable' => $toggleable !== null,
+                'off' => $toggleable === false,
+            ]),
+        ];
+    }
+
+    public function isSortable(): bool
+    {
+        return $this->option('sortable', false) === true;
+    }
+
+    /**
+     * How rows are put in the order of this value; null when they cannot be.
+     */
+    public function order(): ?Order
+    {
+        return $this->order;
+    }
+
+    /**
+     * How the search looks here: not at all, in the value, or as a closure says.
+     */
+    public function search(): Call|bool
+    {
+        return $this->option('searchable', false);
+    }
+
+    /**
+     * What it is called in the words that say what can be searched.
+     */
+    public function heading(Given $given): string
+    {
+        return (string) $this->value('label', $given, Words::label($this->name));
     }
 
     /**
@@ -209,15 +366,16 @@ abstract class Show extends Block
     }
 
     /**
-     * @return array{value: array<string, mixed>|null, placeholder?: string}
+     * @return array<string, mixed>
      */
-    private function drawValue(Given $given): array
+    private function filled(mixed $value, Given $given): array
     {
-        $value = $given->named('value');
-        if ($value === null || $value === '') {
-            return ['value' => null, ...self::said(['placeholder' => $this->value('placeholder', $given)])];
-        }
-        return ['value' => [...$this->write($value, $given), ...self::said(['tip' => $this->tip($value, $given)])]];
+        return [...$this->write($value, $given), ...self::said(['tip' => $this->tip($value, $given)])];
+    }
+
+    private function perRow(Call $call): bool
+    {
+        return $call->asks('value') || $call->asks('row') || $this->model !== null && $call->takes($this->model);
     }
 
     /**
@@ -230,26 +388,130 @@ abstract class Show extends Block
     }
 
     /**
-     * The property's value, by way of the models on its path.
+     * The value, by way of the models on its path.
      */
-    private function read(Given $given): mixed
+    public function read(Given $given): mixed
     {
-        $on = $given->typed(
-            $this->model ?? throw new \LogicException("{$this->named()} was drawn before it was prepared."),
-        );
+        if ($this->model !== null) {
+            $on = $given->typed($this->model);
+        } elseif ($this->column !== null) {
+            $on = $given->named('row');
+        } else {
+            throw new \LogicException("{$this->named()} was drawn before it was prepared.");
+        }
         foreach (explode('.', $this->name) as $step) {
             if ($on === null) {
                 return null;
             }
-            $on = $on->{$step};
+            $on = $this->model !== null ? $on->{$step} : $this->partOf($on, $step);
         }
         return $on;
     }
 
     /**
+     * A value of a row that PHP made, which is an array, a model or any other object.
+     */
+    private function partOf(mixed $row, string $step): mixed
+    {
+        if ($row instanceof Model) {
+            $model = Description::of($row::class);
+            $hidden = [$model->columns[$step] ?? null, $model->relations[$step] ?? null, $model->counts[$step] ?? null];
+            foreach ($hidden as $one) {
+                if ($one !== null && $one->hidden) {
+                    throw new \LogicException(
+                        "{$this->named()}: {$model->model}::\${$step} is #[Hidden], and is never shown.",
+                    );
+                }
+            }
+        }
+        if (is_array($row) && array_key_exists($step, $row)) {
+            return $row[$step];
+        }
+        if (is_object($row) && property_exists($row, $step)) {
+            return $row->{$step};
+        }
+        throw new \LogicException("{$this->named()}: a row of rows() has no \"{$step}\".");
+    }
+
+    protected function call(string $option, \Closure $closure, Place $place): Call
+    {
+        $what = "{$option}() of {$this->named()}";
+        return match (true) {
+            $option === 'searchable' && $place->query !== null => $place->giving([
+                $place->query,
+                ...($place->once ?? []),
+            ])->call($closure, $what, ['search']),
+            $place->once !== null && in_array($option, self::ONCE, true) => $place->giving($place->once)->call(
+                $closure,
+                $what,
+            ),
+            default => parent::call($option, $closure, $place),
+        };
+    }
+
+    /**
+     * How to put rows in the order of this value.
+     */
+    protected function orderBy(Place $place, Description $model): ?Order
+    {
+        $column = $this->column;
+        if ($column === null || $column->json || !Path::within($model, $this->name)) {
+            return null;
+        }
+        return isset($model->counts[$this->name]) ? Order::count($this->name) : Order::path($this->name, $column);
+    }
+
+    /**
+     * Why there is no such order, for the message.
+     */
+    protected function unordered(): string
+    {
+        return 'rows cannot be put in its order: it is a list, or in another database';
+    }
+
+    /**
+     * Whether what this page has in the column are amounts, which stand at the right.
+     *
+     * @param list<mixed> $values
+     */
+    protected function isAmount(array $values): bool
+    {
+        $column = $this->column;
+        if ($column === null || preg_match('/(^|[._])id$/', $this->name) === 1) {
+            return false;
+        }
+        if ($column->type !== Field::MIXED) {
+            return in_array($column->type, [Field::INT, Field::FLOAT], true);
+        }
+        $values = array_filter($values, static fn(mixed $value): bool => $value !== null);
+        return (
+            $values !== []
+            && array_filter($values, static fn(mixed $value): bool => !is_int($value) && !is_float($value)) === []
+        );
+    }
+
+    /**
+     * Refuses a search in what holds no text of its own.
+     */
+    protected function checkSearch(Place $place, Description $model): void
+    {
+        $column = $this->column;
+        if (
+            $column === null
+            || !in_array($column->type, [Field::STRING, Field::INT, Field::ENUM, Field::MIXED], true)
+            || isset($model->counts[$this->name])
+            || !Path::within($model, $this->name)
+        ) {
+            throw $place->mistake(
+                "{$this->named()} is searchable(), and holds no text or number of this database to look in; say how with a closure, searchable(fn (... \$query, string \$search) => ...).",
+            );
+        }
+    }
+
+    /**
      * Follows the path in the models' descriptions, and notes what must be loaded for it.
      */
-    private function find(Place $place, Description $model): DescribedColumn
+    protected function find(Place $place, Description $model): DescribedColumn
     {
         $steps = explode('.', $this->name);
         $last = array_pop($steps);

@@ -133,7 +133,7 @@ final class ShowTest extends PanelTestCase
         $infolist = new Infolist()
             ->schema(Text::make('books_count'))
             ->prepare($this->place('infolist', Author::class));
-        $row = $infolist->read(Author::class, 1);
+        $row = $infolist->read(Author::query(), 1);
         self::assertInstanceOf(Author::class, $row);
         self::assertSame(1, $row->books_count);
     }

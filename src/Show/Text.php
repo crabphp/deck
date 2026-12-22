@@ -121,9 +121,10 @@ class Text extends Show
         $ways = [];
         foreach ([
             'format' => null,
-            'fileSize' => [Field::INT, Field::FLOAT],
-            'since' => [Field::DATE],
-            'dateTime' => [Field::DATE],
+            // What is mixed is a computed value, or one of a row PHP made: only the value itself says what it is.
+            'fileSize' => [Field::INT, Field::FLOAT, Field::MIXED],
+            'since' => [Field::DATE, Field::MIXED],
+            'dateTime' => [Field::DATE, Field::MIXED],
         ] as $way => $types) {
             if ($this->option($way) === null) {
                 continue;
@@ -132,7 +133,7 @@ class Text extends Show
             if ($types !== null && !in_array($column->type, $types, true)) {
                 throw $place->mistake(
                     "{$this->named()} has {$way}(), which is for "
-                    . implode(' or ', $types)
+                    . implode(' or ', array_diff($types, [Field::MIXED]))
                     . ", and the property is {$column->type}.",
                 );
             }
@@ -145,9 +146,19 @@ class Text extends Show
         if ($this->option('limit', 1) < 1) {
             throw $place->mistake("{$this->named()} has a limit() below 1.");
         }
+        if ($place->once !== null && $this->option('big', false) === true) {
+            throw $place->mistake(
+                "{$this->named()} is big(), which is for the value a page is about, not for a table.",
+            );
+        }
         $this->checkMap($place, $column, 'badge', Color::named(...));
         $this->checkMap($place, $column, 'color', Color::named(...));
         $this->checkMap($place, $column, 'icon', Mark::named(...));
+    }
+
+    protected function isAmount(array $values): bool
+    {
+        return $this->option('badge') === null && ($this->option('fileSize') !== null || parent::isAmount($values));
     }
 
     protected function describe(): array
@@ -157,6 +168,18 @@ class Text extends Show
 
     protected function text(mixed $value, Given $given): string
     {
+        $wrong = match (true) {
+            $this->option('fileSize') !== null => is_int($value) || is_float($value)
+                ? null
+                : 'fileSize() takes a number',
+            $this->option('since') !== null, $this->option('dateTime') !== null => $value instanceof \DateTimeInterface
+                ? null
+                : 'since() and dateTime() take a date',
+            default => null,
+        };
+        if ($wrong !== null) {
+            throw new \LogicException("{$this->named()}: {$wrong}, and was given a " . get_debug_type($value) . '.');
+        }
         return match (true) {
             $this->option('fileSize') !== null => Words::fileSize($value),
             $this->option('since') !== null => Words::since($value, $this->value('since', $given)),

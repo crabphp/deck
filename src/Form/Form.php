@@ -13,6 +13,7 @@ use Crab\Deck\Layout\Group;
 use Crab\Deck\Layout\Layout;
 use Crab\Deck\Person;
 use Crab\Deck\Place;
+use Crab\Deck\Refused;
 
 /**
  * The fields someone fills in, and how they are laid out. It is described
@@ -107,7 +108,7 @@ final class Form
         }
         foreach ([...array_keys($sent), ...$changed, ...$byHand] as $name) {
             if (!is_string($name) || !isset($inputs[$name])) {
-                throw new Refused('This form has no field ' . self::quoted($name) . '.');
+                throw new Refused('This form has no field ' . Refused::quoted($name) . '.');
             }
         }
         foreach ($changed as $name) {
@@ -272,13 +273,5 @@ final class Form
             array_column($blocks, 0),
             static fn(Block $block): bool => $block instanceof Input,
         ));
-    }
-
-    /**
-     * A name as it was sent, short enough to repeat.
-     */
-    private static function quoted(mixed $name): string
-    {
-        return is_scalar($name) ? '"' . mb_strimwidth((string) $name, 0, 60, '…') . '"' : 'of that name';
     }
 }

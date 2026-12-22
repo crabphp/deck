@@ -35,7 +35,6 @@
             "name": "storage",
             "label": "Storage",
             "is": "text",
-            "help": "What their games take",
             "sortable": true,
             "end": true
         },
@@ -52,8 +51,23 @@
             "toggleable": true
         },
         {
+            "name": "banned_at",
+            "label": "Banned",
+            "is": "text",
+            "sortable": true,
+            "toggleable": true
+        },
+        {
+            "name": "created_at",
+            "label": "Joined",
+            "is": "text",
+            "sortable": true,
+            "toggleable": true,
+            "off": true
+        },
+        {
             "name": "id",
-            "label": "Id",
+            "label": "Number",
             "is": "text",
             "sortable": true,
             "mono": true,
@@ -86,6 +100,12 @@
             "is": "yes-no",
             "name": "banned_at",
             "label": "Banned",
+            "value": null
+        },
+        {
+            "is": "yes-no",
+            "name": "is_verified",
+            "label": "Verified",
             "value": null
         },
         {
@@ -132,17 +152,24 @@
                     "copy": "ada@example.com"
                 },
                 {
+                    "text": "1 Dec 2026",
+                    "color": "red"
+                },
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
                     "text": "1"
                 }
             ]
         },
         {
-            "key": "2",
-            "to": "/r/players/2",
+            "key": "27",
+            "to": "/r/players/27",
             "cells": [
                 null,
                 {
-                    "text": "山田 太郎 🎮"
+                    "text": "山田 太郎 27 🎮"
                 },
                 {
                     "text": "Pro",
@@ -163,16 +190,917 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro@example.com",
-                    "copy": "taro@example.com"
+                    "text": "taro-27@example.com",
+                    "copy": "taro-27@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
                 },
                 {
-                    "text": "2"
+                    "text": "27"
+                }
+            ]
+        },
+        {
+            "key": "26",
+            "to": "/r/players/26",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 26 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-26@example.com",
+                    "copy": "taro-26@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "26"
+                }
+            ]
+        },
+        {
+            "key": "25",
+            "to": "/r/players/25",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 25 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-25@example.com",
+                    "copy": "taro-25@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "25"
+                }
+            ]
+        },
+        {
+            "key": "24",
+            "to": "/r/players/24",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 24 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-24@example.com",
+                    "copy": "taro-24@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "24"
+                }
+            ]
+        },
+        {
+            "key": "23",
+            "to": "/r/players/23",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 23 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-23@example.com",
+                    "copy": "taro-23@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "23"
+                }
+            ]
+        },
+        {
+            "key": "22",
+            "to": "/r/players/22",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 22 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-22@example.com",
+                    "copy": "taro-22@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "22"
+                }
+            ]
+        },
+        {
+            "key": "21",
+            "to": "/r/players/21",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 21 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-21@example.com",
+                    "copy": "taro-21@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "21"
+                }
+            ]
+        },
+        {
+            "key": "20",
+            "to": "/r/players/20",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 20 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-20@example.com",
+                    "copy": "taro-20@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "20"
+                }
+            ]
+        },
+        {
+            "key": "19",
+            "to": "/r/players/19",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 19 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-19@example.com",
+                    "copy": "taro-19@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "19"
+                }
+            ]
+        },
+        {
+            "key": "18",
+            "to": "/r/players/18",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 18 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-18@example.com",
+                    "copy": "taro-18@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "18"
+                }
+            ]
+        },
+        {
+            "key": "17",
+            "to": "/r/players/17",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 17 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-17@example.com",
+                    "copy": "taro-17@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "17"
+                }
+            ]
+        },
+        {
+            "key": "16",
+            "to": "/r/players/16",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 16 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-16@example.com",
+                    "copy": "taro-16@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "16"
+                }
+            ]
+        },
+        {
+            "key": "15",
+            "to": "/r/players/15",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 15 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-15@example.com",
+                    "copy": "taro-15@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "15"
+                }
+            ]
+        },
+        {
+            "key": "14",
+            "to": "/r/players/14",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 14 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-14@example.com",
+                    "copy": "taro-14@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "14"
+                }
+            ]
+        },
+        {
+            "key": "13",
+            "to": "/r/players/13",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 13 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-13@example.com",
+                    "copy": "taro-13@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "13"
+                }
+            ]
+        },
+        {
+            "key": "12",
+            "to": "/r/players/12",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 12 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-12@example.com",
+                    "copy": "taro-12@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "12"
+                }
+            ]
+        },
+        {
+            "key": "11",
+            "to": "/r/players/11",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 11 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-11@example.com",
+                    "copy": "taro-11@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "11"
+                }
+            ]
+        },
+        {
+            "key": "10",
+            "to": "/r/players/10",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 10 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-10@example.com",
+                    "copy": "taro-10@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "10"
+                }
+            ]
+        },
+        {
+            "key": "9",
+            "to": "/r/players/9",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 9 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-9@example.com",
+                    "copy": "taro-9@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "9"
+                }
+            ]
+        },
+        {
+            "key": "8",
+            "to": "/r/players/8",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 8 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-8@example.com",
+                    "copy": "taro-8@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "8"
+                }
+            ]
+        },
+        {
+            "key": "7",
+            "to": "/r/players/7",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 7 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-7@example.com",
+                    "copy": "taro-7@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "7"
+                }
+            ]
+        },
+        {
+            "key": "6",
+            "to": "/r/players/6",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 6 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-6@example.com",
+                    "copy": "taro-6@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "6"
+                }
+            ]
+        },
+        {
+            "key": "5",
+            "to": "/r/players/5",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 5 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-5@example.com",
+                    "copy": "taro-5@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "5"
+                }
+            ]
+        },
+        {
+            "key": "4",
+            "to": "/r/players/4",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 4 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro-4@example.com",
+                    "copy": "taro-4@example.com"
+                },
+                null,
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "4"
                 }
             ]
         }
     ],
-    "next": "WyJhIiwyXQ",
-    "total": 2000,
+    "next": "WyJiMDFhOWRmMSIsbnVsbCw0XQ",
+    "total": 27,
     "empty": "No player is like that."
 }

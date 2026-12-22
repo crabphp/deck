@@ -6,7 +6,6 @@ namespace Crab\Deck\Tests;
 
 use Crab\Deck\Block;
 use Crab\Deck\Form\Form;
-use Crab\Deck\Form\Refused;
 use Crab\Deck\Form\State;
 use Crab\Deck\Input\DateTimePicker;
 use Crab\Deck\Input\Select;
@@ -16,6 +15,7 @@ use Crab\Deck\Input\Toggle;
 use Crab\Deck\Layout\Note;
 use Crab\Deck\Layout\Section;
 use Crab\Deck\Person;
+use Crab\Deck\Refused;
 use Crab\Deck\Show\Text;
 use Crab\Deck\Tests\Support\PanelTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;

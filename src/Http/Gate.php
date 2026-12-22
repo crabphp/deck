@@ -14,7 +14,7 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * Around everything the panel says of the application: lets a known person
- * through, and puts them on the request. What it answers is kept by no cache.
+ * through, and puts them on the request.
  */
 final readonly class Gate implements Middleware
 {
@@ -27,10 +27,9 @@ final readonly class Gate implements Middleware
     public function handle(Request $request, Handler $next): ResponseInterface
     {
         $person = $this->signedIn->person($request);
-        $response = $person === null
+        return $person === null
             ? ErrorResponse::make($request, 401, 'Sign in to use the panel.')
             : $next->handle($request->withAttribute(self::ATTRIBUTE, $person));
-        return $response->withHeader('Cache-Control', 'no-store')->withHeader('X-Content-Type-Options', 'nosniff');
     }
 
     /**

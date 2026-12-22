@@ -95,8 +95,7 @@ final class HttpTest extends PanelTestCase
             '/admin/api/r/books/3',
             '/admin/api/r/books/1x',
             '/admin/api/r/books/2',
-            // It has no infolist, and it can only be looked at.
-            '/admin/api/r/authors/1',
+            // It can only be looked at.
             '/admin/api/r/authors/new',
             '/admin/api/nothing',
         ] as $address) {

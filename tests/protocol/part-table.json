@@ -11,6 +11,17 @@
             "label": "Games",
             "is": "text",
             "end": true
+        },
+        {
+            "name": "size",
+            "label": "Size",
+            "is": "text",
+            "end": true
+        },
+        {
+            "name": "last",
+            "label": "Last played",
+            "is": "text"
         }
     ],
     "filters": [],
@@ -24,9 +35,17 @@
                 },
                 {
                     "text": "1"
+                },
+                {
+                    "text": "8.0 MB"
+                },
+                {
+                    "text": "2 days ago",
+                    "tip": "20 Dec 2026, 12:00"
                 }
             ]
         }
     ],
-    "next": null
+    "next": null,
+    "empty": "This player has no games."
 }

@@ -67,12 +67,7 @@ abstract class Block
             if (!$value instanceof \Closure) {
                 continue;
             }
-            $copy->options[$option] = $place->call(
-                $value,
-                "{$option}() of {$this->named()}",
-                $this->names(),
-                in_array($option, self::AGAIN, true),
-            );
+            $copy->options[$option] = $this->call($option, $value, $place);
         }
         return $copy;
     }
@@ -105,6 +100,20 @@ abstract class Block
     protected function names(): array
     {
         return [];
+    }
+
+    /**
+     * An option's closure, ready to be called. One that is given something
+     * else than the rest says so here.
+     */
+    protected function call(string $option, \Closure $closure, Place $place): Call
+    {
+        return $place->call(
+            $closure,
+            "{$option}() of {$this->named()}",
+            [...$place->names, ...$this->names()],
+            in_array($option, self::AGAIN, true),
+        );
     }
 
     protected function with(string $option, mixed $value): static

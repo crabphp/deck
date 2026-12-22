@@ -6,20 +6,29 @@ namespace Crab\Deck;
 
 use Crab\Deck\Form\Form;
 use Crab\Deck\Infolist\Infolist;
+use Crab\Deck\Table\Table;
 use Crab\Tide\Model;
 
 /**
- * A model in the panel: how one row is shown, and how one is filled in.
+ * A model in the panel: how its rows are listed, how one is shown, and how
+ * one is filled in. A part that is left out is made from the model.
  *
  *     final class Users extends Resource
  *     {
  *         public string $model = User::class;
  *
- *         public function infolist(Infolist $infolist): Infolist
+ *         public function table(Table $table): Table
  *         {
- *             return $infolist->schema(Text::make('name')->big(), Text::make('plan')->badge());
+ *             return $table->columns(Text::make('name')->searchable(), Text::make('plan')->badge());
  *         }
  *     }
+ *
+ * Three more methods are read when a resource has them. They are given what
+ * they name by its type, services included, so they are not declared here:
+ *
+ *     public function query(UserQuery $users): UserQuery      which rows there are at all
+ *     public function title(User $user): string               what one is called, in place of $title
+ *     public function badge(TicketQuery $tickets): int        the number in the menu, when it is not 0
  *
  * It is made once a worker and asked for each part once, and what it
  * answers is kept for every request. So it holds no request, person or row,
@@ -33,11 +42,36 @@ abstract class Resource
     public string $model;
 
     /**
+     * What its rows are called together, in the menu; made from the class's name when empty.
+     */
+    public string $label = '';
+
+    /**
+     * The property that says what one row is called. The model's own "name" or "title" when empty.
+     */
+    public string $title = '';
+
+    /**
+     * The heading it stands under in the menu; none when empty.
+     */
+    public string $group = '';
+
+    /**
+     * Its mark in the menu, a name of Show\Mark; none when empty: "users".
+     */
+    public string $mark = '';
+
+    /**
      * What can be done to a row besides looking at it: "create", "edit", "delete".
      *
      * @var list<string>
      */
     public array $can = [];
+
+    public function table(Table $table): Table
+    {
+        return $table;
+    }
 
     public function form(Form $form): Form
     {

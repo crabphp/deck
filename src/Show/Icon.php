@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Crab\Deck\Show;
 
+use Crab\Contracts\Database\Field;
 use Crab\Deck\Color;
 use Crab\Deck\Given;
 use Crab\Deck\Place;
@@ -47,7 +48,7 @@ class Icon extends Show
     protected function check(Place $place, DescribedColumn $column): void
     {
         $yesNo = $this->option('yesNo', false) === true;
-        if ($yesNo && $column->type !== 'bool') {
+        if ($yesNo && !in_array($column->type, [Field::BOOL, Field::MIXED], true)) {
             throw $place->mistake("{$this->named()} is yesNo(), and the property is {$column->type}, not bool.");
         }
         if ($yesNo === ($this->option('icon') !== null)) {

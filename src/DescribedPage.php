@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Crab\Deck;
 
+use Crab\Deck\Show\Mark;
+
 /**
  * A page as the panel keeps it: its blocks, checked and ready to draw.
  *
@@ -17,6 +19,8 @@ final readonly class DescribedPage
     public function __construct(
         public string $name,
         public string $label,
+        public ?string $group,
+        public ?Mark $mark,
         public Page $page,
         public array $blocks,
     ) {}
@@ -24,9 +28,8 @@ final readonly class DescribedPage
     /**
      * @return list<array<string, mixed>>
      */
-    public function draw(Person $person): array
+    public function draw(Given $given): array
     {
-        $given = new Given([], $person);
         $drawn = [];
         foreach ($this->blocks as $block) {
             $one = $block->draw($given);
