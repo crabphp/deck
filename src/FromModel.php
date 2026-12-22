@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Crab\Deck;
 
+use Crab\Contracts\Config\Config;
 use Crab\Contracts\Database\Field;
 use Crab\Deck\Infolist\Infolist;
 use Crab\Deck\Layout\Aside;
@@ -19,6 +20,7 @@ use Crab\Deck\Table\SelectFilter;
 use Crab\Deck\Table\Table;
 use Crab\Deck\Table\YesNoFilter;
 use Crab\Tide\Description;
+use Crab\Tide\Model;
 use Crab\Tide\RelationKind;
 
 /**
@@ -71,6 +73,7 @@ final readonly class FromModel
     {
         $title = self::title($this->model);
         $columns = $later = [];
+        // What has no name of its own is looked for by those of the rows it belongs to.
         foreach ($this->shown() as $name => $show) {
             $column = $this->model->columns[$name] ?? null;
             if ($column?->json === true) {
@@ -79,7 +82,9 @@ final readonly class FromModel
             if ($show::class === Text::class && $column?->type === Field::STRING) {
                 $show = $show->limit(self::CUT);
             }
-            $show = $show->sortable($column?->type !== Field::CAST)->searchable($name === $title);
+            $show = $show->sortable($column?->type !== Field::CAST)->searchable(
+                $name === $title || $title === null && str_contains($show->name(), '.'),
+            );
             if (in_array($name, self::TIMES, true)) {
                 $later[] = $show;
                 continue;
@@ -100,7 +105,11 @@ final readonly class FromModel
     public function infolist(Infolist $infolist): Infolist
     {
         $main = $record = $code = [];
+        $leads = $this->leads();
         foreach ($this->shown() as $name => $show) {
+            if (isset($leads[$name]) && $show instanceof Text) {
+                $show = $show->link($leads[$name]);
+            }
             if ($show instanceof Code) {
                 $code[] = $show;
             } elseif ($name === $this->model->key?->name || in_array($name, self::TIMES, true)) {
@@ -185,9 +194,32 @@ final readonly class FromModel
     }
 
     /**
+     * The page of what the row belongs to, by the property that holds its key, when a resource shows it. In a table the
+     * row itself is what leads somewhere.
+     *
+     * @return array<string, \Closure>
+     */
+    private function leads(): array
+    {
+        $leads = [];
+        foreach ($this->model->relations as $name => $relation) {
+            $resource = $this->resourceOf($relation->related);
+            if ($resource === null || $relation->kind !== RelationKind::BelongsTo) {
+                continue;
+            }
+            $key = "{$name}_id";
+            $to = '/r/' . Panel::slug(new \ReflectionClass($resource)->getShortName()) . '/';
+            $leads[$key] = static fn(Model $row, Config $config): string => (
+                rtrim((string) $config->get('deck.path'), '/') . $to . rawurlencode((string) $row->{$key})
+            );
+        }
+        return $leads;
+    }
+
+    /**
      * Whether someone may see another model's rows: when a resource of the panel shows them, as that one says.
      *
-     * @param class-string<\Crab\Tide\Model>|null $model
+     * @param class-string<Model>|null $model
      */
     private function seesModel(?string $model): bool|\Closure
     {
@@ -200,7 +232,7 @@ final readonly class FromModel
     /**
      * The first resource of the panel that shows this model.
      *
-     * @param class-string<\Crab\Tide\Model>|null $model
+     * @param class-string<Model>|null $model
      */
     private function resourceOf(?string $model): ?Resource
     {

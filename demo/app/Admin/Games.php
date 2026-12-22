@@ -61,7 +61,19 @@ final class Games extends Resource
             Section::make('Technical details')
                 ->closed()
                 ->schema(Text::make('sha1')->label('SHA-1')->mono()->copyable()),
-            Related::make('saves', Saves::class),
+            // Every one is of this game, so that column would say one thing in each row.
+            Related::make('saves', Saves::class)->table(
+                static fn(Table $table): Table => $table
+                    ->columns(
+                        Text::make('player.name')->label('Player')->searchable()->sortable(),
+                        Text::make('note'),
+                        Text::make('slot')->sortable(),
+                        Text::make('kind')->badge(),
+                        Text::make('created_at')->label('Made')->since()->sortable(),
+                    )
+                    ->defaultSort('created_at', 'desc')
+                    ->perPage(10),
+            ),
             Aside::make('Record')->schema(
                 Text::make('id')->mono(),
                 Text::make('created_at')->label('Added'),

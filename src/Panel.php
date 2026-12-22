@@ -302,7 +302,12 @@ final readonly class Panel
         return new $class();
     }
 
-    private static function slug(string $short): string
+    /**
+     * What a class is called in addresses: "battle-results".
+     *
+     * @internal
+     */
+    public static function slug(string $short): string
     {
         return strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/', '-', $short));
     }

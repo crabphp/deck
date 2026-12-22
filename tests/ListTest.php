@@ -261,7 +261,6 @@ final class ListTest extends DemoTestCase
             'r/players?q[]=a',
             'r/players?q=%FF',
             'r/players?q=' . str_repeat('a', 201),
-            'r/saves?q=anything',
             'r/tickets?filter[priority]=7',
             'part?resource=players&key=1&id=4&sort=system',
             'part?resource=players&key=1&id=4&q=a',
@@ -416,10 +415,18 @@ final class ListTest extends DemoTestCase
         );
         self::assertSame(['kind', 'is_favourite'], array_column($list->json('filters'), 'name'));
         self::assertSame('-id', $list->json('sort'));
+        // It has no name of its own, so it is found by those it belongs to.
+        self::assertSame('Game or player', $list->json('search'));
+        $found = $admin->get('/admin/api/r/saves?q=silva')->json('rows');
+        self::assertNotSame([], $found);
+        self::assertStringContainsString('Silva', $found[0]['cells'][2]['text']);
         self::assertSame('250', $list->json('rows.0.key'));
         $page = $admin->get('/admin/api/r/saves/250');
         self::assertSame('Save 250', $page->json('title'));
         self::assertSame(['section', 'section', 'aside'], array_column($page->json('blocks'), 'is'));
+        // What it belongs to is a step away.
+        $game = (string) ($this->db->first('select game_id from saves where id = 250')['game_id'] ?? '');
+        self::assertSame("/admin/r/games/{$game}", $page->json('blocks.0.in.0.value.link'));
     }
 }
 

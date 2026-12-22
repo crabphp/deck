@@ -98,10 +98,10 @@ final class Players extends Resource
                         ->link(static fn(string $value): string => $value)
                         ->placeholder('None given'),
                 ),
-                Text::make('bio')->limit(160)->placeholder('Nothing written'),
+                Text::make('bio')->placeholder('Nothing written'),
             ),
             Section::make('Library')
-                ->columns(4)
+                ->columns(3)
                 ->schema(
                     Text::make('games_count')
                         ->label('Games')
@@ -113,10 +113,6 @@ final class Players extends Resource
                         ->label('Favourite')
                         ->link(static fn(Player $player): string => "/admin/r/games/{$player->favourite_id}")
                         ->visible(self::seesGames(...)),
-                    Text::make('tickets_count')
-                        ->label('Tickets')
-                        ->icon(static fn(int $value): ?string => $value > 2 ? 'warning' : null)
-                        ->color(static fn(int $value): ?string => $value > 2 ? 'orange' : null),
                 ),
             Related::make('games', Games::class)->table(
                 static fn(Table $table): Table => $table
@@ -157,6 +153,10 @@ final class Players extends Resource
                 Text::make('created_at')->label('Joined')->dateTime('j M Y'),
                 Text::make('seen_at')->label('Last seen')->since(),
                 Text::make('banned_at')->label('Banned')->placeholder('No'),
+                Text::make('tickets_count')
+                    ->label('Tickets')
+                    ->icon(static fn(int $value): ?string => $value > 2 ? 'warning' : null)
+                    ->color(static fn(int $value): ?string => $value > 2 ? 'orange' : null),
             ),
         );
     }

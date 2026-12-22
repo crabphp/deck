@@ -74,8 +74,7 @@
                     "name": "bio",
                     "label": "Bio",
                     "value": {
-                        "text": "Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartri…",
-                        "tip": "Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. "
+                        "text": "Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. "
                     }
                 }
             ]
@@ -83,7 +82,7 @@
         {
             "is": "section",
             "title": "Library",
-            "columns": 4,
+            "columns": 3,
             "in": [
                 {
                     "is": "text",
@@ -109,14 +108,6 @@
                     "value": {
                         "text": "Lunar Harbor",
                         "link": "/admin/r/games/7"
-                    }
-                },
-                {
-                    "is": "text",
-                    "name": "tickets_count",
-                    "label": "Tickets",
-                    "value": {
-                        "text": "0"
                     }
                 }
             ]
@@ -190,6 +181,14 @@
                     "label": "Banned",
                     "value": {
                         "text": "1 Dec 2026, 10:00"
+                    }
+                },
+                {
+                    "is": "text",
+                    "name": "tickets_count",
+                    "label": "Tickets",
+                    "value": {
+                        "text": "0"
                     }
                 }
             ]
