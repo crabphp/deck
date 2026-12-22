@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Crab\Deck;
+
+/**
+ * What one request gives to the closures it runs: values by name, and
+ * objects by type. It is made for the request and passed along as an
+ * argument, never kept, since the same blocks draw other requests meanwhile.
+ */
+final readonly class Given
+{
+    /**
+     * @var array<class-string, object>
+     */
+    private array $typed;
+
+    /**
+     * @param array<string, mixed> $named
+     */
+    public function __construct(
+        private array $named = [],
+        object ...$typed,
+    ) {
+        $byClass = [];
+        foreach ($typed as $object) {
+            $byClass[$object::class] = $object;
+        }
+        $this->typed = $byClass;
+    }
+
+    /**
+     * The same, with one more value by name.
+     */
+    public function and(string $name, mixed $value): self
+    {
+        return new self([...$this->named, $name => $value], ...array_values($this->typed));
+    }
+
+    public function named(string $name): mixed
+    {
+        if (!array_key_exists($name, $this->named)) {
+            throw new \LogicException("No value \"{$name}\" was given for this call.");
+        }
+        return $this->named[$name];
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $class
+     * @return T
+     */
+    public function typed(string $class): object
+    {
+        return $this->typed[$class] ?? throw new \LogicException("No {$class} was given for this call.");
+    }
+}
