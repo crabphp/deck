@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { MarkOf } from '../Marks';
+import { isEnded, subscribe } from '../session';
 
 /**
  * Something that has to be answered before one goes on. The browser keeps
@@ -11,7 +12,10 @@ import { MarkOf } from '../Marks';
 export function Dialog({ title, text, wide = false, ready = true, close, children }: { title: string; text?: string | undefined; wide?: boolean; ready?: boolean; close: () => void; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
   const id = useId();
+  // Open it would hold the focus also while it is not seen, and nobody could sign in again.
+  const isOut = useSyncExternalStore(subscribe, isEnded);
   useLayoutEffect(() => {
+    if (isOut) return;
     const dialog = box.current;
     const opener = document.activeElement;
     dialog?.showModal();
@@ -23,7 +27,7 @@ export function Dialog({ title, text, wide = false, ready = true, close, childre
         document.querySelector<HTMLElement>(`[popovertarget="${menu?.id}"]`)?.focus({ preventScroll: true });
       }
     };
-  }, []);
+  }, [isOut]);
   useEffect(() => {
     if (!ready) return;
     const dialog = box.current;

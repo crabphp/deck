@@ -38,11 +38,11 @@ export function Repeater({ block }: { block: RepeaterBlock }) {
     <Labelled block={block} field={field} isGroup foot={isMost && <small>At most {block.max}.</small>}>
       <div ref={box} className={`repeater ${isSimple ? 'simple' : ''}`}>
         {items.length > 0 && (
-          <ul>
+          <div className="rows-of-fields">
             {items.map((item, index) => {
               const number = numberOf(item, index);
               return (
-                <li key={number} data-row={number} role="group" aria-label={`${block.label}, row ${index + 1} of ${items.length}`}>
+                <div key={number} data-row={number} role="group" aria-label={`${block.label}, row ${index + 1} of ${items.length}`}>
                   <RowContext value={{ repeater: block.name, index, number, values: item.values }}>
                     <Grid columns={isSimple ? 1 : (block.columns ?? 1)}>
                       <Blocks blocks={block.in} />
@@ -51,10 +51,10 @@ export function Repeater({ block }: { block: RepeaterBlock }) {
                   <button type="button" className="plain red remove" aria-disabled={isLeast} aria-label={`Remove row ${index + 1}`} data-tip={isLeast ? `At least ${block.min} must stay` : 'Remove'} onClick={() => remove(index)}>
                     <MarkOf mark="trash" />
                   </button>
-                </li>
+                </div>
               );
             })}
-          </ul>
+          </div>
         )}
         <button type="button" className="button add" aria-disabled={isMost} onClick={add}>
           <MarkOf mark="plus" />

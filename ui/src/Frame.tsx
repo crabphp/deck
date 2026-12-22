@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Corner } from './act/Corner';
 import { leaving, linkTo } from './address';
 import { root, said } from './api';
@@ -6,6 +6,7 @@ import { MarkOf } from './Marks';
 import { Menu } from './parts/Menu';
 import { Tips } from './parts/Tips';
 import type { MenuItem, Panel } from './protocol';
+import { isEnded, subscribe } from './session';
 
 const THEMES = { auto: 'Auto', light: 'Light', dark: 'Dark' } as const;
 type Theme = keyof typeof THEMES;
@@ -24,7 +25,9 @@ export function Frame({ children, ...around }: Around & { children: ReactNode })
     if (open) drawer.current?.showModal();
   }, [open]);
   // A choice in the drawer has been made, and there is no drawer where there is room for the menu.
-  useEffect(() => drawer.current?.close(), [around.path]);
+  // It closes too when a session ends: unseen it would still hold the focus.
+  const isOut = useSyncExternalStore(subscribe, isEnded);
+  useEffect(() => drawer.current?.close(), [around.path, isOut]);
   useEffect(() => {
     const wide = matchMedia('(min-width: 861px)');
     const close = () => drawer.current?.close();

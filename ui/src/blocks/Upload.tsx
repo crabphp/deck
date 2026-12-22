@@ -215,7 +215,8 @@ export function Upload({ block }: { block: UploadBlock }) {
             form.misses(field.id, false);
             setSending(null);
             field.change([first.id]);
-          }}>
+          }}
+        >
           Keep {first.name} after all
         </button>
       )}

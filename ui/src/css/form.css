@@ -74,7 +74,7 @@ form > .note { margin-bottom: var(--gap); }
 .savebar .state { margin-inline-start: 8px; color: var(--muted); }
 .form[aria-busy='true'] .fits { opacity: 0.65; transition: opacity 0.2s 0.15s; }
 
-.wrong { display: flex; gap: 5px; color: var(--red-text); font-size: 12.5px; }
+.field > .wrong, .wrong { display: flex; gap: 5px; color: var(--red-text); font-size: 12.5px; }
 .wrong > .mark { width: 15px; height: 15px; margin-top: 2px; }
 .is-wrong .input, .input[aria-invalid='true'], .switch[aria-invalid='true'] { border-color: light-dark(#d04848, #e26a6a); }
 .switch[aria-invalid='true'], .tick[aria-invalid='true'] { outline: 2px solid light-dark(#d04848, #e26a6a); outline-offset: 2px; }
@@ -125,7 +125,8 @@ form > .note { margin-bottom: var(--gap); }
 .markdown .tabs button[aria-pressed='true'] { background: var(--card); color: var(--strong); box-shadow: 0 0 0 1px var(--line); }
 .markdown .turns { display: flex; flex-wrap: wrap; }
 @media (pointer: coarse) {
-  .markdown .turns .plain { width: 40px; height: 40px; }
+  .markdown .turns { flex: 1; flex-wrap: nowrap; }
+  .markdown .turns .plain { flex: 1; max-width: 44px; height: 40px; }
 }
 .markdown > textarea.input { display: block; border: 0; background: none; box-shadow: none; min-height: 260px; border-radius: 0 0 7px 7px; }
 .markdown > textarea[hidden] { display: none; }
@@ -174,10 +175,10 @@ progress::-moz-progress-bar { background: var(--accent-fill); }
 
 /* Rows of fields. */
 .repeater { display: grid; gap: 10px; justify-items: start; }
-.repeater > ul { display: grid; gap: 10px; width: 100%; }
-.repeater li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 14px 8px 14px 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--sunken); }
+.rows-of-fields { display: grid; gap: 10px; width: 100%; }
+.rows-of-fields > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 14px 8px 14px 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--sunken); }
 .repeater .remove { margin-top: -6px; }
-.repeater.simple li { padding: 0; border: 0; background: none; align-items: start; gap: 4px; }
+.simple > .rows-of-fields > div { padding: 0; border: 0; background: none; align-items: start; gap: 4px; }
 .repeater.simple .remove { margin-top: 4px; }
 .repeater.simple .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (pointer: coarse) { .repeater .remove { width: 44px; height: 44px; } .repeater.simple .remove { margin-top: 0; } }

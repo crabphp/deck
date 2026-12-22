@@ -7,6 +7,7 @@ import { ListScreen } from '../src/list/ListScreen';
 import { untellAll } from '../src/parts/told';
 import type { ActNow, List } from '../src/protocol';
 import { Screen } from '../src/Screen';
+import { begun } from '../src/session';
 import { draw, type } from './setup';
 
 const read = <Answer,>(name: string): Answer => JSON.parse(readFileSync(`${import.meta.dirname}/../../tests/protocol/${name}.json`, 'utf8')) as Answer;
@@ -185,6 +186,20 @@ describe('an action of a page', () => {
     await press(page.querySelector('dialog [aria-label=Close]'));
     await press(named(page, 'Leave')[0]);
     expect(page.querySelector('dialog')).toBeNull();
+  });
+
+  it('lets go of the page while its session is over, and goes on after it', async () => {
+    const page = await screen();
+    await press(named(page, 'Ban')[0]);
+    await type(page.querySelector('[name=reason]'), 'Kept');
+    answers['POST /api/act'] = json({ error: { status: 401, message: 'Sign in.' } }, 401);
+    await press(page.querySelector('dialog .answers .danger'));
+    expect(page.querySelector('dialog')?.hasAttribute('open')).toBe(false);
+    answers['POST /api/act'] = json({ message: 'Player banned' });
+    await act(async () => begun());
+    await soon();
+    expect(sent().at(-1)?.body.values).toEqual({ reason: 'Kept' });
+    expect(page.querySelector('.told')?.textContent).toContain('Player banned');
   });
 
   it('sends the same once again when nothing answers', async () => {
