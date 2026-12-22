@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace Crab\Deck\Table;
 
 use Crab\Contracts\Database\Field;
+use Crab\Deck\Access;
 use Crab\Deck\Call;
 use Crab\Deck\Given;
+use Crab\Deck\Person;
+use Crab\Deck\Resource;
 use Crab\Tide\DescribedColumn;
 use Crab\Tide\Description;
 use Crab\Tide\Model;
 use Crab\Tide\ModelQuery;
 
 /**
- * Which rows a resource has: those of its model that its query() keeps, and
- * in a related list those that belong to the row it stands on. Every read of
+ * Which rows a resource has for someone: those of its model that Access and
+ * its query() keep, and in a related list those that belong to the row it stands on. Every read of
  * a resource starts here, so a row out of its reach cannot be named.
  *
  * @internal
@@ -22,6 +25,7 @@ use Crab\Tide\ModelQuery;
 final readonly class Source
 {
     /**
+     * @param Resource $resource Whose rows they are, for what Access says of them.
      * @param string $named What query() is called in a message.
      * @param Call|null $query The resource's query().
      * @param class-string<Model>|null $of In a related list, the model it stands on.
@@ -31,6 +35,7 @@ final readonly class Source
     public function __construct(
         public Description $model,
         public DescribedColumn $key,
+        private Resource $resource,
         private string $named,
         private ?Call $query,
         private ?string $of = null,
@@ -45,7 +50,16 @@ final readonly class Source
      */
     public function of(?string $model, ?string $relation, ?Call $query): self
     {
-        return new self($this->model, $this->key, $this->named, $this->query, $model, $relation, $query);
+        return new self(
+            $this->model,
+            $this->key,
+            $this->resource,
+            $this->named,
+            $this->query,
+            $model,
+            $relation,
+            $query,
+        );
     }
 
     /**
@@ -58,6 +72,15 @@ final readonly class Source
             $this->of !== null && $this->relation !== null
                 ? $given->typed($this->of)->related($this->relation)
                 : $this->model->model::query();
+        $access = $given->named('access');
+        if (!$access instanceof Access) {
+            throw new \LogicException('The rows of a resource were asked for without saying who asks.');
+        }
+        self::grouped(
+            $query,
+            fn(ModelQuery $group): mixed => $access->rows($given->typed(Person::class), $this->resource, $group),
+            'rows() of ' . $access::class,
+        );
         if ($this->query !== null) {
             self::narrow($query, $this->query, $given, "query() of {$this->named}");
         }
@@ -90,8 +113,16 @@ final readonly class Source
      */
     public static function narrow(ModelQuery $query, Call $call, Given $given, string $what): void
     {
-        $query->where(static function (ModelQuery $group) use ($call, $given, $what): void {
-            $answer = $call->with($given->with($group));
+        self::grouped($query, static fn(ModelQuery $group): mixed => $call->with($given->with($group)), $what);
+    }
+
+    /**
+     * @param \Closure(ModelQuery): mixed $add
+     */
+    private static function grouped(ModelQuery $query, \Closure $add, string $what): void
+    {
+        $query->where(static function (ModelQuery $group) use ($add, $what): void {
+            $answer = $add($group);
             if ($answer instanceof ModelQuery && $answer !== $group) {
                 throw new \LogicException(
                     "{$what} gives another query than it was given; add conditions to the one it is given.",

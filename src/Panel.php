@@ -196,7 +196,7 @@ final readonly class Panel
                 : null
         );
         self::checkMethods($resource);
-        $source = new Source($model, $model->key, $label, $asks('query', [$queries, Person::class]));
+        $source = new Source($model, $model->key, $resource, $label, $asks('query', [$queries, Person::class]));
         $one = $resource->one === ''
             ? Words::label(new \ReflectionClass($model->model)->getShortName())
             : $resource->one;

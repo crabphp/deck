@@ -9,6 +9,7 @@ use Crab\Deck\Page;
 use Crab\Deck\Person;
 use Crab\Deck\Resource;
 use Crab\Tide\Model;
+use Crab\Tide\ModelQuery;
 
 /**
  * Everything to everyone, for an application being made that has no Access
@@ -28,6 +29,8 @@ final readonly class OpenAccess implements Access
     {
         return new Person($id, 'You');
     }
+
+    public function rows(Person $person, Resource $resource, ModelQuery $rows): void {}
 
     public function may(Person $person, string $do, Resource|Page $on, ?Model $row): bool
     {

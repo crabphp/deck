@@ -10,6 +10,7 @@ use Crab\Deck\Page;
 use Crab\Deck\Person;
 use Crab\Deck\Resource;
 use Crab\Tide\Model;
+use Crab\Tide\ModelQuery;
 use Demo\Admin\Players;
 use Demo\Admin\Tickets;
 use Demo\Admin\Welcome;
@@ -38,6 +39,8 @@ final readonly class Staff implements Access
         $name = self::NAMES[$id] ?? null;
         return $name === null ? null : new Person($id, $name);
     }
+
+    public function rows(Person $person, Resource $resource, ModelQuery $rows): void {}
 
     public function may(Person $person, string $do, Resource|Page $on, ?Model $row): bool
     {

@@ -74,6 +74,9 @@ abstract class PanelTestCase extends TestCase
         $db->execute(
             'create table deck_files (id integer primary key, token text not null, person text not null, used_for text not null, name text not null, type text not null, size integer not null, ends_at integer not null)',
         );
+        $db->execute(
+            'create table deck_places (id integer primary key, disk text, path text not null, is_left integer not null default 0, ends_at integer not null)',
+        );
         $db->table('authors')->insertMany([
             ['id' => 1, 'name' => 'Ada', 'secret' => 'ada-secret'],
             ['id' => 2, 'name' => 'Grace', 'secret' => 'grace-secret'],
@@ -159,7 +162,7 @@ abstract class PanelTestCase extends TestCase
 final class Everyone implements Access
 {
     /**
-     * @param list<string> $not What nobody may: "create", or "see books".
+     * @param list<string> $not What nobody may: "create", or "ada see 3" for a row that one person may not see.
      */
     public function __construct(
         private readonly array $not = [],
@@ -173,6 +176,17 @@ final class Everyone implements Access
     public function person(string $id): Person
     {
         return new Person($id, ucfirst($id));
+    }
+
+    public function rows(Person $person, Resource $resource, \Crab\Tide\ModelQuery $rows): void
+    {
+        foreach ($resource->model === Book::class ? $this->not : [] as $not) {
+            if (preg_match("/^{$person->id} see (\\d+)$/D", $not, $match) !== 1) {
+                continue;
+            }
+
+            $rows->where('id', '<>', (int) $match[1]);
+        }
     }
 
     public function may(Person $person, string $do, Resource|Page $on, ?\Crab\Tide\Model $row): bool

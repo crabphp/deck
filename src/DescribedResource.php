@@ -78,12 +78,6 @@ final readonly class DescribedResource
     public function find(string $key, Given $given): ?Model
     {
         $id = $this->source->key($key);
-        $row = $id === null ? null : $this->infolist->read($this->source->start($given), $id);
-        $access = $given->named('access');
-        return $row !== null
-        && $access instanceof Access
-        && $access->may($given->typed(Person::class), 'see', $this->resource, $row)
-            ? $row
-            : null;
+        return $id === null ? null : $this->infolist->read($this->source->start($given), $id);
     }
 }

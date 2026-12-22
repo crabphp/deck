@@ -17,6 +17,7 @@ use Crab\Deck\Session\Tries;
 use Crab\Deck\Tests\Support\DemoTestCase;
 use Crab\Testing\FrozenClock;
 use Crab\Tide\Model;
+use Crab\Tide\ModelQuery;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class SignInTest extends DemoTestCase
@@ -195,6 +196,8 @@ final class SignInTest extends DemoTestCase
                 return $this->knows ? new Person($id, $id) : null;
             }
 
+            public function rows(Person $person, Resource $resource, ModelQuery $rows): void {}
+
             public function may(Person $person, string $do, Resource|Page $on, ?Model $row): bool
             {
                 return true;
@@ -223,6 +226,8 @@ final class SignInTest extends DemoTestCase
             {
                 return new Person($id, $id, $id === 'admin' ? $this->stamp : null);
             }
+
+            public function rows(Person $person, Resource $resource, ModelQuery $rows): void {}
 
             public function may(Person $person, string $do, Resource|Page $on, ?Model $row): bool
             {
@@ -343,6 +348,8 @@ final class SignInTest extends DemoTestCase
             {
                 return $this->access->person($id);
             }
+
+            public function rows(Person $person, Resource $resource, ModelQuery $rows): void {}
 
             public function may(Person $person, string $do, Resource|Page $on, ?Model $row): bool
             {

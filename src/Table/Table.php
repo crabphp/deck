@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Crab\Deck\Table;
 
-use Crab\Deck\Access;
 use Crab\Deck\Action\Act;
 use Crab\Deck\Action\CreateAction;
 use Crab\Deck\Call;
 use Crab\Deck\Given;
-use Crab\Deck\Person;
 use Crab\Deck\Place;
 use Crab\Deck\Refused;
 use Crab\Deck\Show\Address;
@@ -327,7 +325,7 @@ final class Table extends Part
     }
 
     /**
-     * The rows of these keys that this person may see, by key, read with what the table reads.
+     * The rows of these keys within this person's reach, by key, read with what the table reads.
      *
      * @internal
      * @param list<int|string> $keys
@@ -336,7 +334,7 @@ final class Table extends Part
     public function rowsOf(array $keys, Given $given): array
     {
         $reader = $this->reader ?? throw new \LogicException("{$this->named()} was read before it was prepared.");
-        return array_filter($reader->rows($keys, $given), fn(Model $row): bool => $this->isFor($row, $given));
+        return $reader->rows($keys, $given);
     }
 
     /**
@@ -402,7 +400,7 @@ final class Table extends Part
             $this->option('perPage', self::PER_PAGE),
         );
         $byKey = [];
-        foreach (array_filter($rows, fn(Model $row): bool => $this->isFor($row, $given)) as $row) {
+        foreach ($rows as $row) {
             $byKey[$this->source?->keyOf($row)] = $row;
         }
         [$heads, $drawn] = $this->table($columns, $byKey, $given);
@@ -677,19 +675,6 @@ final class Table extends Part
     private static function property(Description $model, string $column): ?string
     {
         return array_find($model->columns, static fn(DescribedColumn $one): bool => $one->column === $column)?->name;
-    }
-
-    /**
-     * Whether the person may see this row. One they may not is left out, so a page may have fewer rows than others.
-     */
-    private function isFor(Model $row, Given $given): bool
-    {
-        $access = $given->named('access');
-        return (
-            $this->listed !== null
-            && $access instanceof Access
-            && $access->may($given->typed(Person::class), 'see', $this->listed->resource, $row)
-        );
     }
 
     /**
