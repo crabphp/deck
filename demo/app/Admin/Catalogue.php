@@ -9,6 +9,7 @@ use Crab\Deck\Action\DeleteAction;
 use Crab\Deck\Action\EditAction;
 use Crab\Deck\Form\Form;
 use Crab\Deck\Form\State;
+use Crab\Deck\Infolist\Infolist;
 use Crab\Deck\Input\DatePicker;
 use Crab\Deck\Input\MarkdownEditor;
 use Crab\Deck\Input\Radio;
@@ -53,6 +54,34 @@ final class Catalogue extends Resource
             ->bulkActions(DeleteAction::make());
     }
 
+    public function infolist(Infolist $infolist): Infolist
+    {
+        return $infolist->schema(
+            Section::make()->schema(
+                Image::make('boxart')
+                    ->format(self::url(...))
+                    ->placeholder('No boxart'),
+                Text::make('system')->badge(),
+                Text::make('about')->placeholder('Nothing written'),
+            ),
+            Table::make('Releases')
+                ->rows(static fn(Entry $entry): array => $entry->related('releases')->orderBy('id')->get())
+                ->columns(
+                    Text::make('version'),
+                    Text::make('released_on')->label('Released')->dateTime('j M Y')->placeholder('Not known'),
+                    Text::make('sha1')->label('SHA-1')->mono()->copyable(),
+                ),
+            Aside::make('Record')->schema(
+                Text::make('player.name')
+                    ->label('Found by')
+                    ->link(static fn(Entry $entry): string => Players::to((int) $entry->player_id))
+                    ->placeholder('Nobody'),
+                Text::make('slug')->mono()->copyable(),
+                Text::make('created_at')->label('Added')->since(),
+            ),
+        );
+    }
+
     public function form(Form $form): Form
     {
         return $form->schema(
@@ -91,7 +120,7 @@ final class Catalogue extends Resource
             ),
             Aside::make('More')->schema(
                 Select::make('tags.name'),
-                Select::make('player.name')->label('Found by')->placeholder('Nobody'),
+                Select::make('player.email')->label('Found by')->placeholder('Nobody'),
             ),
         );
     }

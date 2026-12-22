@@ -103,13 +103,10 @@
                     "id": "3.0",
                     "name": "cover",
                     "label": "Cover",
-                    "help": "JPEG, PNG or WebP, up to 12 MB.",
                     "accept": [
                         "image/jpeg",
                         "image/png",
-                        "image/webp",
-                        "image/gif",
-                        "image/avif"
+                        "image/webp"
                     ],
                     "image": true,
                     "max": 12582912

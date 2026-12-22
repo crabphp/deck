@@ -13,7 +13,10 @@ use Crab\Contracts\Database\Migration;
 use Crab\Database\Database;
 use Crab\Database\Mysql\Connection as MysqlConnection;
 use Crab\Database\Schema;
+use Crab\Http\Factory;
+use Crab\Http\UploadedFile;
 use Crab\Testing\Api;
+use Crab\Testing\ApiResponse;
 use Crab\Testing\FrozenClock;
 use Demo\Console\Fill;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +30,7 @@ abstract class DemoTestCase extends TestCase
 
     protected App $app;
     protected Database $db;
+    protected string $folder = '';
 
     /**
      * @var \ArrayObject<int, string>
@@ -74,7 +78,15 @@ abstract class DemoTestCase extends TestCase
                 )
                 : null,
         );
-        $app = require dirname(__DIR__, 2) . '/demo/app.php';
+        // Its files are the test's own, and never those of a demo that runs beside it.
+        $this->folder = sys_get_temp_dir() . '/deck-test-' . bin2hex(random_bytes(6));
+        mkdir($this->folder);
+        putenv("DEMO_STORAGE={$this->folder}");
+        try {
+            $app = require dirname(__DIR__, 2) . '/demo/app.php';
+        } finally {
+            putenv('DEMO_STORAGE');
+        }
         self::assertInstanceOf(App::class, $app);
         $this->app = $app;
         $app->container->instance(Clock::class, new FrozenClock(self::NOW));
@@ -109,6 +121,91 @@ abstract class DemoTestCase extends TestCase
             $app->container->get(Fill::class)->rows($of);
         }
         $this->statements->exchangeArray([]);
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->folder === '') {
+            return;
+        }
+        $files = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($this->folder, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($files as $file) {
+            $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+        }
+        rmdir($this->folder);
+    }
+
+    /**
+     * The files that were kept, by their paths.
+     *
+     * @param string $in "public" for what the application keeps, "files/deck-waiting" for what waits.
+     * @return list<string>
+     */
+    protected function kept(string $in = 'public'): array
+    {
+        $root = "{$this->folder}/{$in}";
+        if (!is_dir($root)) {
+            return [];
+        }
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+        $paths = array_map(static fn(\SplFileInfo $file): string => substr(
+            $file->getPathname(),
+            strlen($root) + 1,
+        ), array_values(iterator_to_array($files)));
+        sort($paths);
+        return $paths;
+    }
+
+    /**
+     * Sends a file for a field, as a browser does.
+     *
+     * @param array<string, string> $fields
+     */
+    protected function send(Api $api, string $bytes, array $fields, string $name = 'a.png'): ApiResponse
+    {
+        $file = new UploadedFile(
+            new Factory()->createStream($bytes),
+            strlen($bytes),
+            UPLOAD_ERR_OK,
+            $name,
+            'image/png',
+        );
+        return $api->request('POST', '/admin/api/files', form: $fields, files: ['file' => $file]);
+    }
+
+    /**
+     * Does an action, pressed once.
+     *
+     * @param list<string> $keys
+     * @param array<string, mixed> $values
+     * @param array<string, mixed> $more
+     */
+    protected function act(
+        Api $api,
+        string $action,
+        string $at,
+        array $keys,
+        array $values = [],
+        array $more = [],
+    ): ApiResponse {
+        [$resource, $name] = explode('.', $action);
+        return $api->post('/admin/api/act', [
+            'resource' => $resource,
+            'action' => $name,
+            'at' => $at,
+            'keys' => $keys,
+            'values' => (object) $values,
+            'once' => self::press(),
+            ...$more,
+        ]);
+    }
+
+    protected static function press(): string
+    {
+        return bin2hex(random_bytes(12));
     }
 
     protected function visitor(): Api

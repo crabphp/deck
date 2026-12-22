@@ -242,7 +242,7 @@ final class Markdown
         $text = str_replace(["\x02", "\x03"], '', $text);
         // Code first, in which nothing else is read; then what is told not to be read.
         $text = (string) preg_replace_callback(
-            '/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/s',
+            '/(?<!`)(`+)(?!`)(.{1,5000}?)(?<!`)\1(?!`)/s',
             static fn(array $m): string => $keep('<code>' . self::plain(self::unpadded($m[2])) . '</code>'),
             $text,
         );
@@ -271,7 +271,10 @@ final class Markdown
             "/\[((?:[^\[\]]|\[[^\[\]]*\])*)\]{$address}/",
             static function (array $m) use ($link): string {
                 $to = Address::ofLink($m[2]);
-                return $to === null ? $m[1] : implode('', $link($to, $m[1]));
+                // One that begins with none of these is no address, and might be read as one that runs.
+                return $to === null || preg_match('~^(https?://|mailto:|tel:|/|#)~i', $to) !== 1
+                    ? $m[1]
+                    : implode('', $link($to, $m[1]));
             },
             $text,
         );
@@ -285,12 +288,12 @@ final class Markdown
         );
         $text = self::plain($text);
         foreach ([
-            '/\*\*\*(?=\S)(.+?)(?<=\S)\*\*\*/s' => '<strong><em>$1</em></strong>',
-            '/\*\*(?=\S)(.+?)(?<=\S)\*\*(?!\*)/s' => '<strong>$1</strong>',
-            '/(?<!\w)__(?=\S)(.+?)(?<=\S)__(?!\w)/s' => '<strong>$1</strong>',
-            '/(?<!\*)\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?!\*)/s' => '<em>$1</em>',
-            '/(?<![\w_])_(?=[^\s_])(.+?)(?<=[^\s_])_(?![\w_])/s' => '<em>$1</em>',
-            '/~~(?=\S)(.+?)(?<=\S)~~/s' => '<del>$1</del>',
+            '/\*\*\*(?=\S)(.{1,1000}?)(?<=\S)\*\*\*/s' => '<strong><em>$1</em></strong>',
+            '/\*\*(?=\S)(.{1,1000}?)(?<=\S)\*\*(?!\*)/s' => '<strong>$1</strong>',
+            '/(?<!\w)__(?=\S)(.{1,1000}?)(?<=\S)__(?!\w)/s' => '<strong>$1</strong>',
+            '/(?<!\*)\*(?=[^\s*])(.{1,1000}?)(?<=[^\s*])\*(?!\*)/s' => '<em>$1</em>',
+            '/(?<![\w_])_(?=[^\s_])(.{1,1000}?)(?<=[^\s_])_(?![\w_])/s' => '<em>$1</em>',
+            '/~~(?=\S)(.{1,1000}?)(?<=\S)~~/s' => '<del>$1</del>',
             '/ {2,}\n|\\\\\n/' => "<br>\n",
         ] as $mark => $html) {
             $text = (string) preg_replace($mark, $html, $text);

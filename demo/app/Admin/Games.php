@@ -80,7 +80,8 @@ final class Games extends Resource
         return $form->schema(Section::make()->schema(
             TextInput::make('title')->required()->max(255),
             Select::make('system')->required()->placeholder('Choose one'),
-            Select::make('player.name')->required()->placeholder('Whose is it?'),
+            // By their addresses, as several players have one name.
+            Select::make('player.email')->required()->placeholder('Whose is it?'),
             TextInput::make('sha1')
                 ->label('SHA-1')
                 ->required()

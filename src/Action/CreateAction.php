@@ -50,6 +50,14 @@ class CreateAction extends Action
         return $copy;
     }
 
+    public function dialog(Given $given): array
+    {
+        $dialog = parent::dialog($given);
+        $whose = $this->owner?->titleOf($given);
+        // The form does not ask whose it is, so it is said.
+        return isset($dialog['text']) || $whose === null ? $dialog : [...$dialog, 'text' => "For {$whose}."];
+    }
+
     public function message(Given $given): string
     {
         return parent::message($given) ?? "{$this->one} created";

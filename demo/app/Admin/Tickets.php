@@ -61,14 +61,14 @@ final class Tickets extends Resource
     {
         return $infolist->schema(
             Section::make()->schema(Text::make('body')->label('What they say')),
-            Table::make('Answers')
+            Table::make('Replies')
                 ->rows(static fn(Ticket $ticket): array => $ticket->related('replies')->orderBy('id')->get())
                 ->columns(
                     Text::make('staff')->label('From'),
                     Text::make('body')->label('What we said'),
                     Text::make('created_at')->label('Sent')->since(),
                 )
-                ->empty('Nobody has answered yet.'),
+                ->empty('Nobody has replied yet.'),
             Aside::make('Ticket')->schema(
                 Text::make('player.name')
                     ->label('From')
@@ -87,12 +87,12 @@ final class Tickets extends Resource
             ->mark('reply')
             ->schema(
                 Note::make(static fn(Ticket $ticket): string => $ticket->body),
-                Textarea::make('body')->label('Answer')->required()->max(10_000),
+                Textarea::make('body')->label('Reply')->required()->max(10_000),
                 Toggle::make('close')->label('Close the ticket'),
             )
             ->visible(static fn(Ticket $ticket): bool => $ticket->is_open)
             ->run(ReplyToTicket::class)
-            ->done('Answer sent');
+            ->done('Reply sent');
     }
 
     public static function close(): Action
@@ -100,7 +100,7 @@ final class Tickets extends Resource
         return Action::make('close')
             ->mark('lock')
             ->color('gray')
-            ->confirm('Close without an answer?')
+            ->confirm('Close this ticket?')
             ->visible(static fn(Ticket $ticket): bool => $ticket->is_open)
             ->run(static fn(Ticket $ticket) => $ticket->save(['is_open' => false]))
             ->done('Ticket closed');
