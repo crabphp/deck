@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Crab\Deck\Show;
 
 /**
- * The marks an icon can be. The shared look has no drawn icons, so each is
- * a character of its typeface, and the interface knows them all by name.
+ * The marks an icon can be, in a row and in the menu. The interface draws
+ * each itself and knows them all by name.
  */
 enum Mark: string
 {
@@ -18,6 +18,18 @@ enum Mark: string
     case Dot = 'dot';
     case Up = 'up';
     case Down = 'down';
+    case Home = 'home';
+    case Users = 'users';
+    case Gamepad = 'gamepad';
+    case Ticket = 'ticket';
+    case News = 'news';
+    case Chart = 'chart';
+    case Disk = 'disk';
+    case Chat = 'chat';
+    case Flag = 'flag';
+    case Trophy = 'trophy';
+    case Box = 'box';
+    case Trash = 'trash';
 
     /**
      * @throws \LogicException for a name that is no mark.

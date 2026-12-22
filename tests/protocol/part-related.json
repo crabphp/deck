@@ -1,0 +1,36 @@
+{
+    "title": "Games",
+    "search": "Title",
+    "columns": [
+        {
+            "name": "title",
+            "label": "Title",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "size",
+            "label": "Size",
+            "is": "text",
+            "sortable": true,
+            "end": true
+        }
+    ],
+    "filters": [],
+    "sort": "title",
+    "rows": [
+        {
+            "key": "7",
+            "to": "/r/games/7",
+            "cells": [
+                {
+                    "text": "Lunar Harbor"
+                },
+                {
+                    "text": "8.0 MB"
+                }
+            ]
+        }
+    ],
+    "next": null
+}

@@ -1,0 +1,32 @@
+{
+    "title": "Games by system",
+    "columns": [
+        {
+            "name": "system",
+            "label": "System",
+            "is": "text"
+        },
+        {
+            "name": "games",
+            "label": "Games",
+            "is": "text",
+            "end": true
+        }
+    ],
+    "filters": [],
+    "sort": null,
+    "rows": [
+        {
+            "key": "0",
+            "cells": [
+                {
+                    "text": "GBA"
+                },
+                {
+                    "text": "1"
+                }
+            ]
+        }
+    ],
+    "next": null
+}

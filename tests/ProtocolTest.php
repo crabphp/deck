@@ -99,6 +99,20 @@ final class ProtocolTest extends TestCase
         self::assertSame([], array_diff(array_keys(Protocol::blocks()), $drawn), 'Every block is in an example.');
     }
 
+    public function testTheExamplesOfListsAndSigningInFitTheProtocol(): void
+    {
+        foreach ([
+            'list' => 'List',
+            'list-empty' => 'List',
+            'part-related' => 'List',
+            'part-table' => 'List',
+            'sign-in' => 'SignIn',
+        ] as $name => $type) {
+            $json = json_decode((string) file_get_contents(self::FOLDER . "/{$name}.json"), flags: JSON_THROW_ON_ERROR);
+            self::assertNull(Shapes::problem($type, $json), "{$name}: " . Shapes::problem($type, $json));
+        }
+    }
+
     public function testADifferenceIsFound(): void
     {
         $value = static fn(array $value): ?string => Shapes::problem('Value', (object) $value);

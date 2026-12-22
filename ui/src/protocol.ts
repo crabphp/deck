@@ -4,7 +4,7 @@
 export type Color = "gray" | "amber" | "green" | "orange" | "red" | "blue";
 
 /** The marks an icon can be. */
-export type Mark = "yes" | "no" | "info" | "warning" | "star" | "dot" | "up" | "down";
+export type Mark = "yes" | "no" | "info" | "warning" | "star" | "dot" | "up" | "down" | "home" | "users" | "gamepad" | "ticket" | "news" | "chart" | "disk" | "chat" | "flag" | "trophy" | "box" | "trash";
 
 /** What a field of a form holds. */
 export type FieldValue = string | boolean;
@@ -40,10 +40,61 @@ export interface Person {
   name: string;
 }
 
-/** A screen in the menu, and its address under the panel's. */
+/** A screen in the menu, and its address under the panel's. Items of one group follow one another. */
 export interface MenuItem {
   label: string;
   to: string;
+  group?: string;
+  badge?: string;
+  mark?: Mark;
+}
+
+/** POST /api/session. It answers Panel; 422 when the two do not go together, and 429 after too many tries, both with words to show. DELETE /api/session answers 204. Every other address answers 401 to nobody. */
+export interface SignIn {
+  name: string;
+  password: string;
+}
+
+/** GET /api/r/{resource}, and /api/part?resource=&key=&id= for one inside a row's page. Both take q, sort, filter[name] and after. */
+export interface List {
+  title: string;
+  search?: string;
+  columns: Column[];
+  filters: Filter[];
+  sort: string | null;
+  rows: Row[];
+  next: string | null;
+  total?: number;
+  empty?: string;
+}
+
+/** A column of a list. One that is "off" is hidden until asked for, and only a "toggleable" one may be hidden or shown. */
+export interface Column {
+  name: string;
+  label: string;
+  is: "text" | "image" | "icon" | "code";
+  help?: string;
+  sortable?: true;
+  end?: true;
+  mono?: true;
+  toggleable?: true;
+  off?: true;
+}
+
+/** A row of a list: a cell for each column, and the screen it opens, or a whole address, https://..., elsewhere. */
+export interface Row {
+  key: string;
+  to?: string;
+  cells: (Value | null)[];
+}
+
+/** What a list can be narrowed by. Its value is what applies now, its default included: an option's, "1" for a toggle, "yes" or "no". Left out of the address the default applies, and sent empty, filter[name]=, nothing does. */
+export interface Filter {
+  is: "select" | "toggle" | "yes-no";
+  name: string;
+  label: string;
+  options?: Option[];
+  value: string | null;
 }
 
 /** GET /api/p/{page}, /api/r/{resource}/{key} and /api/r/{resource}/new: one screen. */
@@ -228,25 +279,25 @@ export interface DateTimeBlock {
 export interface TableBlock {
   is: "table";
   id: string;
-  title?: string;
+  title: string;
 }
 
 export interface RelatedBlock {
   is: "related";
   id: string;
-  title?: string;
+  title: string;
 }
 
 export interface StatsBlock {
   is: "stats";
   id: string;
-  title?: string;
+  title: string;
 }
 
 export interface ChartBlock {
   is: "chart";
   id: string;
-  title?: string;
+  title: string;
 }
 
 /** Anything a screen is made of. */

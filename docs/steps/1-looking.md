@@ -63,3 +63,17 @@ Look at every screen yourself, at 1440, 1024 and 390 px, light and dark, and imp
 ## Done when
 
 `deck-ui` has merged `main` into `ui`, all checks pass, and `ui` is merged into `main` with the built interface. CI is green. Each writes its own part, `docs/steps/1-report-php.md` and `docs/steps/1-report-ui.md`: what is there, measurements against the plan's limits, what was left or changed and why, what was not checked. Stop every server and browser you started. Then end the turn with `PHP DONE` or `UI DONE`. Step 2 is not yours to start.
+
+## Changes to the protocol
+
+Made by `deck-php`, and agreed with `deck-ui`. The types and what each means are in `src/Protocol/Protocol.php`.
+
+1. **Filters in the address.** Without `filter[x]` its default applies; with an empty one, `filter[x]=`, nothing does, so that a default can be taken off. A toggle that is on is `1`; a yes-or-no is `yes` or `no`. `Filter.value` in the answer is what applies now, the default included, and null when nothing does.
+2. **Sort.** Without `sort` the default applies, and `List.sort` says what applies either way; null when the order is by no column of the list.
+3. **Marks.** `Mark` has 12 more, for the menu and for `Icon` alike: home, users, gamepad, ticket, news, chart, trophy, disk, box, flag, chat, trash. They are those that the demo and Rebit's resources need; more wait for a screen. `MenuItem.mark` is a `Mark`.
+4. **A wrong password** answers 422, and too many tries 429 with how long to wait, both in words to show as they are. Any 401 elsewhere means nobody is signed in.
+5. **`Column.toggleable`**, since `off` alone does not say which columns may be hidden. **`Column.help`**, as `help()` works in a table too.
+6. **A placeholder in a table** comes as a value in gray; a cell is null when there is nothing to say at all.
+7. **`Row.to`** is an address under the panel's, or a whole one (`https://...`) when `rowLink()` leaves the panel.
+8. **`title`** of what loads later is always there.
+9. `/api/part` takes `resource`, `key` and `id`, with `q`, `sort`, `filter` and `after`. A table on a `Page` has no address yet; it comes with the reports of step 4.

@@ -14,6 +14,9 @@ final class Shapes
 {
     public static function problem(string $type, mixed $json, string $at = '$'): ?string
     {
+        if (preg_match('/^\((.+)\)\[\]$/', $type, $match) === 1) {
+            return self::each($match[1], $json, $at, is_array($json) && array_is_list($json));
+        }
         $members = explode(' | ', $type);
         if (count($members) > 1) {
             $problems = array_map(static fn(string $member): ?string => self::problem($member, $json, $at), $members);
@@ -40,6 +43,7 @@ final class Shapes
             $type === 'string' => is_string($json),
             $type === 'number' => is_int($json) || is_float($json),
             $type === 'boolean' => is_bool($json),
+            $type === 'true' => $json === true,
             $type === 'null' => $json === null,
             str_starts_with($type, '"') => $json === trim($type, '"'),
             default => throw new \LogicException("The protocol has no type {$type}."),

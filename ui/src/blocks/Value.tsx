@@ -12,7 +12,7 @@ const COLORS: Record<Color, string> = {
 };
 
 /** The shared look has no drawn icons: a mark is a character of its typeface. */
-const MARKS: Record<Mark, string> = {
+const MARKS: Partial<Record<Mark, string>> = {
   yes: '✓',
   no: '✗',
   info: 'i',

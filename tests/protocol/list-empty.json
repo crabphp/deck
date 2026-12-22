@@ -1,0 +1,15 @@
+{
+    "title": "Tickets",
+    "columns": [
+        {
+            "name": "subject",
+            "label": "Subject",
+            "is": "text"
+        }
+    ],
+    "filters": [],
+    "sort": null,
+    "rows": [],
+    "next": null,
+    "empty": "Nobody needs help."
+}

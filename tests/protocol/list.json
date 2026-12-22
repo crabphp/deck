@@ -1,0 +1,178 @@
+{
+    "title": "Players",
+    "search": "Name, email or number",
+    "columns": [
+        {
+            "name": "avatar",
+            "label": "Picture",
+            "is": "image"
+        },
+        {
+            "name": "name",
+            "label": "Name",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "plan",
+            "label": "Plan",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "is_verified",
+            "label": "Verified",
+            "is": "icon"
+        },
+        {
+            "name": "games_count",
+            "label": "Games",
+            "is": "text",
+            "sortable": true,
+            "end": true
+        },
+        {
+            "name": "storage",
+            "label": "Storage",
+            "is": "text",
+            "help": "What their games take",
+            "sortable": true,
+            "end": true
+        },
+        {
+            "name": "seen_at",
+            "label": "Last seen",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "email",
+            "label": "Email",
+            "is": "text",
+            "toggleable": true
+        },
+        {
+            "name": "id",
+            "label": "Id",
+            "is": "text",
+            "sortable": true,
+            "mono": true,
+            "toggleable": true,
+            "off": true
+        }
+    ],
+    "filters": [
+        {
+            "is": "select",
+            "name": "plan",
+            "label": "Plan",
+            "options": [
+                {
+                    "value": "free",
+                    "label": "Free"
+                },
+                {
+                    "value": "plus",
+                    "label": "Plus"
+                },
+                {
+                    "value": "pro",
+                    "label": "Pro"
+                }
+            ],
+            "value": "pro"
+        },
+        {
+            "is": "yes-no",
+            "name": "banned_at",
+            "label": "Banned",
+            "value": null
+        },
+        {
+            "is": "toggle",
+            "name": "no_games",
+            "label": "Without games",
+            "value": null
+        }
+    ],
+    "sort": "-seen_at",
+    "rows": [
+        {
+            "key": "1",
+            "to": "/r/players/1",
+            "cells": [
+                {
+                    "text": "Picture",
+                    "image": "/avatars/1.svg"
+                },
+                {
+                    "text": "Ada Nguyễn"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "Yes",
+                    "icon": "yes",
+                    "color": "green"
+                },
+                {
+                    "text": "1"
+                },
+                {
+                    "text": "8.0 MB"
+                },
+                {
+                    "text": "3 hours ago",
+                    "tip": "22 Dec 2026, 09:00"
+                },
+                {
+                    "text": "ada@example.com",
+                    "copy": "ada@example.com"
+                },
+                {
+                    "text": "1"
+                }
+            ]
+        },
+        {
+            "key": "2",
+            "to": "/r/players/2",
+            "cells": [
+                null,
+                {
+                    "text": "山田 太郎 🎮"
+                },
+                {
+                    "text": "Pro",
+                    "badge": "amber"
+                },
+                {
+                    "text": "No",
+                    "icon": "no"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "taro@example.com",
+                    "copy": "taro@example.com"
+                },
+                {
+                    "text": "2"
+                }
+            ]
+        }
+    ],
+    "next": "WyJhIiwyXQ",
+    "total": 2000,
+    "empty": "No player is like that."
+}

@@ -54,9 +54,9 @@ final class Protocol
     ];
 
     /**
-     * What loads later has only its place on the page and its title, until the steps that build it.
+     * What loads later has only its place on the page and its title.
      */
-    private const array LATER = ['id' => 'string', 'title?' => 'string'];
+    private const array LATER = ['id' => 'string', 'title' => 'string'];
 
     private const array BLOCKS = [
         'section' => [
@@ -91,8 +91,57 @@ final class Protocol
         ],
         'Person' => ['Whoever uses the panel.', ['name' => 'string']],
         'MenuItem' => [
-            'A screen in the menu, and its address under the panel\'s.',
-            ['label' => 'string', 'to' => 'string'],
+            'A screen in the menu, and its address under the panel\'s. Items of one group follow one another.',
+            ['label' => 'string', 'to' => 'string', 'group?' => 'string', 'badge?' => 'string', 'mark?' => 'Mark'],
+        ],
+        'SignIn' => [
+            'POST /api/session. It answers Panel; 422 when the two do not go together, and 429 after too many tries, both with words to show. DELETE /api/session answers 204. Every other address answers 401 to nobody.',
+            ['name' => 'string', 'password' => 'string'],
+        ],
+        'List' => [
+            'GET /api/r/{resource}, and /api/part?resource=&key=&id= for one inside a row\'s page. Both take q, sort, filter[name] and after.',
+            [
+                'title' => 'string',
+                // What can be searched, in words for the empty field; without it nothing can.
+                'search?' => 'string',
+                'columns' => 'Column[]',
+                'filters' => 'Filter[]',
+                // What the rows are in order of now, "-name" for the largest first; null when that is no column of the list.
+                'sort' => 'string | null',
+                'rows' => 'Row[]',
+                // What after= takes for the rows that follow; null at the end.
+                'next' => 'string | null',
+                'total?' => 'number',
+                'empty?' => 'string',
+            ],
+        ],
+        'Column' => [
+            'A column of a list. One that is "off" is hidden until asked for, and only a "toggleable" one may be hidden or shown.',
+            [
+                'name' => 'string',
+                'label' => 'string',
+                'is' => '"text" | "image" | "icon" | "code"',
+                'help?' => 'string',
+                'sortable?' => 'true',
+                'end?' => 'true',
+                'mono?' => 'true',
+                'toggleable?' => 'true',
+                'off?' => 'true',
+            ],
+        ],
+        'Row' => [
+            'A row of a list: a cell for each column, and the screen it opens, or a whole address, https://..., elsewhere.',
+            ['key' => 'string', 'to?' => 'string', 'cells' => '(Value | null)[]'],
+        ],
+        'Filter' => [
+            'What a list can be narrowed by. Its value is what applies now, its default included: an option\'s, "1" for a toggle, "yes" or "no". Left out of the address the default applies, and sent empty, filter[name]=, nothing does.',
+            [
+                'is' => '"select" | "toggle" | "yes-no"',
+                'name' => 'string',
+                'label' => 'string',
+                'options?' => 'Option[]',
+                'value' => 'string | null',
+            ],
         ],
         'Screen' => [
             'GET /api/p/{page}, /api/r/{resource}/{key} and /api/r/{resource}/new: one screen.',
