@@ -41,6 +41,23 @@
   --blue-text: light-dark(#1d4ea8, #9cc3fd);
   --blue-tint: light-dark(#e1ecfe, #182a48);
 
+  /* The lines and bars of charts. Neighbours in this order are told apart by the colour-blind too, on a card of either
+     theme; the order is what makes it so, and is not to be changed by eye. Those with a name are for what it means. */
+  --ink-1: light-dark(#257de0, #338ced);
+  --ink-2: light-dark(#f47230, #e76624);
+  --ink-3: light-dark(#00b894, #00a888);
+  --ink-4: light-dark(#f2a600, #d28e05);
+  --ink-5: light-dark(#ee7fac, #e24d8b);
+  --ink-6: light-dark(#008a17, #0aac23);
+  --ink-7: light-dark(#6a4ce2, #9887ef);
+  --ink-8: light-dark(#ec4647, #eb6263);
+  --ink-blue: light-dark(#257de0, #338ced);
+  --ink-orange: light-dark(#e8641f, #e76624);
+  --ink-green: light-dark(#12a150, #1fb57a);
+  --ink-amber: light-dark(#f2a600, #d28e05);
+  --ink-red: light-dark(#b3261e, #d23c42);
+  --ink-gray: light-dark(#8b8b96, #85858f);
+
   /* What cannot be taken back. */
   --danger: light-dark(#c42525, #d13c3c);
   --danger-hover: light-dark(#a91d1d, #de5252);

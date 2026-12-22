@@ -28,19 +28,21 @@ interface Options {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
+  /** Asked by the page itself, again and again: it does not keep its person signed in. */
+  isQuiet?: boolean;
 }
 
 /** The addresses that say themselves whether someone is signed in. */
 const SESSION = '/session';
 
 export async function ask<Answer>(path: string, options: Options = {}): Promise<Answer> {
-  const { body, signal, method = body === undefined ? 'GET' : 'POST' } = options;
+  const { body, signal, isQuiet = false, method = body === undefined ? 'GET' : 'POST' } = options;
   for (;;) {
     let response: Response;
     try {
       response = await fetch(`${root()}api${path}`, {
         method,
-        headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        headers: { Accept: 'application/json', ...(isQuiet ? { 'Deck-Again': '1' } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         ...(signal === undefined ? {} : { signal }),
       });

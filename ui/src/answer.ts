@@ -3,7 +3,8 @@ import { ApiError, ask, said } from './api';
 
 /** The last answers, so that going back shows at once what was there while it is asked for again. */
 const known = new Map<string, unknown>();
-const MOST = 60;
+/** A report has some twenty parts, and going back is to find those of a few screens. */
+const MOST = 160;
 
 function remember(path: string, answer: unknown): void {
   known.delete(path);
@@ -38,7 +39,10 @@ export interface Asked<Answer> {
   old: boolean;
   busy: boolean;
   error: { status: number; message: string } | null;
-  again: () => void;
+  /** Why what is seen is not as new as it should be, after it was asked for again by itself. */
+  stale: string | null;
+  /** @param isQuiet Asks by itself, with nobody waiting for it: what is there stays as it is until the new is there. */
+  again: (isQuiet?: boolean) => void;
 }
 
 /**
@@ -53,6 +57,9 @@ export function useAnswer<Answer>(path: string | null, fresh?: (answer: Answer) 
   const [failed, fail] = useState<{ path: string; status: number; message: string } | null>(null);
   const [done, finish] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
+  const [stale, setStale] = useState<{ path: string | null; message: string } | null>(null);
+  /** The try that nobody waits for, when there is one. */
+  const quiet = useRef(0);
   const now = useVersion();
   const asked = useRef(now);
   // A form that is open is its person's now, and is never asked for behind their back.
@@ -61,16 +68,24 @@ export function useAnswer<Answer>(path: string | null, fresh?: (answer: Answer) 
   useEffect(() => {
     if (path === null) return;
     const asking = new AbortController();
-    ask<Answer>(path, { signal: asking.signal }).then(
+    const isQuiet = quiet.current === tries && tries > 0;
+    ask<Answer>(path, { signal: asking.signal, isQuiet }).then(
       (answer) => {
         if (asking.signal.aborted) return;
         if (fresh?.(answer) !== true) remember(path, answer);
         hold({ path, answer });
         fail(null);
+        setStale(null);
         finish(question);
       },
       (failure: unknown) => {
         if (asking.signal.aborted) return;
+        // What was there is still the best that is known, unless it is no longer there for this person.
+        if (isQuiet && (!(failure instanceof ApiError) || failure.passing)) {
+          setStale({ path, message: said(failure) });
+          finish(question);
+          return;
+        }
         known.delete(path);
         fail({ path, status: failure instanceof ApiError ? failure.status : 0, message: said(failure) });
         finish(question);
@@ -84,8 +99,12 @@ export function useAnswer<Answer>(path: string | null, fresh?: (answer: Answer) 
   return {
     answer: current ?? held?.answer ?? null,
     old: current === undefined,
-    busy: path !== null && done !== question,
+    busy: path !== null && done !== question && !(quiet.current === tries && tries > 0),
     error: failed !== null && failed.path === path && done === question ? failed : null,
-    again: () => setTries(tries + 1),
+    stale: stale !== null && stale.path === path ? stale.message : null,
+    again: (isQuiet = false) => {
+      if (isQuiet) quiet.current = tries + 1;
+      setTries(tries + 1);
+    },
   };
 }
