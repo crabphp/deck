@@ -318,11 +318,18 @@ final class TableTest extends PanelTestCase
         Shelves::$infolist = static fn(Infolist $infolist): Infolist => $infolist->schema(
             Table::make('Pages')
                 ->rows(static fn(Book $book, Person $person): array => [
-                    ['n' => 1, 'who' => $person->name, 'read' => true, 'in' => ['part' => $book->title]],
-                    (object) ['n' => 2, 'who' => null, 'read' => false, 'in' => null],
+                    [
+                        'n' => 12_345,
+                        'book_id' => 12_345,
+                        'who' => $person->name,
+                        'read' => true,
+                        'in' => ['part' => $book->title],
+                    ],
+                    (object) ['n' => 2, 'book_id' => null, 'who' => null, 'read' => false, 'in' => null],
                 ])
                 ->columns(
                     Text::make('n'),
+                    Text::make('book_id'),
                     Text::make('who')->format(static fn(string $value, array|object $row): string => "{$value}!"),
                     Icon::make('read')->yesNo(),
                     Text::make('in.part'),
@@ -344,7 +351,8 @@ final class TableTest extends PanelTestCase
                     'key' => '0',
                     'to' => '/r/shelves/1',
                     'cells' => [
-                        ['text' => '1'],
+                        ['text' => '12,345'],
+                        ['text' => '12_345'],
                         ['text' => 'Ada!'],
                         ['text' => 'Yes', 'icon' => 'tick-02', 'color' => 'green'],
                         ['text' => 'First <b>'],
@@ -354,7 +362,14 @@ final class TableTest extends PanelTestCase
                 ],
                 [
                     'key' => '1',
-                    'cells' => [['text' => '2'], null, ['text' => 'No', 'icon' => 'cancel-01'], null, ['text' => '4']],
+                    'cells' => [
+                        ['text' => '2'],
+                        null,
+                        null,
+                        ['text' => 'No', 'icon' => 'cancel-01'],
+                        null,
+                        ['text' => '4'],
+                    ],
                     'can' => [],
                 ],
             ],

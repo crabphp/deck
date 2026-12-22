@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Crab\Deck\Show;
 
-use Crab\Contracts\Database\Field;
 use Crab\Tide\DescribedColumn;
 
 /**
@@ -39,9 +38,7 @@ final class Words
         return match (true) {
             is_bool($value) => $value ? 'Yes' : 'No',
             // An id is a name, not an amount: 12345, never 12,345.
-            is_int($value) => $column->type === Field::INT && preg_match('/(^|_)id$/', $column->name) === 1
-                ? (string) $value
-                : number_format($value),
+            is_int($value) => preg_match('/(^|_)id$/', $column->name) === 1 ? (string) $value : number_format($value),
             is_float($value) => self::decimal($value),
             is_string($value) => $value,
             $value instanceof \BackedEnum => self::ofCase($value),
