@@ -2,7 +2,7 @@
 
 An admin panel for the [Crab framework](https://github.com/crabphp/framework): resources, actions, forms and reports, written in PHP alone. The interface is a React application that ships built, so whoever installs Deck needs no Node.
 
-Being built: lists, pages, actions, forms and reports are there. How it feels to write is in [docs/design.md](docs/design.md), and how it is built in [docs/plan.md](docs/plan.md). Whoever comes from Filament finds what is written how in [docs/from-filament.md](docs/from-filament.md).
+Before 1.0 a minor version may change what an application writes; [CHANGELOG.md](CHANGELOG.md) says what. How it feels to write is in [docs/design.md](docs/design.md), and how it is built in [docs/plan.md](docs/plan.md). Whoever comes from Filament finds what is written how in [docs/from-filament.md](docs/from-filament.md).
 
 ## Try the demo
 
