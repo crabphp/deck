@@ -26,7 +26,13 @@ final readonly class Sessions
      */
     private const int MOVED_EVERY = 300;
 
+    /**
+     * The longest a browser keeps a cookie, in seconds: 400 days.
+     */
+    private const int KEPT = 34_560_000;
+
     private int $lasts;
+    private bool $stays;
     private string $path;
     private bool $https;
 
@@ -36,6 +42,7 @@ final readonly class Sessions
         Config $config,
     ) {
         $this->lasts = (int) $config->get('deck.session');
+        $this->stays = (bool) $config->get('deck.stays');
         $path = rtrim((string) $config->get('deck.path'), '/');
         $this->path = $path === '' ? '/' : $path;
         $this->https = str_starts_with(strtolower((string) $config->get('app.url')), 'https://');
@@ -136,8 +143,9 @@ final readonly class Sessions
     }
 
     /**
-     * It has no age, so a browser that is closed forgets it; when it ends is
-     * the server's to say. It is not sent with anything another site starts.
+     * It has no age, so a browser that is closed forgets it, unless deck.stays
+     * has it kept; when it ends is the server's to say either way. It is not
+     * sent with anything another site starts.
      */
     private function cookie(Request $request, #[\SensitiveParameter] string $token): Cookie
     {
@@ -145,7 +153,11 @@ final readonly class Sessions
         return new Cookie(
             $this->name($request),
             $token,
-            $token === '' ? 0 : null,
+            match (true) {
+                $token === '' => 0,
+                $this->stays => self::KEPT,
+                default => null,
+            },
             // "__Host-" asks for the root: the cookie is then of this host alone, and no other of its domain can set it.
             $https ? '/' : $this->path,
             secure: $https,

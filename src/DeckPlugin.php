@@ -56,6 +56,7 @@ use Crab\Http\SameOrigin;
  *     path     where the panel is; "/admin"
  *     name     what it is called; the application's name when null
  *     session  seconds a session lasts without being used; 12 hours
+ *     stays    whether who is signed in stays so when the browser is closed, for as long as the session lasts; false
  *     zone     the time zone dates are shown and written in, "Asia/Ho_Chi_Minh"; the application's, app.timezone, when null
  *     images   the sites that pictures are shown from beside the application's own, such as that of a CDN: ["https://cdn.example.com"].
  *              A browser asks no other, and in Markdown a picture elsewhere is a link to it
@@ -82,9 +83,10 @@ final readonly class DeckPlugin implements Plugin
         $config = $container->get(Config::class);
         $config->defaults(
             'deck',
-            ['path' => '/admin', 'name' => null, 'session' => 43_200, 'zone' => null, 'images' => []],
+            ['path' => '/admin', 'name' => null, 'session' => 43_200, 'stays' => false, 'zone' => null, 'images' => []],
             [
                 'session' => ['type' => 'integer', 'minimum' => 60],
+                'stays' => ['type' => 'boolean'],
                 'path' => ['type' => 'string', 'pattern' => '^/', 'examples' => ['/admin']],
                 'name' => ['type' => ['string', 'null'], 'minLength' => 1],
                 'zone' => ['type' => ['string', 'null'], 'format' => 'timezone', 'examples' => ['Europe/Paris']],

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 — 2026-12-24
+
+- **`deck.stays`** keeps who is signed in when the browser is closed, for as long as `deck.session` says. It is off unless set: the cookie then ends with the browser, as before.
+
 ## 0.1.0 — 2026-12-23
 
 The first release. It runs on `crabphp/framework` 0.7.9 and `crabphp/tide` 0.3.4 or newer.

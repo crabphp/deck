@@ -66,6 +66,28 @@ final class SignInTest extends DemoTestCase
         self::assertSame(401, $ask("deck_session={$token}"));
     }
 
+    public function testACookieIsKeptWhenTheBrowserClosesOnlyIfThePanelSaysSo(): void
+    {
+        $cookie = function (array $settings): string {
+            $config = new \Crab\Config\Config([
+                'app' => ['url' => 'https://demo.example'],
+                'deck' => ['path' => '/admin', 'session' => 3600, ...$settings],
+            ]);
+            $sessions = new Sessions($this->db, new FrozenClock(self::NOW), $config);
+            return (string) $sessions->begin(new \Crab\Http\Request('POST', '/admin/api/session'), 'admin');
+        };
+        self::assertStringNotContainsString('Max-Age', $cookie([]));
+        self::assertStringContainsString('Max-Age=34560000', $cookie(['stays' => true]));
+        // The server ends it all the same.
+        self::assertSame(
+            [new FrozenClock(self::NOW)->now()->getTimestamp() + 3600],
+            array_unique(array_map(
+                intval(...),
+                array_column($this->db->select('select ends_at from deck_sessions'), 'ends_at'),
+            )),
+        );
+    }
+
     public function testAProxyInFrontIsKnownByTheApplicationsAddress(): void
     {
         $config = new \Crab\Config\Config([
