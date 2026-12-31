@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.2.0 — 2027-01-01
+
+A new interface, and what PHP can say for it. There is no migration, and everything an application wrote for 0.1 goes on as it is: what is new below is said by you or left out. As this is a new minor version, a constraint of `^0.1` does not take it; write `^0.2`. See [Updating from 0.1](#updating-from-01).
+
+**What every panel has at once**
+
+- **A frame** with a sidebar that can be only its icons, a breadcrumb, light, dark or the system's theme, and Inter as the letters, sent by the panel itself.
+- **Search over everything**, Ctrl K or ⌘ K: the rows of every list this person may see, screens, and new rows for whoever may make them.
+- **Lists** of rows 42 px high, or 34 or 56 as someone likes them, with heads that stay in sight, filters as pills with how many rows each choice leaves, columns to show and hide, and settings that are kept as views of one's own.
+- **A look at a row** beside its list, with all of its page in it: J and K go through the rows, E edits, Escape closes. It is in the address, `?open=7`. The whole page is there as before.
+- **Forms** with what will change beside them, a bar that says what is not saved, and Ctrl S or ⌘ S.
+- **On a phone** the menu at the bottom, a row a line, and filters and order in one sheet.
+
+**What PHP can say**
+
+- Tables: `views(View::make('Paying')->filter('plan', ['plus', 'pro']))`, `summary()`, `exportable()`, `cards()` and `opensPage()`.
+- Values: `under()`, `picture()`, `tag()` and `iconColor()`, and `since(short: true)`.
+- Filters: `SelectFilter::multiple()`.
+- A row's page: `picture()`, `under()` and `marks()` of an `Infolist`, `Section::facts()`, `Talk` with its `Message`s, and `Action::open()`, whose form stands open at the foot.
+- Forms: `Radio::cards()` and `icons()`.
+- Reports: `Stat::chart()`, `lessIsBetter()`, `Chart::rank()`, `share()` and `heat()`, `lines()`, and `span()` and `more()` of any part.
+- `Person::$picture`, and `Resource::$inSearch`.
+
+**What is not as it was**
+
+- Rows open beside the list, where they lead to their own page. `$table->opensPage()` has them open it at once.
+- The search over everything looks through each resource in the menu. `public bool $inSearch = false` leaves out one whose table is too large for that.
+- What is `gray`, such as `badge()` without a colour, is plain words and no pill, so that what matters stands out.
+- `Stat::against()` is red where it is less, and was amber. Of what is better when it is less, say `lessIsBetter()`.
+- `unit('$')`, and of £, € and ¥, stands before the number: `$12.50`.
+- Of a list's row, actions with words are in its menu where others stand open as marks.
+- `Access::may()` is asked for `"export"` for tables that are `exportable()`, and only for those.
+
+### Updating from 0.1
+
+1. `composer require crabphp/deck:^0.2`, and restart the application. The built interface is part of the package: there is nothing to publish, no migration and no Node to install.
+2. Look at each list on a wide window and on a phone. Where the name of a row is not its first column of words, put it there, and give it what tells rows apart with `under()`.
+3. If your `Access::may()` lets everyone do what it does not know by name, say who may `"export"` before you make a table `exportable()`.
+4. A proxy or a policy of your own in front of the panel has to let it load fonts from itself: `font-src 'self'`, as the panel's own policy does.
+
 ## 0.1.2 — 2027-01-01
 
 The interface only: nothing an application writes changes, and there is no migration.

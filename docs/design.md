@@ -1,6 +1,6 @@
 # An admin panel for Crab — design
 
-Status: fourth version, 2026-12-22: tables, forms and infolists are apart, as in Filament. Made after reading all 124 Filament files of Rebit. Nothing is built. The code shows how it should feel; none of it has been run. How it is built, and in what order: `plan.md`.
+Status: fifth version, 2027-01-01, with the interface of 0.2; before it the fourth, 2026-12-22: tables, forms and infolists are apart, as in Filament. Made after reading all 124 Filament files of Rebit. Nothing is built. The code shows how it should feel; none of it has been run. How it is built, and in what order: `plan.md`.
 
 Working name: **Deck** (`crabphp/deck`).
 
@@ -28,6 +28,8 @@ Rebit is its first user and its test: Deck is done when Rebit's admin runs on it
 | Own HTML | one file of three lines |
 
 Rebit's admin uses no tabs, wizards, exports, imports, soft deletes, table totals or grouping, no editing inside a table, no rich text and no search over everything. **Version one has none of them.**
+
+Version 0.2, of 2027-01-01, has three of these after all, as whoever owns Deck asked for them and approved how they look: views of a list as tabs, a file of its rows for whoever may take them away, and a search over everything. What was said of them holds: the server decides each time, and nothing of it is there unless a list or a person has it.
 
 It also has no interface of its own making: watching a replay is a link to the client. So own React components are not needed for Rebit, and wait until something is.
 
@@ -139,7 +141,7 @@ public function table(Table $table): Table
 }
 ```
 
-A row opens its page, or what `rowLink()` says. Search, sort, filters and page are in the address, so a list can be sent to someone. `searchable()` takes a closure for a search of its own, as a player's number has.
+A row opens beside its list, with all of its page in it, or what `rowLink()` says. Search, sort, filters and page are in the address, so a list can be sent to someone. `searchable()` takes a closure for a search of its own, as a player's number has.
 
 ## Actions
 

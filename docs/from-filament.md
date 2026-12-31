@@ -57,6 +57,19 @@ How what Rebit's admin is written with in Filament is written in Deck. It is for
 | `->paginated([25])` | `->perPage(25)`. Lists do not count their rows unless `->counted()` |
 | `->records(fn () => [...])` | `Table::make('Seats')->rows(fn (Room $room, Replays $replays): array => ...)`, in an infolist or on a page |
 
+### What 0.2 has
+
+| Filament | Deck |
+| --- | --- |
+| `getTabs()` of a list page | `->views(View::make('Paying')->filter('plan', ['plus', 'pro']))` |
+| `->description()` of a column | `->under('email')` |
+| `ImageColumn` beside the name | `->picture('avatar')` of the name |
+| `Summarizer` | `->summary(fn (GameQuery $games): array => [...])` |
+| `ExportAction` | `->exportable()`, and `Access::may()` for `export` |
+| `->multiple()` of a `SelectFilter` | the same |
+| global search, `$recordTitleAttribute` | there by itself, `public bool $inSearch = false;` leaves one out |
+| `ViewAction` in a slide-over | there by itself, `->opensPage()` leads to the page at once |
+
 ### Filters
 
 | Filament | Deck |

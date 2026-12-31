@@ -2,7 +2,7 @@
 
 An admin panel for the [Crab framework](https://github.com/crabphp/framework): resources, actions, forms and reports, written in PHP alone. The interface is a React application that ships built, so whoever installs Deck needs no Node.
 
-Before 1.0 a minor version may change what an application writes; [CHANGELOG.md](CHANGELOG.md) says what. How it feels to write is in [docs/design.md](docs/design.md), and how it is built in [docs/plan.md](docs/plan.md). Whoever comes from Filament finds what is written how in [docs/from-filament.md](docs/from-filament.md).
+Before 1.0 a minor version may change what an application writes; [CHANGELOG.md](CHANGELOG.md) says what, and how to [update from 0.1](CHANGELOG.md#updating-from-01). How it feels to write is in [docs/design.md](docs/design.md), and how it is built in [docs/plan.md](docs/plan.md). Whoever comes from Filament finds what is written how in [docs/from-filament.md](docs/from-filament.md).
 
 ## Try the demo
 
@@ -13,7 +13,7 @@ php demo/cua demo:fill    # makes the tables and fills them
 php demo/cua start        # http://127.0.0.1:8099/admin
 ```
 
-Sign in as `admin`, who may do everything, or as `support`, who sees players and tickets and replies to these, both with the password `password`. `DEMO_DELAY=100` adds 100 ms to each answer. For a second demo beside the first, give each command `DEMO_PORT=8101 DEMO_STORAGE=/tmp/deck`: the port, and a folder for its database and files.
+Sign in as `admin`, who may do everything, or as `support`, who sees players and tickets and replies to these, both with the password `password`. `DEMO_DELAY=100` adds 100 ms to each answer. Its players, tickets, games and numbers are made up, and none of them is in the package. For a second demo beside the first, give each command `DEMO_PORT=8101 DEMO_STORAGE=/tmp/deck`: the port, and a folder for its database and files.
 
 ## In an application
 
@@ -34,6 +34,53 @@ Sign in as `admin`, who may do everything, or as `support`, who sees players and
 9. Where each release has a folder of its own, let the releases share the cache, in the database or in a folder outside of them: what was done by a press of a button is remembered there, so that it is not done twice.
 
 A resource needs nothing but `public string $model`. The demo has one of that kind, `Saves`, and others that say more.
+
+### Lists
+
+```php
+return $table
+    ->columns(
+        // A picture, the name, and a smaller line under it, in one cell. The search looks in both.
+        Text::make('name')->searchable()->sortable()->under(Text::make('email')->searchable())->picture('avatar'),
+        Text::make('plan')->icon(['pro' => 'cards-02'])->iconColor(['pro' => 'amber'])->sortable(),
+        Text::make('seen_at')->label('Last seen')->since(short: true)->sortable(),
+    )
+    ->filters(SelectFilter::make('plan')->multiple())
+    ->views(
+        View::make('All players'),
+        View::make('Paying')->filter('plan', ['plus', 'pro'])->sort('seen_at', 'desc'),
+    )
+    ->counted()
+    ->summary(fn (PlayerQuery $players): array => ['banned' => $players->whereNotNull('banned_at')->count()])
+    ->exportable();
+```
+
+- A row opens beside its list, with all that its page has. `opensPage()` has it open the page at once, and `rowLink()` leads anywhere else.
+- `counted()` says how many rows there are, in each view and for each choice of a filter too. Each is a question to the database, so leave it out where a table is large.
+- `views()` are for everyone. Those someone makes themselves, how high their rows are and which columns they see are kept in their browser, and are not the application's to read.
+- `exportable()` offers the rows as a file of comma-separated values: those that are chosen, or all there are for what is asked, with the columns that are seen. `Access::may()` is asked for `export`. Numbers and dates are written whole, dates with their zone. A text that begins like a formula has a `'` before it.
+- `SelectFilter::multiple()` gives the closure of its `query()` a list.
+- The search over everything, Ctrl K, asks each resource in the menu that this person may see, in what its table says is `searchable()`. `public bool $inSearch = false;` leaves one out.
+
+### A row's page
+
+```php
+return $infolist
+    ->picture('avatar')
+    ->under(Text::make('email')->copyable())
+    ->marks(PlanBadge::make(), Text::make('status')->badge(['banned' => 'red']))
+    ->schema(
+        Section::make()->facts()->schema(Text::make('seen_at')->since(), Text::make('games_count'), Text::make('created_at')),
+        Talk::make('Conversation', fn (Ticket $ticket): array => [
+            Message::make($ticket->player->name, $ticket->body, $ticket->created_at),
+            ...array_map(fn (Reply $reply) => Message::make($reply->staff, $reply->body, $reply->created_at)->ours(), $ticket->replies),
+        ]),
+        Related::make('games', Games::class)->table(fn (Table $table) => $table->perPage(5)->cards()),
+    )
+    ->actions(self::reply()->open(), EditAction::make());
+```
+
+`open()` keeps an action's form open at the foot of the page, for what one mostly comes for.
 
 ### Actions and forms
 
@@ -111,6 +158,9 @@ final class Growth extends Page
 ```
 
 - The first class given to `DeckPlugin` is where people arrive.
+- `Stat::make('Joined', 360)->chart(['labels' => $weeks, 'series' => ['Now' => $now, 'Before' => $before]], lines: ['Before'])` draws its chart under the numbers when it is chosen.
+- `Chart::rank()` compares, and `link()` leads on from each bar; `share()` is the parts of a whole; `heat()` is boxes, such as the hours of a week.
+- `span(5)` and `span(7)` stand in one line of twelve, and `more('/r/players')` leads to the rest.
 - Numbers, charts and tables are each asked for on their own, when they come near being seen. A slow or broken one holds up no other. A value with `state()` and a `Note` are written with the page, so they should be quick.
 - `every(60)` asks again while someone looks, `anchor('money')` is what `#money` leads to, and `visible()` leaves a part out.
 - Keep a costly report in the cache, as [demo/app/GrowthReport.php](demo/app/GrowthReport.php) does: several parts ask for it at the same moment.
@@ -119,6 +169,10 @@ final class Growth extends Page
 ### Icons
 
 Any icon of Hugeicons' free set, by its name at [hugeicons.com/icons](https://hugeicons.com/icons): `mark('user-group')`, `icon(['pro' => 'star'])`. A name that is none stops the server from starting and offers the closest. They are in `resources/icons`, written once from the package `@hugeicons/core-free-icons` 4.5.1 by `tools/write-icons.mjs`, under the MIT licence, © 2025 Hugeicons ([resources/icons/LICENSE.md](resources/icons/LICENSE.md)).
+
+### Letters
+
+The interface is written in Inter, which it sends itself, for Latin letters and Vietnamese; others are the system's. Inter is © 2016 The Inter Project Authors, under the SIL Open Font License 1.1 ([resources/fonts/LICENSE.txt](resources/fonts/LICENSE.txt)). Deck itself is under the MIT licence.
 
 ### Markdown
 

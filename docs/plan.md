@@ -76,6 +76,9 @@ All under the panel's path. Every answer is JSON, and every value is already for
 | GET | `/api/panel` | who this is, the menu with its numbers |
 | POST, DELETE | `/api/session` | signing in and out |
 | GET | `/api/r/{resource}` | a list: `q`, `sort`, `filter[..]`, `after` |
+| GET | `/api/counts/{resource}` | how many rows each view has, or with `of` each choice of a filter |
+| POST | `/api/export/{resource}` | the rows as a file, for whoever may |
+| GET | `/api/search` | `q` in every list this person may see |
 | GET | `/api/r/{resource}/{key}` | a page |
 | GET | `/api/r/{resource}/new`, `/{key}/edit` | a form |
 | POST, PATCH, DELETE | `/api/r/{resource}[/{key}]` | saving and deleting |
@@ -92,7 +95,8 @@ A block, and a value in it:
 ] }
 ```
 
-- A value is `text`, and what applies of `badge`, `color`, `icon`, `link`, `tip`, `copy`, `image`, `code`.
+- A value is `text`, and what applies of `badge`, `color`, `icon`, `link`, `tip`, `copy`, `image`, `code`, `ink`, and in a list `under`, `tag` and `picture`.
+- The row that is open beside a list, `?open=7`, is the interface's own, and is never sent.
 - A block that loads later has only an `id`: the place it has on the page. The server finds it again in what the resource describes, so nothing is kept between requests and nothing can be made up.
 - `ui/src/protocol.ts` is written by `deck:check` from the PHP blocks. When they differ, the check fails.
 
