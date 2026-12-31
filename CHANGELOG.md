@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.2 — 2027-01-01
+
+The interface only: nothing an application writes changes, and there is no migration.
+
+- **Fields, checkboxes, switches and filters** have an edge of their own that is seen at 3:1 or more in both themes, also under the mouse.
+- **Lists on a phone** show their rows sooner. The button for a new row stands beside the title where there is room, and the filters are one line that is scrolled sideways, those that are set first, with the order beside it.
+- **A row's page has one main button**: the first action without a colour that goes on with the row, such as Reply or Edit. `color('gray')` keeps one plain. Pages of your own have none, as before. An action that is the main one is never put away in the menu.
+- **Fields of one line** are at most 640 px wide. Long texts, Markdown, files and rows of fields take the whole width, as before.
+- The last row of a table without a foot keeps within the round corners of its card.
+
 ## 0.1.1 — 2026-12-24
 
 - **`deck.stays`** keeps who is signed in when the browser is closed, for as long as `deck.session` says. It is off unless set: the cookie then ends with the browser, as before.
