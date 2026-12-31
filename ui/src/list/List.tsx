@@ -43,6 +43,9 @@ interface Props {
 /** Below this most tables do not fit, and each row is a card unless its columns are few and short. */
 const NARROW = 600;
 
+/** Brings all of a filter into its line, and not only what of it has the focus: browsers leave one alone that is seen in part. */
+const follow = (at: Element | null) => at?.closest('.filter, .link')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
 const count = (number: number): string => number.toLocaleString('en');
 
 export function List({ id, label, panel, source, place, query, trail, set, every }: Props) {
@@ -58,6 +61,14 @@ export function List({ id, label, panel, source, place, query, trail, set, every
   const isSmall = useSmall();
   /** After something was done, the row with the button one stood on may be gone. */
   const acted = useRef<string[] | null>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const narrowedBy = list?.filters.map(({ value }) => value).join('\n');
+  useEffect(() => {
+    if (strip.current === null) return;
+    // On a phone a filter that was set goes to the front of its line, and is followed there.
+    strip.current.scrollLeft = 0;
+    if (strip.current.contains(document.activeElement)) follow(document.activeElement);
+  }, [narrowedBy]);
 
   const isEmptyPage = list !== null && !old && !busy && list.rows.length === 0 && trail.length > 0;
   useEffect(() => {
@@ -179,11 +190,15 @@ export function List({ id, label, panel, source, place, query, trail, set, every
           change={(text, isMore) => set(changed(query, { q: text === '' ? null : text }), { replace: isMore })}
         />
       )}
-      {hasTools && <Filters filters={list.filters} whose={place} set={(filter, value) => set(changed(query, { [filterName(filter)]: value ?? offValue(filter) }))} />}
-      {isSet && (list.filters.filter(isOn).length > 1 || (q !== '' && list.filters.some(isOn))) && (
-        <button type="button" className="link" onClick={() => set(changed(query, { q: null, ...without() }))}>
-          Clear all
-        </button>
+      {hasTools && list.filters.length > 0 && (
+        <div className="strip" ref={strip} onFocus={(event) => follow(event.target)}>
+          <Filters filters={list.filters} whose={place} set={(filter, value) => set(changed(query, { [filterName(filter)]: value ?? offValue(filter) }))} />
+          {isSet && (list.filters.filter(isOn).length > 1 || (q !== '' && list.filters.some(isOn))) && (
+            <button type="button" className="link" onClick={() => set(changed(query, { q: null, ...without() }))}>
+              Clear all
+            </button>
+          )}
+        </div>
       )}
       {(canSort || (isScreen && menu !== null)) && (
         <div className="end">

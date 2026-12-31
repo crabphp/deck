@@ -152,6 +152,39 @@ it('names its row, and offers nothing more once it is refused', async () => {
   expect(asked.slice(before).map(({ path }) => path.split('?')[0])).toEqual(['/api/act', '/api/r/games']);
 });
 
+describe('the main button of a page', () => {
+  const mains = (page: Element) => [...page.querySelectorAll('.heading .button.main')].map((one) => one.textContent);
+  const withActions = async (actions: unknown[]) => {
+    answers['GET /api/r/players/1'] = json({ ...read<object>('screen-actions'), actions });
+    return screen();
+  };
+
+  it('is the first that goes on with the row', async () => {
+    expect(mains(await screen())).toEqual(['Edit']);
+  });
+
+  it('is never one with a colour, or one that only asks for a yes', async () => {
+    const confirm = { title: 'Lock it?', button: 'Lock' };
+    expect(mains(await withActions([{ name: 'ban', label: 'Ban', color: 'red' }, { name: 'lock', label: 'Lock', confirm }, { name: 'note', label: 'Note', color: 'gray' }]))).toEqual([]);
+    expect(mains(await withActions([{ name: 'lock', label: 'Lock', confirm }, { name: 'reply', label: 'Reply', form: true, confirm }, { name: 'edit', label: 'Edit' }]))).toEqual(['Reply']);
+  });
+
+  it('is not put away in the menu', async () => {
+    const red = ['a', 'b', 'c', 'd'].map((name) => ({ name, label: name, color: 'red' }));
+    const page = await withActions([...red, { name: 'edit', label: 'Edit' }]);
+    expect(mains(page)).toEqual(['Edit']);
+    expect([...page.querySelectorAll('.heading .menu .choice')].map((one) => one.textContent)).toEqual(['c', 'd']);
+  });
+
+  it('is not there on a page that is about no row', async () => {
+    answers['GET /api/p/growth'] = json({ title: 'Growth', blocks: [], actions: [{ name: 'refresh', label: 'Refresh' }] });
+    const page = await draw(<Screen path="/p/growth" from={undefined} panel="Deck" />);
+    await soon();
+    expect(named(page, 'Refresh')).toHaveLength(1);
+    expect(mains(page)).toEqual([]);
+  });
+});
+
 describe('an action of a page', () => {
   it('sends its form once, however often it is pressed, and then everything is asked for again', async () => {
     const page = await screen();

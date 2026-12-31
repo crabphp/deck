@@ -1,17 +1,20 @@
 .grid[data-columns='auto'] > .field { grid-column: 1 / -1; }
 .field { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .field > :is(label:not(.check), .label) { color: var(--strong); font-size: 13px; font-weight: 500; }
+/* How wide a field is says how much belongs in it. What is written on one line needs no more than this; long texts, files and rows of fields take all there is. */
+.field:has(> .input:not(textarea)) { max-width: 640px; }
+.rows-of-fields .field:has(> .input) { max-width: none; }
 .field .hint { margin-inline-start: 6px; color: var(--muted); font-weight: 400; }
 .field > small { color: var(--muted); font-size: 12.5px; }
 
 .input {
   width: 100%; min-width: 0; height: max(36px, var(--control)); padding: 0 11px;
-  border: 1px solid var(--edge); border-radius: var(--radius-control);
+  border: 1px solid var(--edge-control); border-radius: var(--radius-control);
   background: light-dark(#fff, #141416); color: var(--strong);
   transition: border-color 0.12s, box-shadow 0.12s;
 }
 .input::placeholder { color: var(--muted); opacity: 1; }
-.input:hover { border-color: light-dark(#a9a9b4, #5d5d67); }
+.input:hover { border-color: var(--edge-control-hover); }
 .input:focus-visible { outline: none; border-color: var(--ring); border-radius: var(--radius-control); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 28%, transparent); }
 .input:disabled { opacity: 0.6; cursor: progress; }
 textarea.input { height: auto; min-height: 112px; padding: 8px 11px; line-height: 1.55; resize: vertical; field-sizing: content; max-height: 60vh; }
@@ -30,7 +33,7 @@ select option { background: var(--raised); color: var(--strong); }
 .check { display: flex; align-items: center; gap: 10px; min-height: var(--control); color: var(--strong); font-weight: 500; cursor: pointer; }
 .switch {
   appearance: none; flex: none; position: relative; width: 36px; height: 20px; margin: 0; border-radius: 10px;
-  background: light-dark(#8f8f9a, #5b5b65); cursor: pointer; transition: background-color 0.15s;
+  background: var(--edge-control); cursor: pointer; transition: background-color 0.15s;
 }
 .switch::before {
   content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
@@ -42,10 +45,11 @@ select option { background: var(--raised); color: var(--strong); }
 
 .tick {
   appearance: none; flex: none; display: grid; place-items: center; width: 17px; height: 17px; margin: 0;
-  border: 1px solid var(--edge); border-radius: 5px; background: light-dark(#fff, #141416); cursor: pointer;
+  border: 1px solid var(--edge-control); border-radius: 5px; background: light-dark(#fff, #141416); cursor: pointer;
 }
+.tick:hover { border-color: var(--edge-control-hover); }
 .tick:checked {
-  border-color: var(--accent-fill); background: var(--accent-fill)
+  border-color: var(--switch); background: var(--accent-fill)
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f1300' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13L8.5 16.5L19 6.5'/%3E%3C/svg%3E") center / 15px;
 }
 .tick:disabled { opacity: 0.5; cursor: default; }
@@ -115,7 +119,7 @@ form > .note { margin-bottom: var(--gap); }
 .options .says { padding: 8px 10px; color: var(--muted); overflow-wrap: anywhere; }
 
 /* Markdown: the buttons, the words, and how they will look, in one frame. */
-.markdown { border: 1px solid var(--edge); border-radius: var(--radius-control); background: light-dark(#fff, #141416); }
+.markdown { border: 1px solid var(--edge-control); border-radius: var(--radius-control); background: light-dark(#fff, #141416); }
 .markdown:has(textarea:focus-visible) { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 28%, transparent); }
 .is-wrong .markdown { border-color: light-dark(#d04848, #e26a6a); }
 .markdown > .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px; border-bottom: 1px solid var(--line); background: var(--sunken); border-radius: 7px 7px 0 0; }
@@ -150,7 +154,7 @@ form > .note { margin-bottom: var(--gap); }
 .prose table { border-collapse: collapse; } .prose :is(td, th) { padding: 5px 10px; border: 1px solid var(--line); text-align: start; }
 
 /* A file: a place to drop it, how far it is, and what it is. */
-.upload { position: relative; border: 1px solid var(--edge); border-radius: var(--radius-control); background: light-dark(#fff, #141416); overflow: hidden; }
+.upload { position: relative; border: 1px solid var(--edge-control); border-radius: var(--radius-control); background: light-dark(#fff, #141416); overflow: hidden; }
 .upload.empty { border-style: dashed; }
 .upload.over { border-color: var(--ring); background: var(--accent-soft); }
 .is-wrong .upload { border-color: light-dark(#d04848, #e26a6a); }

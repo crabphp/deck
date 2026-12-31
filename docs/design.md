@@ -169,6 +169,7 @@ public static function ban(): Action
 - `queued()` makes a Crab job for each row and shows how far it is. It is for what takes long, such as boxart for 200 games.
 - `visible()` and `enabled()` are asked again for each row when it runs. A button pressed twice does its work once.
 - What `$can` allows has its buttons by itself: `CreateAction` at the table's head, `EditAction` and `DeleteAction` on a row's page. Naming others in `headerActions()` or the infolist's `actions()` takes their place.
+- On a row's page one button is the main one: the first action without a colour that goes on with the row, such as Reply or Edit. One that only asks for a yes, opens a new tab or is `quiet()` is passed over, and `color('gray')` keeps any other plain. A page of your own has none.
 - In a related list `CreateAction` opens the form in a dialog, without the field that says whose the row is.
 
 ## Infolists

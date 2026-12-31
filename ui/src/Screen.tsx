@@ -118,7 +118,7 @@ export function Drawn({ path = '', filters = '', screen, from, panel, again = ()
     >
       <PageContext value={targets}>
         <Title text={screen.title} says={screen.text} from={from} panel={panel}>
-          {actions.length > 0 && <Acts acts={actions} at="page" targets={targets} most={isNarrow ? 2 : 4} />}
+          {actions.length > 0 && <Acts acts={actions} at="page" targets={targets} main={key !== undefined && form === undefined} most={isNarrow ? 2 : 4} />}
         </Title>
         {screen.filters !== undefined && screen.filters.length > 0 && (
           <div className="narrows" role="group" aria-label="What this page shows">

@@ -131,24 +131,31 @@ function More({ name, children }: { name?: string; children: ReactNode }) {
   );
 }
 
+/** Whether it goes on with the row: not one that only asks for a yes, as that is a step to think about, nor one that leads away from it or is a mark alone. */
+const isForward = (act: Act): boolean => (act.confirm === undefined || act.form === true) && act.newTab !== true && !quietly(act);
+
 /**
  * Buttons at a head, or for the rows that are chosen.
  *
- * @param main Whether the first of them is what one mostly comes for, such as making a new row.
+ * @param main Whether one of them is what one mostly comes for, such as making a new row or answering a ticket: the first without a colour.
  * @param most How many stand open; the others are in a menu, the last of them first.
  */
 export function Acts({ acts, at, targets, main = false, most = 4 }: { acts: Act[]; at: At; targets: Target[]; main?: boolean; most?: number }) {
   const fits = acts.length <= most ? acts.length : most - 1;
   const one = (act: Act): One => ({ act, at, targets, off: act.off === true });
-  const first = main ? acts.find((act) => act.color === undefined) : undefined;
+  const first = main ? acts.find((act) => act.color === undefined && (at !== 'page' || isForward(act))) : undefined;
+  const open = acts.slice(0, fits);
+  // What one comes for is not looked for in a menu.
+  if (first !== undefined && !open.includes(first)) open.splice(-1, 1, first);
+  const menu = acts.filter((act) => !open.includes(act));
   return (
     <>
-      {acts.slice(0, fits).map((act) => (
+      {open.map((act) => (
         <Doing key={act.name} {...one(act)} bare={quietly(act)} className={`button ${act === first ? 'main' : (act.color ?? '')} ${quietly(act) ? 'square' : ''}`} />
       ))}
-      {fits < acts.length && (
+      {menu.length > 0 && (
         <More>
-          {acts.slice(fits).map((act) => (
+          {menu.map((act) => (
             <Doing key={act.name} {...one(act)} className={`choice ${act.color ?? ''}`} />
           ))}
         </More>

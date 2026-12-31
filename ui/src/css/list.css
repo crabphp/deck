@@ -10,6 +10,7 @@
 
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px var(--pad); }
 .tools > .end { display: flex; gap: 8px; margin-inline-start: auto; }
+.tools > .strip { display: contents; }
 .list > .head { padding-bottom: 13px; }
 .list > .head ~ .tools { padding-top: 0; }
 .list > :is(.head, .tools) ~ .rows, .list > div > .tools + .rows, .list > .head + div > .rows { border-top: 1px solid var(--line); }
@@ -35,9 +36,9 @@
 /* A filter is one thing in the bar: a quiet outline until it is set, and then a chip that says to what. */
 .filter {
   position: relative; display: inline-flex; align-items: center; height: var(--control); max-width: 100%;
-  border: 1px solid var(--edge); border-radius: var(--radius-control); background: var(--card); color: var(--text);
+  border: 1px solid var(--edge-control); border-radius: var(--radius-control); background: var(--card); color: var(--text);
 }
-.filter:hover { background: var(--hover); }
+.filter:hover { border-color: var(--edge-control-hover); background: var(--hover); }
 .filter > .face { display: inline-flex; align-items: center; gap: 4px; min-width: 0; padding-inline: 11px 7px; pointer-events: none; }
 .filter > .face > .words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filter > .face > .mark { width: 16px; height: 16px; color: var(--muted); }
@@ -48,7 +49,7 @@
 .filter:has(> :focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
 .filter:has(.off:focus-visible) { outline: none; }
 .filter > button.face:focus-visible { outline: none; }
-.filter.set { border-color: light-dark(#eac78c, #6a4f1b); background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.filter.set { border-color: light-dark(#b5741a, #a97c28); background: var(--accent-soft); color: var(--accent); font-weight: 500; }
 .filter.set > .face { padding-inline-end: 4px; }
 .filter.set > .off:hover { background: light-dark(#fbe3bb, #4a3a17); color: inherit; }
 @media (pointer: coarse) {
@@ -64,6 +65,10 @@
 /* Wide rows scroll within themselves, never the page. */
 /* What is placed in it by hand, such as words only for the ear, stays inside too. */
 .rows { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
+/* Where nothing stands under them they end with the card, and what stays in sight at their end keeps within its corners. */
+.list .rows:not(:has(~ .foot)) { --corner: calc(var(--radius) - 1px); border-radius: 0 0 var(--corner) var(--corner); }
+.card .card .rows:not(:has(~ .foot)) { --corner: 0px; }
+.rows:not(:has(~ .foot)) tr:last-child .open:focus-visible::after { border-radius: 6px 6px var(--corner, 6px) var(--corner, 6px); }
 .rows table { width: 100%; border-collapse: collapse; }
 .rows th {
   padding: 0; background: var(--sunken); color: var(--muted); font-size: 12.5px; font-weight: 500; text-align: start; white-space: nowrap;
@@ -105,6 +110,8 @@
 .goes .open::after { content: ''; position: absolute; inset: 0; }
 .goes .open:focus-visible { outline: none; }
 .goes .open:focus-visible::after { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 6px; }
+/* The ring goes around what stays in sight at the end of a row too, and is in nobody's way there. */
+.rows tr.goes .open:focus-visible::after { z-index: 1; pointer-events: none; }
 .goes :is(a:not(.open), button, [data-tip]) { position: relative; z-index: 1; }
 
 /* Where there is no room for columns, each row is a card with its labels. */
@@ -128,12 +135,28 @@
 .waiting > .bone { flex: 1; max-width: 160px; }
 .waiting > .bone:first-child { flex: 2; max-width: 240px; }
 @media (max-width: 560px) {
-  /* The columns stand beside the search as a mark alone, so that the filters are at most a line or two. */
+  .tools { padding-block: 8px; }
+  /* The columns stand beside the search as a mark alone. */
   .tools > .search { min-width: 0; max-width: none; flex: 1 1 calc(100% - var(--control) - 8px); order: -2; }
   .tools > .end { display: contents; }
   .tools > .end > .button { order: -1; width: var(--control); padding: 0; }
   .tools > .end > .button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .tools > .link { order: 1; }
+  /* The filters are one line that is scrolled within itself, those that are set first, and the order stays in sight beside it:
+     whoever opens a list comes for its rows. What surrounds the line is room for the ring of what has the focus. */
+  .tools > .strip {
+    display: flex; flex: 1 1 120px; min-width: 0; gap: 8px; margin: -4px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-padding-inline: 4px 28px; scrollbar-width: none; reading-flow: flex-visual;
+  }
+  .strip::-webkit-scrollbar { display: none; }
+  .strip > * { flex: none; }
+  .strip > .set { order: -1; }
+  /* It fades where it goes on. At its end there is nothing under this. */
+  .strip::after {
+    content: ''; position: sticky; z-index: 2; inset-inline-end: -4px; order: 1; flex: none; width: 24px; margin-inline-start: -8px;
+    background: linear-gradient(to left, var(--card), transparent); pointer-events: none;
+  }
+  .strip:dir(rtl)::after { background: linear-gradient(to right, var(--card), transparent); }
+  .tools > .end > .filter { order: 1; flex: 0 1 auto; max-width: 45%; }
   .search > kbd { display: none; }
   .waiting > .bone:nth-child(n + 4) { display: none; }
 }
