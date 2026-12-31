@@ -10,12 +10,15 @@ import { Trouble } from '../parts/Trouble';
 import type { Act, ActForm, ActNow, At, Done } from '../protocol';
 import { finish, saysPlace, type Asking, type Place, type Target } from './doing';
 
-type Body = Pick<ActNow, 'values' | 'once'>;
+export type Body = Pick<ActNow, 'values' | 'once'>;
 
 interface Acting {
   start: (act: Act, at: At, targets: Target[]) => void;
   /** What is being done now without a dialog of its own: the action's name and the rows' keys. */
   busy: string | null;
+  /** Does what one has filled in where it stands, and says how it went. */
+  send: (asked: Asking, body: Body) => Promise<Done>;
+  end: (asked: Asking, answer: Done) => void;
 }
 
 /** It is not the connection and not what was written: things are not as they were shown, and are to be shown anew. */
@@ -78,7 +81,7 @@ export function Acting({ place, done, children }: { place: Place; done?: ((asked
       });
   };
   return (
-    <ActingContext value={{ start, busy }}>
+    <ActingContext value={{ start, busy, send: act, end }}>
       {children}
       {open !== null &&
         (open.act.form === true ? (

@@ -2,7 +2,11 @@ import { memo, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, t
 import type { Chart } from '../protocol';
 import type { Ink } from './colors';
 import { barsOf, frameOf, linesOf, type Frame } from './draw';
-import { labelsUnder, reaches, said, scaleOf, totalOf, withUnit, writeTicks, type Reach } from './scale';
+import { lengthOf } from '../parts/measure';
+import { isSign, labelsUnder, reaches, said, scaleOf, totalOf, withUnit, writeTicks, type Reach } from './scale';
+
+/** How long words are in a chart's letters. */
+const letters = (text: string): number => lengthOf(text);
 
 /** How tall a chart is unless PHP says so. */
 export const HEIGHT = 260;
@@ -32,21 +36,24 @@ export function Plot({ chart, inks, shown, lit, height }: Props) {
 
   const drawn = useMemo(() => {
     const series = shown.flatMap((which) => chart.series[which] ?? []);
-    const reached = reaches(series, count, isStacked);
+    // A line over the bars is on its own, and is not stacked on them.
+    const bars = reaches(series.filter((one) => one.line !== true), count, isStacked);
+    const over = reaches(series.filter((one) => one.line === true), count, false);
+    const reached = series.map((one) => (one.line === true ? over : bars).shift() ?? []);
     const ends = reached.flatMap((row) => row.flatMap((reach) => (reach === null ? [] : [reach.to])));
     const whole = chart.series.every(({ values }) => values.every((value) => value === null || Number.isInteger(value)));
     const top = unit !== undefined && !isSign(unit) ? 24 : 8;
     const right = 6;
     // The numbers decide how much room is left for the labels, and these how much for the numbers: twice is enough.
-    let under = labelsUnder(labels, (width - 40) / count, lengthOf);
+    let under = labelsUnder(labels, (width - 40) / count, letters);
     let scale = scaleOf(ends, { min: chart.min, max: chart.max, most: 5, whole });
     let left = 40;
     for (let turn = 0; turn < 2; turn++) {
       scale = scaleOf(ends, { min: chart.min, max: chart.max, most: Math.max(2, Math.round((height - top - under.height) / 46)), whole });
       const written = writeTicks(scale.ticks).map((text) => (unit !== undefined && isSign(unit) ? withUnit(text, unit) : text));
-      left = Math.ceil(Math.max(...written.map(lengthOf))) + 10;
+      left = Math.ceil(Math.max(...written.map((text) => lengthOf(text)))) + 10;
       if (under.slanted) left = Math.max(left, under.height - 12 - (width - left) / count / 2);
-      under = labelsUnder(labels, (width - left - right) / count, lengthOf);
+      under = labelsUnder(labels, (width - left - right) / count, letters);
     }
     const written = writeTicks(scale.ticks).map((text) => (unit !== undefined && isSign(unit) ? withUnit(text, unit) : text));
     const frame = frameOf(is, count, scale, { left, top, width: Math.max(10, width - left - right), height: Math.max(40, height - top - under.height - 8) });
@@ -60,7 +67,7 @@ export function Plot({ chart, inks, shown, lit, height }: Props) {
     return under.labels
       .toReversed()
       .map(({ at: place, lines }) => {
-        const half = under.slanted ? 0 : Math.max(...lines.map(lengthOf)) / 2;
+        const half = under.slanted ? 0 : Math.max(...lines.map(letters)) / 2;
         return { at: place, lines, half, x: Math.max(half, Math.min(width - half, frame.x(place))) };
       })
       .filter(({ x, half }) => {
@@ -91,9 +98,10 @@ export function Plot({ chart, inks, shown, lit, height }: Props) {
     setRead(true);
     setAt(Math.max(0, Math.min(count - 1, to)));
   };
+  const lines = useMemo(() => new Set(chart.series.flatMap((one, which) => (one.line === true ? [which] : []))), [chart]);
   const nothing = Math.max(scale.low, Math.min(scale.high, 0));
   const rows = shown.map((which) => ({ which, name: chart.series[which]?.name ?? '', text: now === null ? '' : said(chart.series[which], now) }));
-  const total = now === null || !isStacked || rows.length < 2 ? null : totalOf(shown.flatMap((which) => chart.series[which] ?? []), now);
+  const total = now === null || !isStacked || rows.length < 2 ? null : totalOf(shown.flatMap((which) => (chart.series[which]?.line === true ? [] : (chart.series[which] ?? []))), now);
   return (
     <div
       ref={box}
@@ -125,10 +133,10 @@ export function Plot({ chart, inks, shown, lit, height }: Props) {
         )}
         {now !== null && is === 'bar' && <rect className="lit" x={frame.x(now) - frame.slot / 2} y={frame.top} width={Math.max(1, frame.slot)} height={frame.height} />}
         {now !== null && is === 'line' && <line className="hair" x1={frame.x(now)} x2={frame.x(now)} y1={frame.top} y2={frame.top + frame.height} />}
-        <Marks is={is} isStacked={isStacked} reached={reached} shown={shown} inks={inks} frame={frame} nothing={nothing} lit={lit} />
+        <Marks is={is} lines={lines} isStacked={isStacked} reached={reached} shown={shown} inks={inks} frame={frame} nothing={nothing} lit={lit} />
         {now !== null &&
-          is === 'line' &&
           shown.map((which, index) => {
+            if (is !== 'line' && !lines.has(which)) return null;
             const reach = reached[index]?.[now];
             return reach === null || reach === undefined ? null : <circle key={which} className="dot" cx={frame.x(now)} cy={frame.y(reach.to)} r={4.5} fill={inks[which]?.color} />;
           })}
@@ -152,7 +160,7 @@ export function Plot({ chart, inks, shown, lit, height }: Props) {
           );
         })}
       </svg>
-      {now !== null && <Told label={labels[now] ?? ''} x={frame.x(now)} aside={is === 'bar' ? frame.slot / 2 : 0} width={width} rows={rows} inks={inks} is={is} total={total} />}
+      {now !== null && <Told label={labels[now] ?? ''} x={frame.x(now)} aside={is === 'bar' ? frame.slot / 2 : 0} width={width} rows={rows} inks={inks} is={is} lines={lines} total={total} />}
       <span className="sr-only" role="status">
         {now !== null && isRead ? `${labels[now]}: ${rows.map(({ name, text }) => (rows.length === 1 ? text : `${name} ${text}`)).join(', ')}${total === null ? '' : `, in all ${total}`}` : ''}
       </span>
@@ -160,11 +168,10 @@ export function Plot({ chart, inks, shown, lit, height }: Props) {
   );
 }
 
-/** What stands at the number itself, and needs no line of its own above the axis. */
-const isSign = (unit: string): boolean => /^[%°×]/.test(unit);
-
 interface MarksProps {
   is: Chart['is'];
+  /** The series that are lines over the bars. */
+  lines: ReadonlySet<number>;
   isStacked: boolean;
   reached: (Reach | null)[][];
   shown: number[];
@@ -175,12 +182,26 @@ interface MarksProps {
 }
 
 /** The lines and bars. They stay as they are while the pointer moves over them. */
-const Marks = memo(function Marks({ is, isStacked, reached, shown, inks, frame, nothing, lit }: MarksProps) {
-  return reached.map((row, index) => {
-    const which = shown[index] ?? 0;
+const Marks = memo(function Marks({ is, lines: over, isStacked, reached, shown, inks, frame, nothing, lit }: MarksProps) {
+  const bars = shown.filter((which) => !over.has(which));
+  // What compares lies over what is compared.
+  const all = reached.map((row, index) => ({ row, which: shown[index] ?? 0 })).sort((one, other) => Number(over.has(one.which)) - Number(over.has(other.which)));
+  return all.map(({ row, which }) => {
     const ink = inks[which];
     const faint = lit !== null && lit !== which ? 'faint' : '';
-    if (is === 'bar') return <path key={which} className={faint} fill={ink?.color} fillOpacity={ink?.broken === true ? 0.5 : 1} d={barsOf(row, index, shown.length, isStacked, frame)} />;
+    if (over.has(which)) {
+      const { line, alone } = linesOf(row, frame);
+      return (
+        <g key={which} className={faint}>
+          <path className="run under" d={line} />
+          <path className="run" stroke={ink?.color} d={line} />
+          {alone.map((at) => (
+            <circle key={at} className="dot" cx={frame.x(at)} cy={frame.y(row[at]?.to ?? 0)} r={3.5} fill={ink?.color} />
+          ))}
+        </g>
+      );
+    }
+    if (is === 'bar') return <path key={which} className={faint} fill={ink?.color} fillOpacity={ink?.broken === true ? 0.5 : 1} d={barsOf(row, bars.indexOf(which), bars.length, isStacked, frame)} />;
     // From below nothing the wash under a line would hang in the air.
     const based = isStacked ? row : row.map((reach) => (reach === null ? null : { ...reach, from: nothing }));
     const { line, area, alone } = linesOf(based, frame);
@@ -205,11 +226,12 @@ interface ToldProps {
   rows: { which: number; name: string; text: string }[];
   inks: Ink[];
   is: Chart['is'];
+  lines: ReadonlySet<number>;
   total: string | null;
 }
 
 /** The values at one place, beside it on the side that has more room. */
-function Told({ label, x, aside, width, rows, inks, is, total }: ToldProps) {
+function Told({ label, x, aside, width, rows, inks, is, lines, total }: ToldProps) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (box.current === null) return;
@@ -226,7 +248,7 @@ function Told({ label, x, aside, width, rows, inks, is, total }: ToldProps) {
           {rows.map(({ which, name, text }) => (
             <tr key={which}>
               <td>
-                <Key ink={inks[which]} is={is} />
+                <Key ink={inks[which]} is={lines.has(which) ? 'line' : is} />
                 {name}
               </td>
               <td>{text}</td>
@@ -270,21 +292,4 @@ function useWidth() {
     return () => watch.disconnect();
   }, []);
   return [box, width] as const;
-}
-
-let pen: CanvasRenderingContext2D | null | undefined;
-const lengths = new Map<string, number>();
-
-/** How long words are in a chart's letters. */
-function lengthOf(text: string): number {
-  const before = lengths.get(text);
-  if (before !== undefined) return before;
-  if (pen === undefined) {
-    pen = typeof CanvasRenderingContext2D === 'undefined' ? null : document.createElement('canvas').getContext('2d');
-    if (pen !== null) pen.font = `12px ${getComputedStyle(document.body).fontFamily}`;
-  }
-  const length = pen?.measureText(text).width ?? text.length * 6.4;
-  if (lengths.size > 5000) lengths.clear();
-  lengths.set(text, length);
-  return length;
 }

@@ -18,11 +18,14 @@ export function Tips() {
     };
     const show = (event: Event) => {
       const target = event.target instanceof Element ? event.target : null;
-      const on = target?.closest('[data-tip]') ?? (event.type === 'focusin' ? target?.querySelector(':scope > [data-tip]') : null) ?? null;
+      const cut = target?.closest<HTMLElement>('[data-cut]');
+      // What is cut off is seen whole by whoever points at it.
+      const isCut = cut !== null && cut !== undefined && [cut, ...cut.querySelectorAll<HTMLElement>('.words, .open, small')].some((one) => one.scrollWidth > one.clientWidth + 1 && getComputedStyle(one).overflow !== 'visible');
+      const on = target?.closest('[data-tip]') ?? (event.type === 'focusin' ? target?.querySelector(':scope > [data-tip]') : null) ?? (isCut ? cut : null) ?? null;
       if (on === shown) return;
       hide();
       if (on === null) return;
-      box.textContent = on.getAttribute('data-tip');
+      box.textContent = on.getAttribute('data-tip') ?? (on as HTMLElement).innerText.replace(/\n+/g, '\n');
       box.showPopover();
       shown = on;
       const at = on.getBoundingClientRect();
@@ -39,13 +42,18 @@ export function Tips() {
     document.addEventListener('focusin', show);
     document.addEventListener('focusout', hide);
     document.addEventListener('keydown', byKey);
-    document.addEventListener('scroll', hide, { capture: true, passive: true });
+    // A menu that hangs from a button would stay where it was while that is scrolled away.
+    const scrolled = (event: Event) => {
+      hide();
+      for (const menu of document.querySelectorAll<HTMLElement>('.menu:popover-open')) if (event.target instanceof Node && !menu.contains(event.target)) menu.hidePopover();
+    };
+    document.addEventListener('scroll', scrolled, { capture: true, passive: true });
     return () => {
       document.removeEventListener('pointerover', show);
       document.removeEventListener('focusin', show);
       document.removeEventListener('focusout', hide);
       document.removeEventListener('keydown', byKey);
-      document.removeEventListener('scroll', hide, { capture: true });
+      document.removeEventListener('scroll', scrolled, { capture: true });
     };
   }, []);
   return <div id="tip" ref={tip} popover="manual" aria-hidden="true" />;

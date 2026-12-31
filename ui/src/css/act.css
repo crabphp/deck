@@ -1,15 +1,15 @@
 /* What has to be answered first. */
 .dialog {
   width: min(480px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
-  border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); box-shadow: var(--shadow-over);
+  border: 1px solid var(--line); border-radius: 14px; background: var(--raised); color: var(--text); box-shadow: var(--shadow-over);
 }
 .dialog.wide { width: min(720px, calc(100vw - 24px)); }
-.dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.dialog::backdrop { background: light-dark(rgb(23 23 27 / 32%), rgb(0 0 0 / 60%)); }
 .dialog[open] { animation: rise 0.14s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 .dialog > .inside { display: grid; gap: 16px; padding: 20px 22px 0; }
 .inside > .head { display: flex; align-items: flex-start; gap: 12px; }
-.inside > .head > h2 { flex: 1; min-width: 0; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.inside > .head > h2 { flex: 1; min-width: 0; font-size: 16.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .inside > .head > .plain { margin: -3px -6px 0 0; }
 .dialog .text { margin-top: -8px; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
 .dialog .trouble { padding: 12px 0 0; }
@@ -25,7 +25,7 @@
 /* The answers stay in sight in a long one. The first is what it is for, and stands at the end where a dialog's is looked for. */
 .answers {
   position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 8px;
-  margin: 4px -22px 0; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--card);
+  margin: 4px -22px 0; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--raised);
 }
 .form > .answers { margin-top: 20px; }
 @media (pointer: coarse) {
@@ -36,9 +36,68 @@
   .answers > .button { flex: 1 1 auto; }
 }
 
+/* Everything by a few letters of its name. */
+.dialog.palette { width: min(620px, calc(100vw - 32px)); margin-top: 12vh; overflow: hidden; }
+.palette > .inside { display: flex; flex-direction: column; gap: 0; max-height: min(560px, 76vh); padding: 0; }
+.palette > .inside > .head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.palette .q { display: flex; flex: none; align-items: center; gap: 10px; height: 52px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--line); }
+.palette .q > .mark, .palette .q > .spin { color: var(--muted); }
+.palette .q > input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--strong); font-size: 16px; }
+.palette .q > input::placeholder { color: var(--muted); opacity: 1; }
+.results { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px; }
+.results h3 { padding: 9px 10px 4px; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.result { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+.result > .mark { margin: 0 3px; color: var(--muted); }
+.result > img { flex: none; width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
+.result > .words { flex: 1; min-width: 0; overflow: hidden; color: var(--strong); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.result small { margin-inline-start: 8px; color: var(--muted); font-size: 13px; font-weight: 400; }
+.result[aria-selected='true'] { background: var(--press); }
+.result mark { background: none; color: var(--accent); font-weight: 600; }
+.palette footer { display: flex; flex: none; gap: 16px; padding: 9px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+.palette footer kbd { margin-inline-end: 3px; }
+.shortcuts > div { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 5px 0; }
+.shortcuts dd { display: flex; gap: 4px; }
+.naming { display: grid; gap: 16px; }
+
+/* From the bottom of a phone, where a thumb is. */
+@media (max-width: 760px) {
+  .dialog.palette { width: 100vw; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
+  .palette > .inside { height: 100%; max-height: none; }
+  .palette .q { height: 58px; }
+  .palette .q > .plain { width: 44px; height: 44px; }
+  .palette footer { display: none; }
+  .result { min-height: 50px; font-size: 15px; }
+  .dialog.sheet { width: 100%; max-width: none; max-height: 86dvh; margin: auto 0 0; border: 0; border-radius: 18px 18px 0 0; overflow: hidden; }
+  .dialog.sheet[open] { display: flex; animation: up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .sheet > .inside { display: flex; flex: 1; flex-direction: column; gap: 0; min-height: 0; padding: 0; }
+  .sheet > .inside > .head { flex: none; padding: 12px 8px 4px 18px; align-items: center; }
+  .sheet > .inside > .head > .plain { margin: 0; }
+  .sheet-body, .sheet .side.all { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 4px 18px 18px; }
+  .sheet .answers { position: static; flex: none; flex-wrap: nowrap; gap: 10px; margin: 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); }
+  .sheet .answers > .main { flex: 1; }
+  .sheet .answers > .button:not(.main) { flex: none; }
+}
+@keyframes up { from { transform: translateY(100%); } }
+.boxed h3 { margin: 16px 0 8px; font-size: 14px; }
+.boxes { display: flex; flex-wrap: wrap; gap: 8px; }
+.boxed > .boxes:first-child { margin-top: 16px; }
+.boxes > button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 13px; border: 1px solid var(--edge-control); border-radius: 20px;
+  background: none; color: var(--text); font-size: 14px; font-weight: 500;
+}
+.boxes small { color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.boxes .mark { width: 15px; height: 15px; }
+.boxes > button[aria-pressed='true'] { border-color: var(--ring); background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 1px var(--ring); }
+.boxes > button:focus-visible { border-radius: 20px; }
+.sheet-more { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--line); }
+:is(.sheet-more, .account) .choice { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0; border: 0; background: none; color: var(--text); font-size: 15px; text-align: start; }
+:is(.sheet-more, .account) .choice > .mark { color: var(--muted); }
+
 /* What was done, and what goes on. */
-.corner { position: fixed; z-index: 30; inset-inline-end: 20px; bottom: 20px; display: grid; gap: 8px; width: min(380px, calc(100vw - 24px)); pointer-events: none; }
-.corner > .told { display: grid; gap: 8px; }
+.corner { position: fixed; z-index: 30; inset-inline-start: calc(var(--side) + 20px); bottom: 62px; display: grid; gap: 8px; justify-items: start; width: min(380px, calc(100vw - 24px)); pointer-events: none; }
+.slim > .corner { inset-inline-start: 76px; }
+.corner > .told { display: grid; gap: 8px; justify-items: start; }
+.corner > .runs { width: min(380px, 100%); }
 .corner > .told:empty { display: none; }
 .tells {
   display: flex; align-items: flex-start; gap: 10px; padding: 11px 8px 11px 14px; pointer-events: auto; max-height: 50vh; overflow: auto;
@@ -57,8 +116,11 @@
 .tells summary { color: var(--muted); cursor: pointer; }
 .tells ul { margin-top: 4px; }
 .tells li { padding: 3px 0; color: var(--text); }
-@media (max-width: 640px) {
-  .corner { inset-inline: 12px; bottom: 12px; width: auto; }
+@media (max-width: 760px) {
+  .corner, .slim > .corner { inset-inline: 16px; top: 62px; bottom: auto; justify-items: center; width: auto; }
 }
-/* It never lies over what saves a form or acts on the chosen rows. */
-body:has(.savebar, .chosen) .corner { bottom: 84px; }
+/* What went well is said in passing, in a dark line. */
+.tells.good:not(.runs) { align-items: center; padding: 6px 8px 6px 13px; border-color: transparent; border-radius: 11px; background: light-dark(#1d1d21, #2c2c32); color: #f4f4f6; font-size: 13.5px; font-weight: 500; }
+.tells.good:not(.runs) > .mark { width: 17px; height: 17px; margin: 0; color: #7fdca4; }
+.tells.good:not(.runs) > .plain { margin: 0; color: #b9b9c2; }
+.tells.good:not(.runs) > .plain:hover { background: rgb(255 255 255 / 12%); color: #fff; }

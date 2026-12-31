@@ -1,12 +1,12 @@
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Asked } from '../answer';
-import type { ChartBlock, RelatedBlock, StatsBlock, TableBlock } from '../protocol';
+import type { ChartBlock, RelatedBlock, StatsBlock, TableBlock, TalkBlock } from '../protocol';
 import { isEnded } from '../session';
 import { heightOf, keepHeight } from './heights';
 import { onAll } from './print';
 import { WhereContext } from './where';
 
-export type PartBlock = TableBlock | RelatedBlock | StatsBlock | ChartBlock;
+export type PartBlock = TableBlock | RelatedBlock | StatsBlock | ChartBlock | TalkBlock;
 
 interface Around {
   /** Whether it is near enough to be seen for its questions to be worth asking. */
@@ -45,7 +45,8 @@ export function Part({ block, guess, bones, children }: { block: PartBlock; gues
         setNear(isNear);
         if (isNear) setSeen(true);
       },
-      { rootMargin: `${AHEAD}px` },
+      // What scrolls is the screen and not the window, and only of that is the room beneath counted.
+      { root: box.closest('[data-scroller], [data-scrolls]'), rootMargin: `${AHEAD}px` },
     );
     watch.observe(box);
     return () => watch.disconnect();

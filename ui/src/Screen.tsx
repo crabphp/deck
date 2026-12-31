@@ -1,27 +1,33 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { Acting } from './act/Acting';
-import { Acts } from './act/Acts';
+import { Acts, alsoOf } from './act/Acts';
 import { finish } from './act/doing';
+import { OpenAct } from './act/OpenAct';
 import { PageContext } from './act/page';
 import { go, goBack, isHeld, kept, lastAt, linkTo, useQuery } from './address';
 import { useAnswer } from './answer';
 import { send } from './api';
 import { Cards } from './blocks/Blocks';
+import { ValueText } from './blocks/Value';
+import { Changes } from './form/Changes';
 import { Form, type Saved } from './form/Form';
-import { Icons, MarkOf } from './Marks';
+import { Icons } from './Marks';
 import { Filters } from './list/Filters';
 import { changed, filterName } from './list/query';
 import { filtersOf, WhereContext, whereOf } from './part/where';
+import { say, type Crumbs } from './parts/crumbs';
 import { Trouble } from './parts/Trouble';
-import { useNarrow } from './parts/narrow';
-import type { Done, FormStart, MenuItem, Screen as Answer } from './protocol';
+import { useNarrow, usePhone } from './parts/narrow';
+import type { Done, Filter, FormStart, Head, List, MenuItem, Row, Screen as Answer } from './protocol';
 
 /**
  * Asks for one screen and draws it. It is made anew for each address, so no answer is drawn at another.
  *
  * @param from The list above it in the menu, to go back to.
+ * @param peek Given where it is a look at a row beside its list.
  */
-export function Screen({ path, from, panel }: { path: string; from: MenuItem | undefined; panel: string }) {
+export function Screen({ path, from, panel, peek }: { path: string; from: MenuItem | undefined; panel: string; peek?: Peeked }) {
   // A page that is about no row is narrowed by its address, as a list is.
   const query = useQuery();
   const filters = path.startsWith('/p/') ? filtersOf(query) : '';
@@ -32,23 +38,27 @@ export function Screen({ path, from, panel }: { path: string; from: MenuItem | u
   const number = useMemo(() => (isForm ? ++forms : 0), [isForm, answer]);
   if (error !== null) {
     const isWrong = filters !== '' && error.status >= 400 && error.status < 500 && error.status !== 404;
+    if (peek !== undefined) {
+      const isGone = error.status === 404 || error.status === 403;
+      return <Trouble mark={isGone ? 'search' : 'warning'} title={isGone ? 'There is nothing here' : 'This could not be loaded'} message={error.message} again={isGone ? undefined : () => again()} />;
+    }
     return <NotShown panel={panel} from={from} error={error} again={() => again()} without={isWrong ? path : undefined} />;
   }
   if (answer === null) {
-    return (
+    const bones = (
       <>
         <div className="heading">
-          {from !== undefined && <Crumb to={from} />}
           <span className="bone" />
         </div>
         <Bones />
       </>
     );
+    return peek === undefined ? <Page>{bones}</Page> : <div className="peek-body">{bones}</div>;
   }
   return (
     <WhereContext value={where}>
       <Icons icons={answer.icons}>
-        <Drawn key={number} path={path} filters={filters} screen={answer} from={from} panel={panel} again={() => again()} />
+        <Drawn key={number} path={path} filters={filters} screen={answer} from={from} panel={panel} peek={peek} again={() => again()} />
       </Icons>
     </WhereContext>
   );
@@ -66,8 +76,8 @@ function rowOf(path: string): { resource: string; key: string | undefined } {
 export function NotShown({ panel, from, error, again, without }: { panel: string; from?: MenuItem | undefined; error: { status: number; message: string }; again: () => void; without?: string | undefined }) {
   const isGone = error.status === 404 || error.status === 403;
   return (
-    <>
-      <Title text={isGone ? 'Not found' : 'Not shown'} from={from} panel={panel} />
+    <Page>
+      <Title text={isGone ? 'Not found' : 'Not shown'} trail={from === undefined ? [] : [{ label: from.label, to: lastAt(from.to) }]} panel={panel} />
       <div className="card">
         <Trouble mark={isGone ? 'search' : 'warning'} title={isGone ? 'There is nothing here' : 'This could not be loaded'} message={error.message} again={isGone || without !== undefined ? undefined : again}>
           {without !== undefined && (
@@ -82,32 +92,110 @@ export function NotShown({ panel, from, error, again, without }: { panel: string
           )}
         </Trouble>
       </div>
-    </>
+    </Page>
   );
 }
 
-export function Drawn({ path = '', filters = '', screen, from, panel, again = () => {} }: { path?: string; filters?: string; screen: Answer; from?: MenuItem | undefined; panel: string; again?: () => void }) {
+/** What of a screen is drawn beside its list, where the list itself may say more of the row. */
+export interface Peeked {
+  list: List;
+  row: Row | undefined;
+}
+
+export function Drawn({ path = '', filters = '', screen, from, panel, peek, again = () => {} }: { path?: string; filters?: string; screen: Answer; from?: MenuItem | undefined; panel: string; peek?: Peeked | undefined; again?: () => void }) {
   const isPage = path.startsWith('/p/');
   const { resource, key } = rowOf(path);
   // A part's place says which part of the page it is, and the page's own only the page.
   const place = isPage ? whereOf(path, filters).place : { resource };
-  const targets = useMemo(() => (key === undefined ? [] : [{ key, name: screen.title }]), [key, screen.title]);
+  const { form, actions, head } = screen;
+  const name = head?.title ?? screen.title;
+  const targets = useMemo(() => (key === undefined ? [] : [{ key, name }]), [key, name]);
   const isNarrow = useNarrow();
   const beside = screen.blocks.filter((block) => block.is === 'aside');
   const main = screen.blocks.filter((block) => block.is !== 'aside');
+  // One that stands open is written in at the foot, and needs no button.
+  const open = form === undefined ? actions.find((act) => act.open === true && act.off !== true) : undefined;
+  const buttons = actions.filter((act) => act !== open);
+  const isEdit = form?.key !== undefined;
+  const changes = isEdit && head !== undefined && <Changes head={head} blocks={screen.blocks} />;
   const body = (
-    <div className={beside.length === 0 ? '' : 'beside'}>
+    <div className={(beside.length === 0 && !changes) || peek !== undefined ? '' : 'beside'}>
       <div className="stack">
-        <Cards blocks={main} isGrid={isPage} />
+        <Cards blocks={peek === undefined ? main : [...main, ...beside]} isGrid={isPage} />
       </div>
-      {beside.length > 0 && (
+      {peek === undefined && (beside.length > 0 || changes) && (
         <div className="stack">
+          {changes}
           <Cards blocks={beside} />
         </div>
       )}
     </div>
   );
-  const { form, actions } = screen;
+  const acts = (
+    <Acts acts={buttons} at="page" targets={targets} main={key !== undefined && form === undefined && open === undefined} most={peek !== undefined ? 3 : isNarrow ? 2 : 4} also={peek === undefined ? [] : alsoOf(peek.list, peek.row, actions, name)} />
+  );
+  const composer = open !== undefined && <OpenAct key={`${open.name} ${key ?? ''}`} act={open} targets={targets} place={place} />;
+  const set = (filter: Filter, value: string | null) => {
+    const next = changed(filters, { [filterName(filter)]: value ?? '' });
+    // The parts keep their own order and filters, but begin again at their first rows: a cursor belongs to one set of them.
+    const lists = Object.fromEntries(Object.entries(kept().lists ?? {}).map(([id, list]) => [id, { query: changed(list.query ?? '', {}) }]));
+    go(`${path}?${next}`, { state: { lists } });
+  };
+  const asks = screen.filters ?? [];
+  // One that is always set to something stands beside the title. Several stay in reach while one reads down.
+  const isInHead = asks.length === 1 && asks[0]?.kept === true;
+  const narrows = asks.length > 0 && (
+    <div className={isInHead ? 'narrowed' : 'narrows'} role="group" aria-label="What this page shows">
+      <Filters filters={asks} whose={place} set={set} />
+    </div>
+  );
+  const inside = () => {
+    if (peek !== undefined) {
+      return (
+        <>
+          <div className="peek-body" data-scrolls>
+            <Hero title={screen.title} head={head} level="h2" />
+            {(buttons.length > 0 || peek.row !== undefined) && <div className="do">{acts}</div>}
+            {body}
+          </div>
+          {composer}
+        </>
+      );
+    }
+    const trail = [...(from === undefined ? [] : [{ label: from.label, to: lastAt(from.to) }]), ...(isEdit && head !== undefined ? [{ label: head.title, to: pageOf(form) }] : [])];
+    const title = (
+      <Title text={screen.title} crumb={isEdit ? 'Edit' : undefined} says={screen.text} trail={trail} panel={panel} head={form === undefined ? head : undefined} beside={isInHead && narrows}>
+        {buttons.length > 0 && acts}
+      </Title>
+    );
+    if (form !== undefined) {
+      return (
+        <Form
+          isScreen
+          start={form}
+          blocks={screen.blocks}
+          save={(saved) => save(form, saved)}
+          done={(answer) => {
+            finish(answer, true);
+            if (answer.to === undefined) again();
+          }}
+          cancel={() => goBack(form.key === undefined ? listOf(form) : pageOf(form))}
+          {...(isEdit ? { discard: again } : {})}
+          title={title}
+        >
+          {body}
+        </Form>
+      );
+    }
+    return (
+      <Page>
+        {title}
+        {!isInHead && narrows}
+        {body}
+        {composer}
+      </Page>
+    );
+  };
   return (
     <Acting
       place={place}
@@ -116,43 +204,17 @@ export function Drawn({ path = '', filters = '', screen, from, panel, again = ()
         if (form !== undefined && answer.to === undefined && !isHeld()) again();
       }}
     >
-      <PageContext value={targets}>
-        <Title text={screen.title} says={screen.text} from={from} panel={panel}>
-          {actions.length > 0 && <Acts acts={actions} at="page" targets={targets} main={key !== undefined && form === undefined} most={isNarrow ? 2 : 4} />}
-        </Title>
-        {screen.filters !== undefined && screen.filters.length > 0 && (
-          <div className="narrows" role="group" aria-label="What this page shows">
-            <Filters
-              filters={screen.filters}
-              whose={place}
-              set={(filter, value) => {
-                const next = changed(filters, { [filterName(filter)]: value ?? '' });
-                // The parts keep their own order and filters, but begin again at their first rows: a cursor belongs to one set of them.
-                const lists = Object.fromEntries(Object.entries(kept().lists ?? {}).map(([id, list]) => [id, { query: changed(list.query ?? '', {}) }]));
-                go(`${path}?${next}`, { state: { lists } });
-              }}
-            />
-          </div>
-        )}
-        {form === undefined ? (
-          body
-        ) : (
-          <Form
-            isScreen
-            start={form}
-            blocks={screen.blocks}
-            save={(saved) => save(form, saved)}
-            done={(answer) => {
-              finish(answer, true);
-              if (answer.to === undefined) again();
-            }}
-            cancel={() => goBack(form.key === undefined ? listOf(form) : pageOf(form))}
-          >
-            {body}
-          </Form>
-        )}
-      </PageContext>
+      <PageContext value={targets}>{inside()}</PageContext>
     </Acting>
+  );
+}
+
+/** A screen that is read from its top to its end, and scrolled within itself. */
+export function Page({ children }: { children: ReactNode }) {
+  return (
+    <div className="page" data-scroller>
+      <div className="inner">{children}</div>
+    </div>
   );
 }
 
@@ -163,39 +225,88 @@ const pageOf = (form: FormStart): string => `${listOf(form)}/${encodeURIComponen
 const save = (form: FormStart, { opened, ...saved }: Saved): Promise<Done> =>
   form.key === undefined ? send<Done>(listOf(form), 'POST', saved) : send<Done>(pageOf(form), 'PATCH', { ...saved, opened });
 
+interface TitleProps {
+  text: string;
+  /** What it is called in the bar, where what leads to it says the rest. */
+  crumb?: string | undefined;
+  says?: string | undefined;
+  /** What leads to it. */
+  trail?: Crumbs['trail'];
+  panel: string;
+  head?: Head | undefined;
+  /** How many rows a list has in all. */
+  total?: number | undefined;
+  /** Whether it is the head of a list, whose buttons stand in the bar on a phone. */
+  isList?: boolean;
+  beside?: ReactNode;
+  children?: ReactNode;
+}
+
 /** The screen's heading. A new screen is told to a screen reader by going to it. */
-export function Title({ text, says, from, panel, children }: { text: string; says?: string | undefined; from?: MenuItem | undefined; panel: string; children?: ReactNode }) {
+export function Title({ text, crumb, says, trail = [], panel, head, total, isList = false, beside, children }: TitleProps) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const isPhone = usePhone();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const way = JSON.stringify(trail);
   useEffect(() => {
     document.title = `${text} · ${panel}`;
+    say({ trail: JSON.parse(way) as Crumbs['trail'], text: crumb ?? text });
+    return () => say(null);
+  }, [text, crumb, way, panel]);
+  useEffect(() => {
     const { activeElement } = document;
     if (activeElement === null || activeElement === document.body || activeElement.closest('nav') !== null) {
       heading.current?.focus({ preventScroll: true });
     }
-  }, [text, panel]);
+  }, [text]);
+  useLayoutEffect(() => setSlot(isPhone && isList ? document.getElementById('top-acts') : null), [isPhone, isList]);
+  const acts = children && <div className="acts">{children}</div>;
   return (
-    <div className="heading">
-      {from !== undefined && <Crumb to={from} />}
+    <div className={`heading ${isList ? 'of-list' : ''} ${head === undefined ? '' : 'of-row'}`}>
       <div className="line">
-        <div>
-          <h1 ref={heading} tabIndex={-1}>
-            {text}
-          </h1>
-          {says !== undefined && <p>{says}</p>}
-        </div>
-        {children && <div className="acts">{children}</div>}
+        {head === undefined ? (
+          <div>
+            <h1 ref={heading} tabIndex={-1}>
+              {text}
+            </h1>
+            {total !== undefined && <span className="total">{total.toLocaleString('en')}</span>}
+            {says !== undefined && <p>{says}</p>}
+          </div>
+        ) : (
+          <Hero title={text} head={head} level="h1" heading={heading} />
+        )}
+        {beside}
+        {slot === null ? acts : createPortal(children, slot)}
       </div>
     </div>
   );
 }
 
-/** The way back to the list, as it was left. */
-function Crumb({ to }: { to: MenuItem }) {
+/** A row's picture and name, with what is said right under them. */
+function Hero({ title, head, level: Level, heading }: { title: string; head: Head | undefined; level: 'h1' | 'h2'; heading?: RefObject<HTMLHeadingElement | null> }) {
   return (
-    <a className="crumb" {...linkTo(lastAt(to.to))}>
-      <MarkOf mark="back" />
-      {to.label}
-    </a>
+    <div className="hero">
+      {head?.picture !== undefined && <img src={head.picture} alt="" />}
+      <div>
+        <Level ref={heading} tabIndex={-1}>
+          {title}
+        </Level>
+        {head?.under !== undefined && (
+          <p className="under-name">
+            <ValueText value={head.under} />
+          </p>
+        )}
+        {head?.marks !== undefined && (
+          <p className="hero-marks">
+            {head.marks.map((mark, index) => (
+              <span key={index}>
+                <ValueText value={mark} />
+              </span>
+            ))}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 

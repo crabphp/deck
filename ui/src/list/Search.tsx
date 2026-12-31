@@ -4,9 +4,10 @@ import { MarkOf } from '../Marks';
 const PAUSE = 250;
 
 /**
+ * @param down Goes on to what was found.
  * @param change Called with `isMore` when it goes on from what was typed just before: a word is one step to go back over, not one for each pause in it.
  */
-export function Search({ value, placeholder, name, hint, change }: { value: string; placeholder: string; name: string; hint: boolean; change: (text: string, isMore: boolean) => void }) {
+export function Search({ value, placeholder, name, hint, change, down }: { value: string; placeholder: string; name: string; hint: boolean; change: (text: string, isMore: boolean) => void; down?: () => void }) {
   const [text, setText] = useState(value);
   const field = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -55,6 +56,11 @@ export function Search({ value, placeholder, name, hint, change }: { value: stri
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
           if (event.key === 'Enter') send(text);
+          if (event.key === 'ArrowDown' && down !== undefined) {
+            event.preventDefault();
+            down();
+          }
+          if (event.key === 'Escape' && text === '') event.currentTarget.blur();
           if (event.key === 'Escape' && text !== '') {
             event.preventDefault();
             setText('');

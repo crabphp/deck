@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ChangeEvent, type ReactNode } from 'react';
 import { textOf, useField, useHidden, type Field } from '../form/context';
 import { Wrong } from '../form/Form';
+import { IconOf } from '../Marks';
 import type { DateBlock, DateTimeBlock, MarkdownBlock, RadioBlock, RepeaterBlock, SelectBlock, TextareaBlock, TextInputBlock, ToggleBlock, UploadBlock } from '../protocol';
 import { Choose } from './Choose';
 
@@ -53,11 +54,15 @@ export function Labelled({ block, field, hint, foot, isGroup = false, children }
   );
 }
 
+/** What may have as many letters as this is a text and no line. */
+const LONG = 1000;
+
 /** How many letters there are, once they come near to how many there may be. What is too long is not cut off: that would lose the end of something pasted. */
 export function Letters({ text, max }: { text: string; max: number | undefined }) {
-  if (max === undefined || text.length < max * 0.8) return null;
+  if (max === undefined) return null;
   const count = [...text].length;
-  if (count < max * 0.8) return null;
+  // Of a long text it is always said, and of a line only once it matters.
+  if (count < max * 0.8 && max < LONG) return null;
   return (
     <small className={`letters ${count > max ? 'over' : ''}`}>
       <span className="sr-only">Letters: </span>
@@ -153,7 +158,7 @@ export function Radio({ block }: { block: RadioBlock }) {
   if (useHidden(block.id)) return null;
   return (
     <Labelled block={block} field={field} isGroup>
-      <div className={`radios ${block.inline === true ? 'beside-each-other' : ''}`}>
+      <div className={`radios ${block.inline === true ? 'beside-each-other' : ''} ${block.cards === true ? 'boxed-choices' : ''}`}>
         {block.options.map((option, index) => (
           <label key={option.value} className="check">
             <input
@@ -166,7 +171,11 @@ export function Radio({ block }: { block: RadioBlock }) {
               aria-invalid={field.attributes['aria-invalid']}
               onChange={() => field.change(option.value)}
             />
-            <span>{option.label}</span>
+            <span className="chosen-by">
+              {option.icon !== undefined && <IconOf name={option.icon} className={option.ink === undefined ? '' : `ink-${option.ink}`} />}
+              <span>{option.label}</span>
+              {option.text !== undefined && <small>{option.text}</small>}
+            </span>
           </label>
         ))}
       </div>
@@ -178,7 +187,7 @@ export function Toggle({ block }: { block: ToggleBlock }) {
   const field = useField(block);
   if (useHidden(block.id)) return null;
   return (
-    <div className="field" data-path={field.path}>
+    <div className="field switched" data-path={field.path}>
       <label className="check">
         <input {...field.attributes} className="switch" type="checkbox" role="switch" checked={field.value === true} onChange={(event) => field.change(event.target.checked)} />
         <span>{block.label}</span>

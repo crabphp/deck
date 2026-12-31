@@ -74,9 +74,9 @@ describe('a page of parts', () => {
     await comeIntoView();
     await last().answer(read<Stats>('stats'));
     // One that always has a value has no "any" and no cross.
-    expect([...page.querySelectorAll('.narrows option')].map((option) => option.textContent)).not.toContain('Any');
-    expect(page.querySelector('.narrows .off')).toBeNull();
-    await type(page.querySelector('.narrows select'), '7');
+    expect([...page.querySelectorAll('.narrowed button, .narrows button')].map((one) => one.textContent)).not.toContain('Clear');
+    expect(page.querySelector('[aria-label="Remove the filter Window"]')).toBeNull();
+    await press([...page.querySelectorAll('[aria-label="What this page shows"] .segments button')].find((one) => one.textContent === '7 days'));
     expect(here()).toBe('/p/growth?filter[window]=7');
     expect(of('0').at(-1)?.path).toBe('/api/part?page=growth&on[window]=7&id=0');
     expect(page.textContent).toContain('USD 1,204.50');
@@ -194,7 +194,7 @@ describe('a chart', () => {
 
   it('has a filter of its own, which is not in the address', async () => {
     const page = await start(read<Chart>('chart-bars'));
-    await type(page.querySelector('.filled select'), '14');
+    await press([...page.querySelectorAll('.filled .segments button, .filled .choice input')].find((one) => one.textContent?.includes('14') || (one as HTMLInputElement).name === 'filter-days'));
     expect(last().path).toBe('/api/part?page=growth&id=1&filter[days]=14');
     expect(here()).toBe('/p/growth');
   });
@@ -212,7 +212,7 @@ describe('a filter that searches', () => {
     const page = await open('/p/growth?filter[window]=7', screen([{ is: 'related', id: '3', title: 'Rooms' }]));
     await comeIntoView();
     await last().answer(read<List>('list-searching'));
-    expect(page.textContent).toContain('Host: ada (ada@example.com)');
+    expect(page.textContent).toContain('Hostada (ada@example.com)');
     const box = page.querySelectorAll('.finds')[1];
     await act(async () => void box?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' })));
     await wait(10);

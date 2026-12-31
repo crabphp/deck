@@ -14,7 +14,10 @@ const read = <Kind,>(name: string): Kind => JSON.parse(readFileSync(`${import.me
 
 /** Each question the interface asked, answered when the test says so. */
 let asked: { path: string; answer: (body: unknown, status?: number) => Promise<void> }[] = [];
-const last = () => asked.at(-1) ?? expect.fail('Nothing was asked.');
+/** What is asked beside the rows is told apart: how many there are of each kind. */
+const isCount = ({ path }: { path: string }) => path.startsWith('/api/counts/');
+const last = () => asked.findLast((one) => !isCount(one)) ?? expect.fail('Nothing was asked.');
+const rowsAsked = () => asked.filter((one) => !isCount(one));
 const wait = (time: number) => act(async () => void (await vi.advanceTimersByTimeAsync(time)));
 const button = (page: Element, name: string) => {
   const found = [...page.querySelectorAll<HTMLElement>('button, a, select')].find((one) => (one.getAttribute('aria-label') ?? one.textContent) === name);
@@ -22,7 +25,16 @@ const button = (page: Element, name: string) => {
 };
 const press = (page: Element, name: string) => act(async () => button(page, name).click());
 const rows = (page: Element) => [...page.querySelectorAll('tbody tr')].map((row) => row.querySelector('a.open')?.textContent);
-const some = (change: Partial<List> = {}): List => ({ ...read<List>('list'), ...change });
+/** The list as PHP writes it, with a filter of each kind that is not in it. */
+const some = (change: Partial<List> = {}): List => {
+  const list = read<List>('list');
+  const plan = list.filters.find(({ name }) => name === 'plan') ?? expect.fail('There is no plan.');
+  return {
+    ...list,
+    filters: [plan, { is: 'yes-no', name: 'banned_at', label: 'Banned', value: null }, { is: 'toggle', name: 'no_games', label: 'Without games', value: null }],
+    ...change,
+  };
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -75,11 +87,11 @@ describe('a list', () => {
   it('keeps the old rows until the new ones are there, and uses only the last answer', async () => {
     const page = await open();
     const before = rows(page);
-    await press(page, 'Name');
+    await press(page, 'Player');
     expect(here()).toBe('/r/players?sort=name');
     expect(rows(page)).toEqual(before);
     const first = last();
-    await press(page, 'Name');
+    await press(page, 'Player');
     expect(here()).toBe('/r/players?sort=-name');
     await last().answer(some({ rows: some().rows.slice(0, 1), sort: '-name' }));
     await first.answer(some({ rows: [], sort: 'name' }));
@@ -93,7 +105,7 @@ describe('a list', () => {
     await type(field, 'a');
     await type(field, 'ad');
     await wait(249);
-    expect(asked).toHaveLength(1);
+    expect(rowsAsked()).toHaveLength(1);
     await wait(1);
     expect(last().path).toBe('/api/r/players?q=ad');
     await type(field, 'ada');
@@ -125,10 +137,10 @@ describe('a list', () => {
     await press(page, 'Remove the filter Plan');
     expect(here()).toBe('/r/players?filter[plan]=');
     await last().answer(some({ filters: some().filters.map((filter) => ({ ...filter, value: null })) }));
-    await type(button(page, 'Filter by Banned'), 'yes');
+    await act(async () => [...page.querySelectorAll<HTMLElement>('[aria-label="Filter by Banned"] label')].find((one) => one.textContent === 'Yes')?.querySelector('input')?.click());
     expect(here()).toBe('/r/players?filter[plan]=&filter[banned_at]=yes');
     await last().answer(some({ filters: some().filters.map((filter) => ({ ...filter, value: filter.is === 'yes-no' ? 'yes' : null })) }));
-    expect(page.textContent).toContain('Banned: Yes');
+    expect(page.textContent).toContain('BannedYes');
     await press(page, 'Remove the filter Banned');
     expect(here()).toBe('/r/players?filter[plan]=');
   });
@@ -137,12 +149,12 @@ describe('a list', () => {
     const page = await open('/r/players', some({ next: 'two', total: 2000 }));
     const many = some().rows.length;
     expect(page.querySelector('.foot')?.textContent).toContain(`1–${many} of 2,000`);
-    await press(page, 'Next');
+    await press(page, 'Next page');
     expect(here()).toBe('/r/players?after=two');
     await last().answer(some({ next: null, total: 2000 }));
     expect(page.querySelector('.foot')?.textContent).toContain(`${many + 1}–${many * 2} of 2,000`);
-    expect(button(page, 'Next').getAttribute('aria-disabled')).toBe('true');
-    await press(page, 'Previous');
+    expect(button(page, 'Next page').getAttribute('aria-disabled')).toBe('true');
+    await press(page, 'Previous page');
     expect(here()).toBe('/r/players');
   });
 
@@ -159,10 +171,10 @@ describe('a list', () => {
     const hidden = columns.findIndex((column) => column.off === true);
     const page = await open();
     const heads = (where: Element) => [...where.querySelectorAll('th')].map((head) => head.textContent);
-    expect([...page.querySelectorAll('.list .menu label')].map((label) => label.textContent)).toEqual(columns.map((column) => column.label));
+    expect([...page.querySelectorAll('[aria-label=Display] label')].map((label) => label.textContent)).toEqual(columns.map((column) => column.label));
     expect(heads(page)).toContain(columns[shown]?.label);
     expect(heads(page)).not.toContain(columns[hidden]?.label);
-    for (const index of [shown, hidden]) await act(async () => page.querySelectorAll<HTMLInputElement>('.list .menu input')[index]?.click());
+    for (const index of [shown, hidden]) await act(async () => page.querySelectorAll<HTMLInputElement>('[aria-label=Display] input')[index]?.click());
     const again = await open();
     expect(heads(again)).not.toContain(columns[shown]?.label);
     expect(heads(again)).toContain(columns[hidden]?.label);
@@ -180,7 +192,7 @@ describe('a list', () => {
 
   it('says what went wrong and asks again', async () => {
     const page = await open();
-    await press(page, 'Name');
+    await press(page, 'Player');
     await last().answer({ error: { status: 500, message: 'Broken.' } }, 500);
     expect(page.querySelector('[role=alert]')?.textContent).toContain('Broken.');
     await press(page, 'Try again');
@@ -225,14 +237,19 @@ describe('a list inside a screen', () => {
 
   it('is asked for when it is seen, and keeps its setting out of the address', async () => {
     go('/r/players/1', { replace: true });
-    const page = await draw(<Screen path="/r/players/1" from={undefined} panel="Deck" />);
+    let page = await draw(<Screen path="/r/players/1" from={undefined} panel="Deck" />);
     await last().answer(screen);
     expect(asked).toHaveLength(1);
     expect(page.querySelector('h2')?.textContent).toBe('Games');
     await comeIntoView();
     expect(last().path).toBe('/api/part?resource=players&key=1&id=3&');
     await last().answer(read<List>('part-related'));
-    expect(rows(page)).toEqual(['Lunar Harbor']);
+    expect([...page.querySelectorAll('.lines .open')].map((row) => row.textContent)).toEqual(['Lunar Harbor']);
+    await draw(null);
+    go('/r/players/1', { replace: true });
+    page = await draw(<Screen path="/r/players/1" from={undefined} panel="Deck" />);
+    await comeIntoView();
+    await last().answer({ ...read<List>('part-related'), cards: undefined, next: 'more' });
     const steps = history.length;
     await press(page, 'Size');
     expect(last().path).toBe('/api/part?resource=players&key=1&id=3&sort=size');

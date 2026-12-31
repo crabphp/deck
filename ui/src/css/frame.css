@@ -1,116 +1,145 @@
-.skip { position: fixed; top: 10px; left: 10px; z-index: 20; transform: translateY(-60px); }
+/* The menu at the side, and beside it one surface with the bar and the screen, each scrolled within itself. */
+.app { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); height: 100dvh; transition: grid-template-columns 0.18s ease; }
+.app.slim { --side: 56px; }
+.skip { position: fixed; top: 10px; left: 10px; z-index: 40; transform: translateY(-70px); }
 .skip:focus { transform: none; }
 
-.side {
-  position: fixed; inset: 0 auto 0 0; width: var(--side);
-  display: flex; flex-direction: column;
-  border-inline-end: 1px solid var(--line); background: var(--card);
-}
-.side .name, .top .name {
-  display: flex; align-items: center; gap: 10px; color: var(--strong); font-size: 15px; font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.side .name { padding: 18px 18px 14px; }
-.side .name:hover, .top .name:hover { text-decoration: none; }
+.side { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 12px 10px 10px; overflow: hidden; }
+.name { display: flex; align-items: center; gap: 10px; color: var(--strong); font-weight: 600; overflow-wrap: anywhere; }
+.name:hover { text-decoration: none; }
+.side > .name { flex: none; min-height: 32px; margin-bottom: 14px; padding: 0 5px; border-radius: 8px; }
 .sign { flex: none; width: 26px; height: 26px; border-radius: 7px; }
-
-.side nav { flex: 1; overflow-y: auto; padding: 2px 10px 16px; }
-.side nav h2 { padding: 0 10px; margin: 18px 0 4px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.side nav { flex: 1; min-height: 0; margin: 0 -10px; padding: 0 10px 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.side nav h2 { height: 26px; margin-top: 10px; padding: 0 9px; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 26px; letter-spacing: 0; white-space: nowrap; }
 .side nav a {
-  display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 5px 10px; margin-top: 1px;
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 9px;
   border-radius: 7px; color: var(--text); font-weight: 500;
 }
 .side nav a > .mark { color: var(--muted); }
-.side nav a > span:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.side nav a:hover { background: var(--hover); text-decoration: none; }
-.side nav a[aria-current] { background: var(--accent-soft); color: var(--accent); }
-.side nav a[aria-current] > .mark { color: inherit; }
-.side nav .count {
-  padding: 0 7px; border-radius: 10px; background: var(--gray-tint); color: var(--gray-text);
-  font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums;
-}
-.side nav a[aria-current] .count { background: light-dark(#fbe8c8, #4a3a17); color: inherit; }
+.side nav a > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side nav a:hover { background: var(--press); text-decoration: none; }
+.side nav a[aria-current] { background: var(--card); color: var(--strong); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+.side nav a[aria-current] > .mark { color: var(--accent); }
+.side nav .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
-.who { padding: 10px; border-top: 1px solid var(--line); }
-.who > button {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 5px 8px;
-  border: 0; border-radius: 7px; background: none; color: var(--strong); font-weight: 500; text-align: start;
+.side > .who { flex: none; }
+.side > .who > button {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 5px 6px;
+  border: 0; border-radius: 7px; background: none; color: var(--text); font-weight: 500; text-align: start;
 }
-.who > button:hover { background: var(--hover); }
-.who > button > span:nth-of-type(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.who > button > .mark { color: var(--muted); }
+.side > .who > button:hover { background: var(--press); }
+.side > .who > button > span:last-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side > .who > button > .mark { width: 15px; height: 15px; color: var(--muted); }
+.face { flex: none; width: 28px; height: 28px; border-radius: 8px; object-fit: cover; }
 .initial {
-  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
-  background: var(--gray-tint); color: var(--gray-text); font-size: 12.5px; font-weight: 600;
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+  background: var(--accent-soft-2); color: var(--accent); font-size: 12px; font-weight: 600;
 }
-.who .menu { width: calc(var(--side) - 20px); }
 .who .menu .note { margin: 4px; }
 
-/* One of a few, side by side. */
-.pick { display: flex; margin: 2px 4px 8px; padding: 2px; border-radius: 8px; background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line); }
-.pick label { flex: 1; position: relative; }
-.pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.pick span { display: grid; place-items: center; min-height: calc(var(--control) - 8px); border-radius: 6px; color: var(--muted); font-size: 13px; }
-.pick input:checked + span { background: var(--card); color: var(--strong); font-weight: 500; box-shadow: 0 0 0 1px var(--line), var(--shadow); }
-.pick input:focus-visible + span { outline: 2px solid var(--ring); outline-offset: 1px; }
+/* Only its marks are left of the menu, and what each is is said beside it. */
+.slim > .side nav h2 { height: 1px; margin: 10px 8px; padding: 0; overflow: hidden; background: var(--edge); font-size: 0; }
+.slim > .side :is(.name, nav a) { justify-content: center; padding: 0; }
+.slim > .side :is(.name > span, nav a > span:first-of-type) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.slim > .side nav .count { position: absolute; top: 6px; right: 7px; width: 6px; height: 6px; overflow: hidden; border-radius: 50%; background: var(--accent-fill); color: transparent; }
+.slim > .side > .who > button { justify-content: center; padding: 0; }
+.slim > .side > .who > button > :is(span:last-of-type:not(.initial), .mark) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.top { display: none; }
-
-main {
-  margin-inline-start: var(--side); padding: 28px 32px 64px; outline: none; min-width: 0;
+.shell {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 8px 8px 8px 0; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: var(--shadow);
 }
-main > * { max-width: 1240px; margin-inline: auto; }
+.top { display: flex; flex: none; align-items: center; gap: 8px; height: 48px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+.top > .plain { width: 32px; height: 32px; border-radius: 8px; }
+.crumbs { flex: 1; min-width: 0; color: var(--muted); font-size: 13.5px; }
+.crumbs ol { display: flex; align-items: center; gap: 6px; }
+.crumbs li { display: flex; flex: none; align-items: center; gap: 6px; max-width: 40%; }
+.crumbs li:last-child { flex: 0 1 auto; min-width: 0; max-width: none; }
+.crumbs :is(a, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs a { color: inherit; }
+.crumbs a:hover { color: var(--strong); text-decoration: none; }
+.crumbs .mark { width: 13px; height: 13px; color: var(--edge-control); }
+.crumbs [aria-current] { color: var(--strong); font-weight: 500; }
+.seek {
+  display: flex; flex: none; align-items: center; gap: 8px; width: 250px; height: 32px; padding: 0 6px 0 10px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--sunken); color: var(--muted); font-size: 13.5px;
+}
+.seek:hover { border-color: var(--edge); color: var(--text); }
+.seek > .mark { width: 15px; height: 15px; }
+.seek > kbd { margin-inline-start: auto; }
+.top > .acts:empty { display: none; }
 
-.heading { margin-bottom: 18px; }
-.heading > .line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 20px; }
+main { display: flex; flex: 1; min-width: 0; min-height: 0; position: relative; outline: none; }
+.page { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.page > .inner { max-width: 1240px; margin: 0 auto; padding: 16px 24px 40px; }
+
+.heading { margin-bottom: 14px; }
+.heading > .line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .heading > .line > div:first-child { flex: 1 1 200px; min-width: 0; }
 .heading .acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.heading > .line:has(.acts) h1 { padding-top: 2px; }
-.crumb { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 4px -5px; color: var(--muted); font-size: 13px; }
-.crumb:hover { color: var(--strong); }
-.crumb .mark { width: 16px; height: 16px; }
+.heading .total { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .heading .bone { height: 18px; width: 220px; margin: 7px 0; }
+.heading.of-list { flex: none; margin: 0; padding: 12px 20px 6px; }
+.heading.of-list h1 { display: inline; margin-inline-end: 10px; line-height: 32px; }
 
-/* On a phone what can be done stands beside a title that leaves room for it, and under one that does not. */
-@media (max-width: 640px) {
-  .heading > .line { column-gap: 12px; }
+/* A row's picture, its name, and what is said right under them. */
+.hero { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.hero > div { min-width: 0; }
+.hero > img { flex: none; width: 80px; height: 80px; border-radius: 18px; object-fit: cover; }
+.hero h2 { font-size: 19px; line-height: 25px; letter-spacing: -0.018em; overflow-wrap: anywhere; }
+.hero :is(h1, h2):focus { outline: none; }
+.hero .under-name { max-width: none; margin-top: 0; color: var(--muted); font-size: 13.5px; }
+.hero .hero-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 5px; color: var(--text); font-size: 13.5px; }
+
+.tabbar { display: none; }
+.account .title { padding: 6px 9px 4px; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+
+@media (max-width: 760px) {
+  .app { display: flex; flex-direction: column; }
+  .shell { flex: 1; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .top { gap: 2px; height: 54px; padding: 0 8px 0 16px; }
+  .top > .plain { width: 44px; height: 44px; }
+  .top > .plain > .mark { width: 21px; height: 21px; }
+  .top > .back { margin-inline-start: -14px; }
+  .crumbs { font-size: 19px; letter-spacing: -0.02em; }
+  .crumbs [aria-current] { font-weight: 600; }
+  .top > .acts { display: flex; align-items: center; gap: 2px; margin-inline: 4px 6px; }
+  .top > .acts > .button { width: 38px; min-height: 38px; padding: 0; border-radius: 10px; box-shadow: none; }
+  .top > .acts > .button:not(.main) { border-color: transparent; background: none; }
+  .top > .acts > .button > span:not(.spin) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .top > .acts > .button > .mark { width: 20px; height: 20px; }
+  .tabbar { display: grid; flex: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; padding: 0 6px env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: var(--card); }
+  .tabbar > * { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; height: 56px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 500; }
+  .tabbar > *:hover { text-decoration: none; }
+  .tabbar .mark { width: 22px; height: 22px; }
+  .tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabbar [aria-current] { color: var(--accent); }
+  .tabbar [aria-current]::before { content: ''; position: absolute; top: -1px; width: 32px; height: 2px; border-radius: 0 0 2px 2px; background: var(--accent-fill); }
+  /* What is written or looked at takes the whole screen, and its own buttons stand where the menu was. */
+  .app:has(.savebar, .peek) .tabbar, .app:has(.peek) .top { display: none; }
+  .page > .inner { padding: 14px 16px 28px; }
+  /* The bar says it already. */
+  .heading:not(.of-row) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .heading.of-list { padding: 0; }
+  .heading.of-list > .line { padding: 0 16px; }
+  .heading.of-list .total { display: none; }
   .heading > .line > div:first-child { flex-basis: auto; }
-  /* The words under the title go over as many lines as they need, and do not send the buttons away. */
-  .heading > .line > div:first-child > p { width: 0; min-width: 100%; }
+  .heading .acts { width: 100%; }
+  .heading .acts > .button { flex: 1; }
+  .hero > img { width: 68px; height: 68px; border-radius: 16px; }
+  .sheet .side.all { display: block; width: 100%; padding-top: 0; }
+  .side.all nav { margin: 0; padding: 0; overflow: visible; }
+  .side.all nav a { min-height: 46px; font-size: 15px; }
+  .side.all .account { padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 }
-
-@media (max-width: 1100px) {
-  main { padding-inline: 24px; }
-}
-
-/* On a small screen the menu is a drawer, opened from a bar at the top. */
-@media (max-width: 860px) {
-  body > #deck .side.fixed { display: none; }
-  main { margin: 0; padding: 20px 16px 48px; }
-  .top {
-    position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 8px;
-    border-bottom: 1px solid var(--line); background: var(--card);
-  }
-  .top .plain { width: 44px; height: 44px; }
-  .top .name { min-height: 44px; }
-  .crumb { min-height: 32px; margin-top: -8px; padding-inline-end: 12px; }
-  .side nav a { min-height: 44px; }
-}
-dialog.drawer { padding: 0; border: 0; margin: 0; width: min(300px, 84vw); height: 100dvh; max-width: none; max-height: none; background: none; color: inherit; overflow: visible; }
-dialog.drawer .side { position: absolute; inset: 0; width: auto; }
-dialog.drawer::backdrop { background: rgb(0 0 0 / 45%); }
-dialog.drawer[open] { animation: slide 0.18s ease-out; }
-dialog.drawer .plain { position: absolute; top: 10px; inset-inline-end: 8px; width: 44px; height: 44px; }
-dialog.drawer .who .menu { width: calc(min(300px, 84vw) - 20px); }
-@keyframes slide { from { transform: translateX(-100%); } }
 
 /* Signing in. */
-.door { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px 12vh; }
+.door { display: grid; place-items: center; min-height: 100dvh; padding: 24px 16px 12vh; }
 .door > div { width: min(380px, 100%); }
-.door .name { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px; color: var(--strong); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.door .name { justify-content: center; margin-bottom: 20px; font-size: 16px; }
 .door form { display: grid; gap: 16px; padding: 26px 24px 24px; }
 .door h1 { font-size: 19px; }
 .door h1 + p { margin-top: -10px; color: var(--muted); }
 .door .button { width: 100%; min-height: max(38px, var(--control)); margin-top: 4px; }
 /* Empty it takes no room, and it stays in the page, as only what is there already is read out when it changes. */
-.door [role="alert"]:empty { position: absolute; }
+.door [role='alert']:empty { position: absolute; }

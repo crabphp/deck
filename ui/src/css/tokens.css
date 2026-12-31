@@ -5,30 +5,31 @@
 :root {
   color-scheme: light dark;
 
-  --page: light-dark(#f6f6f7, #111113);
-  --card: light-dark(#ffffff, #1a1a1d);
-  --raised: light-dark(#ffffff, #242428);
-  --sunken: light-dark(#f4f4f6, #141416);
-  --hover: light-dark(#f7f7f9, #202024);
-  --press: light-dark(#ececef, #2a2a2f);
+  --page: light-dark(#f3f3f5, #0c0c0e);
+  --card: light-dark(#ffffff, #151517);
+  --raised: light-dark(#ffffff, #1f1f23);
+  --sunken: light-dark(#f8f8f9, #1a1a1d);
+  --hover: light-dark(#f7f7f8, #1b1b1f);
+  --press: light-dark(#ebebee, #29292e);
 
-  --line: light-dark(#e4e4e8, #2b2b30);
-  --edge: light-dark(#c6c6cf, #45454d);
+  --line: light-dark(#e8e8eb, #26262b);
+  --edge: light-dark(#d3d3da, #3a3a42);
   /* What is filled in or ticked is known by its edge alone, so that is seen at 3:1 on every surface it stands on. */
   --edge-control: light-dark(#85858f, #74747f);
-  --edge-control-hover: light-dark(#666671, #94949f);
+  --edge-control-hover: light-dark(#62626d, #a3a3ad);
 
-  --strong: light-dark(#17171b, #f5f5f7);
-  --text: light-dark(#2c2c33, #dcdce1);
-  --muted: light-dark(#5f5f69, #a3a3ad);
+  --strong: light-dark(#17171b, #f4f4f6);
+  --text: light-dark(#33333b, #d6d6dc);
+  --muted: light-dark(#62626d, #9c9ca7);
 
   /* What can be acted on: words and lines in one shade, whole surfaces in another. */
-  --accent: light-dark(#a84b06, #fbbf24);
+  --accent: light-dark(#9a4506, #fbbf24);
   --accent-fill: light-dark(#f7a61b, #f5ab26);
   --accent-fill-hover: light-dark(#ee9a0c, #fbbb45);
   --on-accent: #1f1300;
-  --accent-soft: light-dark(#fdf1dc, #2f2614);
-  --switch: light-dark(#c96a04, #f5ab26);
+  --accent-soft-2: light-dark(#fae8c6, #3a2d14);
+  --accent-soft: light-dark(#fdf3e0, #2a2215);
+  --switch: light-dark(#c96a04, #d28e05);
   --ring: light-dark(#d97706, #fbbf24);
 
   --gray-text: light-dark(#4a4a54, #c6c6ce);
@@ -36,11 +37,11 @@
   --amber-text: light-dark(#854607, #fcd267);
   --amber-tint: light-dark(#fdf0cd, #392c10);
   --green-text: light-dark(#14663a, #7fdca4);
-  --green-tint: light-dark(#ddf6e6, #14321f);
+  --green-tint: light-dark(#e2f6e9, #16301f);
   --orange-text: light-dark(#9a3412, #fdae7b);
-  --orange-tint: light-dark(#ffeadb, #3d2213);
-  --red-text: light-dark(#a11d1d, #fca5a5);
-  --red-tint: light-dark(#fde6e6, #3f1a1c);
+  --orange-tint: light-dark(#ffeee2, #38210f);
+  --red-text: light-dark(#a91d1d, #fca5a5);
+  --red-tint: light-dark(#fdeaea, #3a1a1c);
   --blue-text: light-dark(#1d4ea8, #9cc3fd);
   --blue-tint: light-dark(#e1ecfe, #182a48);
 
@@ -54,6 +55,8 @@
   --ink-6: light-dark(#008a17, #0aac23);
   --ink-7: light-dark(#6a4ce2, #9887ef);
   --ink-8: light-dark(#ec4647, #eb6263);
+  /* One colour alone: the bars of a rank, the parts of a share. */
+  --ink-one: light-dark(#e08e00, #e39a13);
   --ink-blue: light-dark(#257de0, #338ced);
   --ink-orange: light-dark(#e8641f, #e76624);
   --ink-green: light-dark(#12a150, #1fb57a);
@@ -65,24 +68,29 @@
   --danger: light-dark(#c42525, #d13c3c);
   --danger-hover: light-dark(#a91d1d, #de5252);
 
-  --shadow: 0 1px 2px light-dark(rgb(23 23 27 / 5%), rgb(0 0 0 / 30%));
-  --shadow-over: 0 8px 28px light-dark(rgb(23 23 27 / 14%), rgb(0 0 0 / 55%)), 0 1px 3px light-dark(rgb(23 23 27 / 10%), rgb(0 0 0 / 40%));
+  --shadow: 0 1px 2px light-dark(rgb(23 23 27 / 6%), rgb(0 0 0 / 35%));
+  --shadow-over: 0 12px 36px light-dark(rgb(23 23 27 / 16%), rgb(0 0 0 / 60%)), 0 2px 6px light-dark(rgb(23 23 27 / 8%), rgb(0 0 0 / 40%));
 
-  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --sans: 'Inter Deck', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
   --code: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
-  --radius: 10px;
+  --radius: 12px;
   --radius-control: 8px;
-  --control: 34px;
-  --side: 240px;
+  --control: 32px;
+  --side: 228px;
+  /* How high a row of a list is. */
+  --row: 42px;
   --pad: 20px;
-  --gap: 20px;
+  --gap: 16px;
 }
 
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
 
 @media (pointer: coarse) {
+  :root { --control: 40px; }
+}
+@media (max-width: 760px) {
   :root { --control: 44px; }
 }
 @media (max-width: 560px) {

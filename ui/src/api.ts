@@ -115,6 +115,23 @@ export async function send<Answer>(path: string, method: 'POST' | 'PATCH', body:
   }
 }
 
+/** Asks for a file, which is kept in the browser until its person has it. */
+export async function fileOf(path: string, body: unknown): Promise<Blob> {
+  const who = person();
+  for (;;) {
+    mustBe(who);
+    let response: Response;
+    try {
+      response = await fetch(`${root()}api${path}`, { method: 'POST', headers: { ...asks(who), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (response.ok) return await response.blob();
+    } catch {
+      throw new ApiError(0, 'The server did not answer.');
+    }
+    if (response.status !== 401) throw refused(response.status, await response.json().catch(() => null));
+    await ended();
+  }
+}
+
 /** Sends a file, which fetch() cannot tell the progress of. */
 export async function upload<Answer>(path: string, body: FormData, options: { signal: AbortSignal; progress: (part: number) => void }): Promise<Answer> {
   const { signal, progress } = options;

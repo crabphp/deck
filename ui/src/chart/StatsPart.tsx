@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { linkProps } from '../act/Acts';
 import { IconOf, Icons } from '../Marks';
 import { Coming, Filled, useFilled } from '../part/Filled';
+import { More } from '../part/More';
 import { Part } from '../part/Part';
 import { Trouble } from '../parts/Trouble';
+import { useDrawing } from './ChartPart';
 import type { Stat, Stats, StatsBlock } from '../protocol';
 
 export function StatsPart({ block }: { block: StatsBlock }) {
@@ -21,8 +23,14 @@ function Asked({ block }: { block: StatsBlock }) {
   if (answer === null && error === null) return <Bones title={block.title} />;
   return (
     <Icons icons={answer?.icons}>
-      <Filled block={block} asked={asked} className="stats">
-        {answer === null || answer.stats.length === 0 ? <Trouble mark="empty" title="Nothing to show yet" /> : <Numbers stats={answer.stats} />}
+      <Filled block={block} asked={asked} tools={block.more !== undefined && <More block={block} />} className="stats">
+        {answer === null || answer.stats.length === 0 ? (
+          <Trouble mark="empty" title="Nothing to show yet" />
+        ) : answer.stats.some(({ chart }) => chart !== undefined) ? (
+          <Chosen stats={answer.stats} height={block.height ?? 250} />
+        ) : (
+          <Numbers stats={answer.stats} />
+        )}
       </Filled>
     </Icons>
   );
@@ -56,16 +64,21 @@ export function columnsOf(count: number, width: number): number {
   return best;
 }
 
-function Numbers({ stats }: { stats: Stat[] }) {
+function useColumns(count: number) {
   const box = useRef<HTMLUListElement>(null);
-  const [columns, setColumns] = useState(Math.min(4, stats.length));
+  const [columns, setColumns] = useState(Math.min(4, count));
   useLayoutEffect(() => {
-    const measure = () => setColumns(columnsOf(stats.length, box.current?.clientWidth || 800));
+    const measure = () => setColumns(columnsOf(count, box.current?.clientWidth || 800));
     measure();
     const watch = new ResizeObserver(measure);
     if (box.current !== null) watch.observe(box.current);
     return () => watch.disconnect();
-  }, [stats.length]);
+  }, [count]);
+  return [box, columns] as const;
+}
+
+function Numbers({ stats }: { stats: Stat[] }) {
+  const [box, columns] = useColumns(stats.length);
   return (
     <div className="figures">
       <ul ref={box} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
@@ -87,13 +100,78 @@ function Figure({ stat: { label, value, text, color, mark, trend, link } }: { st
       </p>
       <p className="value">{value}</p>
       {text !== undefined && (
-        <p className={`under-it ${color === undefined ? '' : `toned ${color}`}`}>
-          {mark !== undefined && <IconOf name={mark} />}
-          {text}
+        <p className="under-it">
+          <Compared text={text} color={color} mark={mark} />
         </p>
       )}
       {trend !== undefined && trend.length > 1 && <Trend values={trend} color={color} />}
     </li>
+  );
+}
+
+/** Numbers that have a chart each: the one that is chosen is drawn under them. */
+function Chosen({ stats, height }: { stats: Stat[]; height: number }) {
+  const [box, columns] = useColumns(stats.length);
+  /** By its name, as another answer may have others in their places. */
+  const [picked, pick] = useState<string | null>(null);
+  const id = useId();
+  const now = stats.find(({ label, chart }) => label === picked && chart !== undefined) ?? stats.find(({ chart }) => chart !== undefined);
+  const { legend, drawn, turn } = useDrawing(now?.chart ?? null, height);
+  return (
+    <>
+      <div className="figures chosen-one">
+        <ul ref={box} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+          {stats.map((stat) =>
+            stat.chart === undefined ? (
+              <Figure key={stat.label} stat={stat} />
+            ) : (
+              <li key={stat.label} className="picks">
+                <button type="button" aria-pressed={stat === now} aria-controls={id} onClick={() => pick(stat.label)}>
+                  <span className="label">{stat.label}</span>
+                  <span className="value">{stat.value}</span>
+                  {stat.text !== undefined && (
+                    <span className="under-it">
+                      <Compared text={stat.text} color={stat.color} mark={stat.mark} />
+                    </span>
+                  )}
+                </button>
+              </li>
+            ),
+          )}
+        </ul>
+      </div>
+      <section id={id} className="drawn" aria-label={now?.label}>
+        <header>
+          <p>{now?.chart?.text}</p>
+          {legend}
+          {turn}
+        </header>
+        {drawn}
+      </section>
+    </>
+  );
+}
+
+/** How a number went against another: only how much it did has the colour, and what it is against is said quietly. */
+function Compared({ text, color, mark }: { text: string; color: Stat['color']; mark: Stat['mark'] }) {
+  const [, sign, much, rest] = /^([+−-]?)([\d.,]+%)( .*)$/.exec(text) ?? [];
+  if (much === undefined || mark === undefined) {
+    return (
+      <span className={color === undefined ? '' : `toned ${color}`}>
+        {mark !== undefined && <IconOf name={mark} />}
+        {text}
+      </span>
+    );
+  }
+  return (
+    <>
+      <b className={color === undefined ? '' : `toned ${color}`}>
+        <IconOf name={mark} />
+        <span className="sr-only">{sign}</span>
+        {much}
+      </b>
+      <span className="against">{rest}</span>
+    </>
   );
 }
 

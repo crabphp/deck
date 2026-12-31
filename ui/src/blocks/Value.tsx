@@ -13,7 +13,7 @@ export function ValueText({ value, inLink = false, children }: { value: Value; i
   if (value.icon !== undefined && children === undefined) {
     shown = (
       <>
-        <IconOf name={value.icon} />
+        <IconOf name={value.icon} className={value.ink === undefined ? '' : `ink-${value.ink}`} />
         <span>{shown}</span>
       </>
     );

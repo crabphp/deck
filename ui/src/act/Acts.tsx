@@ -2,7 +2,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { linkTo } from '../address';
 import { IconOf, MarkOf } from '../Marks';
 import { Menu } from '../parts/Menu';
-import type { Act, At } from '../protocol';
+import type { Act, At, List, Row } from '../protocol';
 import { busyName, useActing } from './Acting';
 import { addressOf, isElsewhere, withinPanel, type Target } from './doing';
 
@@ -13,7 +13,7 @@ export function linkProps(to: string, newTab = false) {
   return linkTo(withinPanel(to));
 }
 
-interface One {
+export interface One {
   act: Act;
   at: At;
   targets: Target[];
@@ -85,7 +85,8 @@ export function openOf(acts: Act[], isNarrow: boolean): Set<string> {
   if (isNarrow) return new Set(acts.length === 1 ? [acts[0]?.name ?? ''] : []);
   const quiet = acts.filter(quietly);
   const worded = acts.length - quiet.length;
-  if (worded <= WORDS && acts.length <= MARKS) return new Set(acts.map(({ name }) => name));
+  // Beside marks alone, words would take the room of a column: they are in the menu then.
+  if ((worded === 0 || quiet.length === 0) && worded <= WORDS && acts.length <= MARKS) return new Set(acts.map(({ name }) => name));
   if (quiet.length > 0 && quiet.length < MARKS) return new Set(quiet.map(({ name }) => name));
   return new Set();
 }
@@ -138,9 +139,10 @@ const isForward = (act: Act): boolean => (act.confirm === undefined || act.form 
  * Buttons at a head, or for the rows that are chosen.
  *
  * @param main Whether one of them is what one mostly comes for, such as making a new row or answering a ticket: the first without a colour.
+ * @param also What can be done to the row in its list and is not said again on its page. It is in the menu.
  * @param most How many stand open; the others are in a menu, the last of them first.
  */
-export function Acts({ acts, at, targets, main = false, most = 4 }: { acts: Act[]; at: At; targets: Target[]; main?: boolean; most?: number }) {
+export function Acts({ acts, at, targets, main = false, most = 4, also = [] }: { acts: Act[]; at: At; targets: Target[]; main?: boolean; most?: number; also?: One[] }) {
   const fits = acts.length <= most ? acts.length : most - 1;
   const one = (act: Act): One => ({ act, at, targets, off: act.off === true });
   const first = main ? acts.find((act) => act.color === undefined && (at !== 'page' || isForward(act))) : undefined;
@@ -153,13 +155,22 @@ export function Acts({ acts, at, targets, main = false, most = 4 }: { acts: Act[
       {open.map((act) => (
         <Doing key={act.name} {...one(act)} bare={quietly(act)} className={`button ${act === first ? 'main' : (act.color ?? '')} ${quietly(act) ? 'square' : ''}`} />
       ))}
-      {menu.length > 0 && (
+      {(menu.length > 0 || also.length > 0) && (
         <More>
-          {menu.map((act) => (
-            <Doing key={act.name} {...one(act)} className={`choice ${act.color ?? ''}`} />
+          {[...menu.map(one), ...also].map((its) => (
+            <Doing key={`${its.at} ${its.act.name}`} {...its} className={`choice ${its.act.color ?? ''}`} />
           ))}
         </More>
       )}
     </>
   );
+}
+
+/** What a list lets one do to a row, but for what its page says already. */
+export function alsoOf(list: List, row: Row | undefined, said: Act[], name: string): One[] {
+  if (row === undefined) return [];
+  const known = new Set(said.map((act) => act.name));
+  return list.actions
+    .filter((act) => row.can.includes(act.name) && !known.has(act.name))
+    .map((act) => ({ act, at: 'row', targets: [{ key: row.key, name }], link: row.links?.[act.name], off: row.off?.includes(act.name) === true }));
 }

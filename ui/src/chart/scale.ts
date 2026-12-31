@@ -70,20 +70,31 @@ export const said = (series: Series | undefined, at: number): string => series?.
 export function totalOf(series: Series[], at: number): string | null {
   let around: string | null = null;
   let sum = 0;
+  /** Money is written with its cents, be they none. */
+  let digits = 0;
   for (const { values, shown } of series) {
     const value = values[at];
     if (value === null || value === undefined) continue;
-    const [before, after, more] = (shown[at] ?? '').replaceAll('-', '−').split(write(value));
-    if (before === undefined || after === undefined || more !== undefined || /\d/.test(before + after)) return null;
-    if (around !== null && around !== `${before}#${after}`) return null;
-    around = `${before}#${after}`;
+    const [, before, number, cents = '', after] = /^(\D*?[−-]?)(\d[\d,]*)(\.\d+)?(\D*)$/.exec(shown[at] ?? '') ?? [];
+    if (before === undefined || number === undefined || after === undefined) return null;
+    if (Math.abs(Number(number.replaceAll(',', '') + cents) - Math.abs(value)) > 0.005) return null;
+    const words = `${before.replace(/[−-]$/, '')}#${after}`;
+    if (around !== null && around !== words) return null;
+    around = words;
+    if (cents.length === 3 || cents === '') digits = cents === '' && digits === 0 ? 0 : 2;
     sum += value;
   }
-  return around === null ? null : around.replace('#', () => write(tidy(sum)));
+  const all = tidy(sum);
+  const written = minus(all.toLocaleString('en', { minimumFractionDigits: Number.isInteger(all) && digits === 0 ? 0 : digits, maximumFractionDigits: 2 }));
+  return around === null ? null : around.replace('#', () => written);
 }
 
-/** What is a sign stands at the number, and what is a word beside it. */
-export const withUnit = (text: string, unit: string | undefined): string => (unit === undefined || unit === '' ? text : /^[%°×]/.test(unit) ? text + unit : `${text} ${unit}`);
+/** What stands at the number itself, and needs no line of its own above the axis. */
+export const isSign = (unit: string): boolean => /^[%°×]/.test(unit) || isMoney(unit);
+const isMoney = (unit: string): boolean => /^[$£€¥]$/.test(unit);
+
+/** What is a sign stands at the number, before it when it is one of money, and what is a word beside it. */
+export const withUnit = (text: string, unit: string | undefined): string => (unit === undefined || unit === '' ? text : isMoney(unit) ? text.replace(/^−?/, (sign) => sign + unit) : isSign(unit) ? text + unit : `${text} ${unit}`);
 
 /** How far each series reaches at each place. What is below nothing is stacked downwards, on its own. */
 export function reaches(series: Series[], count: number, isStacked: boolean): (Reach | null)[][] {

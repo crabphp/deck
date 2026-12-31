@@ -5,6 +5,7 @@ import { MarkOf } from '../Marks';
 import type { AsideBlock, Block, ColumnsBlock, NoteBlock, SectionBlock } from '../protocol';
 import { ChartPart } from '../chart/ChartPart';
 import { StatsPart } from '../chart/StatsPart';
+import { TalkPart } from '../part/TalkPart';
 import { Named } from '../part/Named';
 import { Acts } from '../act/Acts';
 import { usePageTargets } from '../act/page';
@@ -64,6 +65,8 @@ function One({ block }: { block: Block }) {
       return <StatsPart block={block} />;
     case 'chart':
       return <ChartPart block={block} />;
+    case 'talk':
+      return <TalkPart block={block} />;
     default:
       return unknown(block);
   }
@@ -118,14 +121,19 @@ function Section({ block }: { block: SectionBlock }) {
       <Acts acts={actions} at="page" targets={targets} most={3} />
     </div>
   );
-  const inside = (
-    <Grid columns={block.columns ?? 1}>
-      <Blocks blocks={block.in} />
-    </Grid>
-  );
+  const inside =
+    block.facts === true ? (
+      <div className="facts">
+        <Blocks blocks={block.in} />
+      </div>
+    ) : (
+      <Grid columns={block.columns ?? 1}>
+        <Blocks blocks={block.in} />
+      </Grid>
+    );
   if (block.closed !== true || block.title === undefined) {
     return (
-      <Card title={block.title} text={block.text} tools={tools} className={saysIt(block)}>
+      <Card title={block.title} text={block.text} tools={tools} className={`${saysIt(block)} ${block.facts === true ? 'of-facts' : ''}`}>
         {inside}
       </Card>
     );
@@ -181,9 +189,11 @@ export function halvesOf(blocks: (Block | undefined)[]): boolean[] {
   });
   return halves;
 }
-const PARTS: ReadonlySet<Block['is']> = new Set(['table', 'related', 'stats', 'chart']);
+const PARTS: ReadonlySet<Block['is']> = new Set(['table', 'related', 'stats', 'chart', 'talk']);
+/** How many twelfths of a page's width a block is told to take. */
+const spanOf = (block: Block | undefined): number | undefined => (block !== undefined && PARTS.has(block.is) ? (block as { span?: number }).span : undefined);
 
-const STANDS: ReadonlySet<Block['is']> = new Set(['section', 'aside', 'note', 'table', 'related', 'stats', 'chart']);
+const STANDS: ReadonlySet<Block['is']> = new Set(['section', 'aside', 'note', 'table', 'related', 'stats', 'chart', 'talk']);
 const stands = (block: Block): boolean => STANDS.has(block.is) || (block.is === 'columns' && block.in.some(stands));
 
 /**
@@ -216,7 +226,7 @@ export function Cards({ blocks, isGrid = false }: { blocks: Block[]; isGrid?: bo
     <div className="fits">
       <div className="parts">
         {drawn.map((card, index) => (
-          <div key={index} className={`spot ${halves[index] === true ? '' : 'whole'}`}>
+          <div key={index} className={`spot ${halves[index] === true ? '' : 'whole'}`} data-span={spanOf(cards[index]?.blocks[0])}>
             {card}
           </div>
         ))}

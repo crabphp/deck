@@ -40,12 +40,27 @@ describe('the examples PHP wrote', () => {
 
 describe('a row', () => {
   it('says in words what a mark, a picture and a hint say', async () => {
-    const page = await draw(<Drawn screen={example<Screen>('row')} panel="Deck" />);
+    const blocks: Block[] = [
+      { is: 'icon', name: 'is_verified', label: 'Verified', value: { text: 'Yes', icon: 'tick-02', color: 'green' } },
+      { is: 'image', name: 'avatar', label: 'Picture', value: { text: 'Picture', image: '/a.svg' } },
+      { is: 'text', name: 'seen_at', label: 'Last seen', value: { text: '3 hours ago', tip: '22 Dec 2026, 09:00' } },
+      { is: 'text', name: 'plan', label: 'Plan', value: { text: 'Pro', badge: 'amber' } },
+    ];
+    const page = await draw(<Drawn screen={{ title: 'T', actions: [], blocks }} panel="Deck" />);
     expect(page.querySelector('.toned.green .mark')?.getAttribute('aria-hidden')).toBe('true');
     expect(page.querySelector('.toned.green')?.textContent).toBe('Yes');
     expect(page.querySelector('img')?.alt).toBe('Picture');
     expect(page.querySelector('[data-tip="22 Dec 2026, 09:00"]')?.textContent).toBe('3 hours ago (22 Dec 2026, 09:00)');
     expect(page.querySelector('.badge')?.className).toBe('badge amber');
+  });
+
+  it('has its picture, a line and its marks around its name', async () => {
+    const page = await draw(<Drawn path="/r/players/1" screen={example<Screen>('row')} panel="Deck" />);
+    const hero = page.querySelector('.hero');
+    expect(hero?.querySelector('h1')?.textContent).toBe('Ada Nguyễn');
+    expect(hero?.querySelector('img')?.getAttribute('src')).toBe('/avatars/1.svg');
+    expect(hero?.querySelector('.under-name')?.textContent).toContain('ada@example.com');
+    expect([...(hero?.querySelectorAll('.hero-marks > span') ?? [])].map((mark) => mark.textContent)).toEqual(['Pro', 'Banned']);
     expect(page.querySelector('details')?.open).toBe(false);
   });
 
@@ -65,8 +80,8 @@ describe('the frame', () => {
         content
       </Frame>,
     );
-    expect([...page.querySelectorAll('nav a')].map((link) => link.querySelector('span')?.textContent)).toEqual(grouped(panel.menu).flatMap(({ items }) => items.map((item) => item.label)));
-    expect(page.querySelector('[aria-current]')?.textContent).toBe('Players');
+    expect([...page.querySelectorAll('.side nav a')].map((link) => link.querySelector('span')?.textContent)).toEqual(grouped(panel.menu).flatMap(({ items }) => items.map((item) => item.label)));
+    expect(page.querySelector('.side [aria-current] span')?.textContent).toBe('Players');
   });
   it('puts the items of a group together, where its first one is', () => {
     const item = (label: string, group?: string) => ({ label, to: `/r/${label}`, ...(group === undefined ? {} : { group }) });

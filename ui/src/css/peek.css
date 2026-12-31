@@ -1,0 +1,66 @@
+/* A look at one row beside its list, or over it where there is no room beside it. */
+.peek { display: flex; flex: none; flex-direction: column; width: 436px; min-height: 0; border-inline-start: 1px solid var(--line); background: var(--card); outline: none; animation: beside 0.18s ease; }
+@keyframes beside { from { opacity: 0.3; translate: 16px 0; } }
+.peek.over { position: absolute; z-index: 20; inset: 0 0 0 auto; max-width: 100%; box-shadow: var(--shadow-over); }
+.peek-top { display: flex; flex: none; align-items: center; gap: 2px; height: 44px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.peek-top > span { flex: 1; min-width: 0; overflow: hidden; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.peek-top > .plain { width: 32px; height: 32px; border-radius: 8px; }
+.peek-body { flex: 1; min-height: 0; padding: 20px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.do { display: flex; gap: 8px; margin: 18px 0 4px; }
+.do > .button { flex: 1; min-width: 0; }
+.do > .button.dots { flex: none; }
+.do:empty { display: none; }
+/* The parts of the row are not cards in it, but sections under their names. */
+.peek-body .stack { gap: 22px; margin-top: 18px; }
+.peek-body .stack > .card, .peek-body .part > .card { border: 0; border-radius: 0; box-shadow: none; }
+.peek-body .card > :is(.head, .body, .tools), .peek-body details.card > summary { padding-inline: 0; }
+.peek-body .card > .head { padding-top: 0; padding-bottom: 8px; }
+.peek-body .card > .body { padding-block: 0; }
+.peek-body details.card > summary { padding-block: 4px; }
+.peek-body details.card > .body { padding-top: 10px; }
+.peek-body .grid { gap: 14px 20px; }
+.peek-body :is(.list > :is(.lines, .rows), .facts) { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.peek-body .list > .rows { overflow-x: auto; }
+.peek-body .foot { min-height: 38px; padding: 0; border: 0; }
+.peek-body .rows td:first-child, .peek-body .rows th:first-child > * { padding-inline-start: 12px; }
+/* A list or a chart of a section that has a name already does not say its own as well, but to those who hear it. */
+.card .card :is(.list, .chart, .talk) > .head:not(:has(button, a)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.card .grid .card.list > .head:not(:has(button, a)), .card .grid .card.is-share > .head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.card .card.list > :is(.lines, .rows) { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+
+/* What is not there is said in passing. */
+.peek-body .trouble { gap: 2px; padding: 18px 12px; }
+.peek-body .trouble > .mark { display: none; }
+.peek-body .trouble > strong { color: var(--muted); font-size: 13.5px; font-weight: 400; }
+
+/* What is written in at the foot of a row's page. */
+.composer { flex: none; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--card); }
+.composer:empty { min-height: 60px; }
+.composer .grid { gap: 8px; }
+.composer textarea.input { min-height: 76px; max-height: 30vh; }
+.composer .field > :is(label:not(.check), .label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.composer .check { font-size: 13.5px; font-weight: 400; }
+.composer .answers { position: static; margin: 8px 0 0; padding: 0; border: 0; background: none; }
+.composer .letters:not(.over) { display: none; }
+/* What is only a yes or a no stands in one line with the button that sends it. */
+.composer .form { position: relative; }
+.composer .form:has(.switched:last-child) .answers { width: fit-content; margin: -32px 0 0 auto; }
+.composer .switched > .check { min-height: 32px; }
+.composer .answers > .button { flex: none; }
+.inner > .composer { margin-top: 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+
+/* What was written to one another. */
+.messages { display: grid; gap: 14px; }
+.messages > li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; }
+.messages .by { display: flex; align-items: baseline; gap: 7px; color: var(--muted); font-size: 13px; }
+.messages .by strong { color: var(--strong); font-weight: 600; }
+.messages .said { margin-top: 2px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-line; }
+.messages .ours .said { margin-top: 4px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 4px 10px 10px; background: var(--sunken); }
+
+@media (max-width: 760px) {
+  .peek, .peek.over { position: absolute; z-index: 20; inset: 0; width: 100%; border: 0; box-shadow: none; animation: up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .peek-top { height: 54px; padding: 0 6px 0 16px; font-size: 15px; }
+  .peek-top > .plain { width: 44px; height: 44px; }
+  .peek-body { padding: 18px 16px 28px; }
+  .composer { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+}

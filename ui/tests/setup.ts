@@ -54,6 +54,7 @@ HTMLDialogElement.prototype.showModal = function () {
 };
 HTMLElement.prototype.showPopover ??= () => {};
 HTMLElement.prototype.hidePopover ??= () => {};
-Element.prototype.scrollIntoView = () => {};
+// Some browsers give a promise for it, which must be nobody's to call.
+Element.prototype.scrollIntoView = (() => Promise.resolve()) as unknown as () => void;
 /** The parts of the page have come into view. */
 export const comeIntoView = Watch.seen;

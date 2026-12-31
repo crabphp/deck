@@ -3,7 +3,9 @@ import { hold } from '../address';
 import { ApiError, ask, once, said } from '../api';
 import { MarkOf } from '../Marks';
 import { Question } from '../parts/Dialog';
+import { isMac, MOD } from '../parts/keys';
 import type { Act, Block, Changed, Done, FieldValue, FormStart } from '../protocol';
+import { fieldsOf } from './Changes';
 import { FormContext } from './context';
 import { LiveForm, type Send } from './live';
 
@@ -44,12 +46,16 @@ interface Props {
   leave?: RefObject<() => void>;
   /** Whether it is a screen of its own, whose buttons stay at the bottom of the window. */
   isScreen?: boolean;
+  /** Whether it stands open in a page and is never closed, so that there is nothing to cancel. */
+  isBare?: boolean;
+  /** Begins anew with what the server has, of a form of something that is there already. */
+  discard?: () => void;
+  /** What stands over the fields and is no part of them. */
+  title?: ReactNode;
   children: ReactNode;
 }
 
-const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
-
-export function Form({ start, blocks, color, save, done, cancel, leave, isScreen = false, children }: Props) {
+export function Form({ start, blocks, color, save, done, cancel, leave, isScreen = false, isBare = false, discard, title, children }: Props) {
   const [form] = useState(() => new LiveForm(start, liveFields(blocks), send, namesOf(blocks, (block) => block.is === 'select' && block.search === true)));
   const view = useSyncExternalStore(form.subscribe, form.snapshot);
   const box = useRef<HTMLFormElement>(null);
@@ -122,6 +128,19 @@ export function Form({ start, blocks, color, save, done, cancel, leave, isScreen
       requestAnimationFrame(() => goToFirst(errors));
     }
   };
+  // The keys for it are the browser's own for saving a page, wherever one stands on the screen.
+  const saves = useRef(submit);
+  saves.current = submit;
+  useEffect(() => {
+    if (!isScreen) return;
+    const save = (event: globalThis.KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 's' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (document.querySelector('dialog[open]') === null) void saves.current();
+    };
+    document.addEventListener('keydown', save);
+    return () => document.removeEventListener('keydown', save);
+  }, [isScreen]);
   const keys = (event: KeyboardEvent<HTMLFormElement>) => {
     if (event.key !== 'Enter' || event.defaultPrevented) return;
     if (event.ctrlKey || event.metaKey) {
@@ -133,76 +152,125 @@ export function Form({ start, blocks, color, save, done, cancel, leave, isScreen
   const named = Object.entries(problem?.errors ?? {}).filter(([path]) => view.errors[path] !== undefined);
   const isStill = problem !== null && (named.length > 0 || Object.keys(problem.errors).length === 0);
 
+  const messages = (
+    <>
+      <div role="alert">
+        {isStill && (
+          <div className="note red problem" tabIndex={-1}>
+            <p>
+              {problem.message}
+              {problem.again && ' What you wrote is kept.'}
+            </p>
+            {named.length > 0 && (
+              <ul>
+                {named.flatMap(([path, messages]) =>
+                  messages.map((message) => (
+                    <li key={`${path} ${message}`}>
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => {
+                          const field = box.current?.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`);
+                          if (field) goToField(field);
+                        }}
+                      >
+                        {whichRow(path)}
+                        {message}
+                      </button>
+                    </li>
+                  )),
+                )}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+      <div aria-live="polite">
+        {view.trouble !== null && (
+          <p className="note orange">
+            Not up to date. {view.trouble} What you wrote is kept.{' '}
+            <button type="button" className="button" onClick={() => form.retry()}>
+              Try again
+            </button>
+          </p>
+        )}
+      </div>
+    </>
+  );
+  const isEdit = start.key !== undefined && start.action === undefined;
+  const changed = isScreen && isEdit ? form.changed() : [];
+  const hint = isScreen ? `${MOD} S` : `${MOD} Enter`;
+  const shortcuts = isScreen ? `${isMac ? 'Meta' : 'Control'}+S ${isMac ? 'Meta' : 'Control'}+Enter` : `${isMac ? 'Meta' : 'Control'}+Enter`;
+  const main = (
+    <button className={`button ${color === 'red' ? 'danger' : 'main'} ${isScreen && isEdit && !unsaved ? 'idle' : ''}`} aria-disabled={view.saving} aria-keyshortcuts={shortcuts} data-tip={hint}>
+      {view.saving && <span className="spin" />}
+      {start.button}
+      {view.saving && <span className="sr-only">, working</span>}
+    </button>
+  );
+  const cancels = !isBare && (
+    <button type="button" className="button" aria-disabled={view.saving} onClick={() => away(cancel)}>
+      Cancel
+    </button>
+  );
   return (
     <>
       <form
         ref={box}
-        className="form"
+        className={`form ${isScreen ? 'whole' : ''}`}
         noValidate
         aria-busy={view.saving}
         onKeyDown={keys}
         onSubmit={(event) => {
           event.preventDefault();
+          event.stopPropagation();
           void submit();
         }}
       >
-        <div role="alert">
-          {isStill && (
-            <div className="note red problem" tabIndex={-1}>
-              <p>
-                {problem.message}
-                {problem.again && ' What you wrote is kept.'}
-              </p>
-              {named.length > 0 && (
-                <ul>
-                  {named.flatMap(([path, messages]) =>
-                    messages.map((message) => (
-                      <li key={`${path} ${message}`}>
-                        <button
-                          type="button"
-                          className="link"
-                          onClick={() => {
-                            const field = box.current?.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`);
-                            if (field) goToField(field);
-                          }}
-                        >
-                          {whichRow(path)}
-                          {message}
-                        </button>
-                      </li>
-                    )),
-                  )}
-                </ul>
-              )}
-            </div>
+        <FormContext value={{ form, view }}>
+          {isScreen ? (
+            <>
+              <div className="page" data-scroller>
+                <div className="inner">
+                  {title}
+                  {messages}
+                  {children}
+                </div>
+              </div>
+              <div className="savebar">
+                <p className="state" role="status">
+                  {view.saving ? 'Saving…' : named.length > 0 ? <strong className="bad">{`${named.length} ${named.length === 1 ? 'field' : 'fields'} to look at`}</strong> : <State unsaved={unsaved} isEdit={isEdit} changed={changed} blocks={blocks} />}
+                </p>
+                {discard !== undefined && unsaved ? (
+                  <button
+                    type="button"
+                    className="button"
+                    aria-disabled={view.saving}
+                    onClick={() => {
+                      if (view.saving) return;
+                      release.current();
+                      discard();
+                    }}
+                  >
+                    Discard
+                  </button>
+                ) : (
+                  cancels
+                )}
+                {main}
+              </div>
+            </>
+          ) : (
+            <>
+              {messages}
+              {children}
+              <div className="answers">
+                {main}
+                {cancels}
+              </div>
+            </>
           )}
-        </div>
-        <div aria-live="polite">
-          {view.trouble !== null && (
-            <p className="note orange">
-              Not up to date. {view.trouble} What you wrote is kept.{' '}
-              <button type="button" className="button" onClick={() => form.retry()}>
-                Try again
-              </button>
-            </p>
-          )}
-        </div>
-        <FormContext value={{ form, view }}>{children}</FormContext>
-        <div className={isScreen ? 'savebar' : 'answers'}>
-          <button className={`button ${color === 'red' ? 'danger' : 'main'}`} aria-disabled={view.saving} aria-keyshortcuts={isMac ? 'Meta+Enter' : 'Control+Enter'} data-tip={isMac ? '⌘ Enter' : 'Ctrl Enter'}>
-            {view.saving && <span className="spin" />}
-            {start.button}
-            {view.saving && <span className="sr-only">, working</span>}
-          </button>
-          <button type="button" className="button" aria-disabled={view.saving} onClick={() => away(cancel)}>
-            Cancel
-          </button>
-          {isScreen && (
-            <span className="state" aria-hidden="true">
-              {view.saving ? 'Saving…' : unsaved ? 'Not saved yet' : ''}
-            </span>
-          )}
-        </div>
+        </FormContext>
       </form>
       {wish !== null && (
         <Question
@@ -217,6 +285,19 @@ export function Form({ start, blocks, color, save, done, cancel, leave, isScreen
           }}
         />
       )}
+    </>
+  );
+}
+
+/** What there is to save, by the fields' names. */
+function State({ unsaved, isEdit, changed, blocks }: { unsaved: boolean; isEdit: boolean; changed: string[]; blocks: Block[] }) {
+  if (!unsaved) return isEdit ? 'No changes' : '';
+  if (!isEdit) return 'Not saved yet';
+  const labels = fieldsOf(blocks).filter(({ name }) => changed.includes(name));
+  return (
+    <>
+      <strong>{`${changed.length} unsaved ${changed.length === 1 ? 'change' : 'changes'}`}</strong>
+      <span className="which">{labels.length > 0 && `: ${labels.map(({ label }) => label.toLowerCase()).join(', ')}`}</span>
     </>
   );
 }

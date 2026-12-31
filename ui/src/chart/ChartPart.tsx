@@ -1,14 +1,16 @@
-import { use, useId, useMemo, useState } from 'react';
+import { use, useId, useMemo, useState, type ReactNode } from 'react';
 import { amend, kept, useKept } from '../address';
 import { Filters } from '../list/Filters';
 import { changed, filterName } from '../list/query';
 import { MarkOf } from '../Marks';
 import { Coming, Filled, useFilled } from '../part/Filled';
+import { More } from '../part/More';
 import { Part } from '../part/Part';
 import { WhereContext } from '../part/where';
 import { Trouble } from '../parts/Trouble';
 import type { Chart, ChartBlock } from '../protocol';
 import { inksOf, type Ink } from './colors';
+import { Heat, Rank, Share } from './Kinds';
 import { HEIGHT, Key, Plot } from './Plot';
 import { said } from './scale';
 
@@ -27,6 +29,33 @@ function Asked({ block, height }: { block: ChartBlock; height: number }) {
   const { place } = use(WhereContext);
   const asked = useFilled<Chart>(block, query);
   const { answer: chart, error } = asked;
+  const drawing = useDrawing(chart, height);
+  if (chart === null && error === null) return <Coming title={block.title} />;
+  const tools = (chart !== null || block.more !== undefined) && (
+    <div className="tools-end">
+      {chart?.filters !== undefined && (
+        <Filters
+          filters={chart.filters}
+          whose={{ ...place, part: block.id }}
+          set={(filter, value) => amend({ lists: { ...kept().lists, [block.id]: { query: changed(query, { [filterName(filter)]: value ?? '' }) } } })}
+        />
+      )}
+      {drawing.turn}
+      <More block={block} />
+    </div>
+  );
+  return (
+    <Filled block={block} asked={asked} tools={tools} className={`chart is-${chart?.is ?? 'none'}`}>
+      {drawing.legend}
+      {drawing.drawn}
+    </Filled>
+  );
+}
+
+const isPlotted = (is: Chart['is']): is is 'line' | 'bar' => is === 'line' || is === 'bar';
+
+/** What a chart is made of, for whatever it stands in: its legend, itself or its numbers, and the button between the two. */
+export function useDrawing(chart: Chart | null, height: number): { legend: ReactNode; drawn: ReactNode; turn: ReactNode } {
   const [isTable, setTable] = useState(false);
   /** By their names, as another answer may have others in their places. */
   const [hidden, hide] = useState<ReadonlySet<string>>(new Set());
@@ -39,10 +68,19 @@ function Asked({ block, height }: { block: ChartBlock; height: number }) {
     // Those that were hidden may be all there are in another answer.
     return some.length === 0 ? all : some;
   }, [chart, hidden]);
-  if (chart === null && error === null) return <Coming title={block.title} />;
-  const isEmpty = chart === null || chart.labels.length === 0 || chart.series.every(({ values }) => values.every((value) => value === null));
+  if (chart === null || chart.labels.length === 0 || chart.series.every(({ values }) => values.every((value) => value === null))) {
+    return {
+      legend: null,
+      turn: null,
+      drawn: (
+        <div className="blank" style={{ minHeight: chart === null || isPlotted(chart.is) ? height : undefined }}>
+          <Trouble mark="empty" title={chart?.empty ?? 'Nothing to show yet'} />
+        </div>
+      ),
+    };
+  }
   const toggle = (which: number) => {
-    const all = chart?.series ?? [];
+    const all = chart.series;
     const next = new Set(all.filter((_, index) => !shown.includes(index)).map(({ name }) => name));
     const name = all[which]?.name ?? '';
     if (next.has(name)) next.delete(name);
@@ -50,43 +88,31 @@ function Asked({ block, height }: { block: ChartBlock; height: number }) {
     // A chart of nothing helps nobody: hiding the last one brings back all.
     hide(next.size >= all.length ? new Set() : next);
   };
-  const tools = chart !== null && (
-    <div className="tools-end">
-      {chart.filters !== undefined && (
-        <Filters
-          filters={chart.filters}
-          whose={{ ...place, part: block.id }}
-          set={(filter, value) => amend({ lists: { ...kept().lists, [block.id]: { query: changed(query, { [filterName(filter)]: value ?? '' }) } } })}
-        />
-      )}
-      {!isEmpty && (
-        <button type="button" className="plain" aria-pressed={isTable} aria-label={`${chart.title} as a table`} data-tip={isTable ? 'Show as a chart' : 'Show as a table'} onClick={() => setTable(!isTable)}>
-          <MarkOf mark={isTable ? 'chart' : 'table'} />
-        </button>
-      )}
-    </div>
+  const turn = (
+    <button type="button" className="plain" aria-pressed={isTable} aria-label={`${chart.title} as a table`} data-tip={isTable ? 'Show as a chart' : 'Show as a table'} onClick={() => setTable(!isTable)}>
+      <MarkOf mark={isTable ? 'chart' : 'table'} />
+    </button>
   );
-  return (
-    <Filled block={block} asked={asked} tools={tools} className="chart">
-      {chart === null || isEmpty ? (
-        <div className="blank" style={{ minHeight: height }}>
-          <Trouble mark="empty" title={chart?.empty ?? 'Nothing to show yet'} />
-        </div>
-      ) : (
-        <>
-          {chart.series.length > 1 && <Legend chart={chart} inks={inks} shown={shown} toggle={toggle} light={light} controls={plot} />}
-          <div id={plot}>{isTable ? <Numbers chart={chart} shown={shown} height={height} /> : <Plot chart={chart} inks={inks} shown={shown} lit={lit} height={height} />}</div>
-        </>
-      )}
-    </Filled>
-  );
+  const drawnAs = () => {
+    if (isTable) return <Numbers chart={chart} shown={shown} height={height} />;
+    if (chart.is === 'rank') return <Rank chart={chart} />;
+    if (chart.is === 'share') return <Share chart={chart} />;
+    if (chart.is === 'heat') return <Heat chart={chart} />;
+    return <Plot chart={chart} inks={inks} shown={shown} lit={lit} height={height} />;
+  };
+  return {
+    legend: chart.series.length > 1 && isPlotted(chart.is) && <Legend chart={chart} inks={inks} shown={shown} toggle={toggle} light={light} controls={plot} />,
+    drawn: <div id={plot}>{drawnAs()}</div>,
+    // The bars of a rank and the parts of a share have their numbers beside them already.
+    turn: chart.is === 'rank' || chart.is === 'share' ? null : turn,
+  };
 }
 
 /** What each colour is. Pressing one hides it, and pointing at it brings it out among the others. */
 function Legend({ chart, inks, shown, toggle, light, controls }: { chart: Chart; inks: Ink[]; shown: number[]; toggle: (which: number) => void; light: (which: number | null) => void; controls: string }) {
   return (
     <ul className="legend" aria-label="What is shown">
-      {chart.series.map(({ name }, which) => {
+      {chart.series.map(({ name, line }, which) => {
         const isShown = shown.includes(which);
         return (
           <li key={which}>
@@ -101,7 +127,7 @@ function Legend({ chart, inks, shown, toggle, light, controls }: { chart: Chart;
               onPointerEnter={(event) => event.pointerType === 'mouse' && isShown && light(which)}
               onPointerLeave={() => light(null)}
             >
-              <Key ink={inks[which]} is={chart.is} />
+              <Key ink={inks[which]} is={line === true ? 'line' : chart.is} />
               {name}
             </button>
           </li>

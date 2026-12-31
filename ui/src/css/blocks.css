@@ -73,11 +73,14 @@ details.card > summary:focus-visible { border-radius: var(--radius); outline-off
 /* Values, the same in a list and on a page. */
 .none { color: var(--muted); }
 .badge {
-  display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px; border-radius: 11px;
+  display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 6px;
   font-size: 12.5px; font-weight: 500; line-height: 20px; white-space: nowrap; max-width: 100%;
 }
-.badge > .mark { width: 14px; height: 14px; }
-.badge.gray { background: var(--gray-tint); color: var(--gray-text); }
+.badge > .mark { width: 15px; height: 15px; }
+.badge:not(.gray):has(> .mark) { padding-inline-start: 6px; }
+.badge > span, .iconed > span { overflow: hidden; text-overflow: ellipsis; }
+/* The usual is said quietly, so that what is not stands out. */
+.badge.gray { padding-inline: 0; color: var(--muted); font-size: inherit; font-weight: 400; }
 .badge.amber { background: var(--amber-tint); color: var(--amber-text); }
 .badge.green { background: var(--green-tint); color: var(--green-text); }
 .badge.orange { background: var(--orange-tint); color: var(--orange-text); }
@@ -90,11 +93,23 @@ details.card > summary:focus-visible { border-radius: var(--radius); outline-off
 .toned.red { color: var(--red-text); }
 .toned.blue { color: var(--blue-text); }
 .iconed { display: inline-flex; align-items: center; gap: 6px; }
+.iconed, .badge { max-width: 100%; vertical-align: middle; }
+.iconed > .mark { width: 16px; height: 16px; }
 [data-tip] { cursor: help; }
 a [data-tip], a[data-tip] { cursor: pointer; }
 /* It takes no height of its own, so a line with it is no taller than one without. */
 .copy { width: 24px; height: 24px; margin: -5px 0 -5px 4px; vertical-align: middle; }
 .copy .mark { width: 15px; height: 15px; }
+
+/* Short values in boxes beside one another. */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); }
+.facts > .item { padding: 10px 12px; background: var(--card); }
+.facts > .item:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+.facts > .item:last-child:nth-child(3n + 2) { grid-column: 2 / -1; }
+.facts dd { overflow: hidden; font-weight: 500; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.card.of-facts { overflow: hidden; }
+.card.of-facts > .body { padding: 0; }
+.card.of-facts > .head + .body { padding-top: 14px; }
 .copy.done { color: var(--green-text); }
 @media (pointer: coarse) {
   .copy { width: 40px; height: 40px; margin: -12px 0; }

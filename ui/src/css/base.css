@@ -3,17 +3,23 @@
 html {
   background: var(--page);
   color: var(--text);
-  font: 14px/1.5 var(--sans);
+  font: 14px/1.45 var(--sans); font-feature-settings: 'cv11', 'ss03'; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
-body { margin: 0; min-height: 100dvh; }
+/* Everything is scrolled within the panel, so that what stands around it stays. */
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; }
+#deck, #deck > div { height: 100%; }
+#deck > [hidden] { display: none; }
 
 h1, h2, h3, p, dl, dd, ul, ol, pre, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 h1, h2, h3 { color: var(--strong); font-weight: 600; text-wrap: balance; }
-h1 { font-size: 22px; line-height: 1.3; letter-spacing: -0.012em; overflow-wrap: anywhere; }
-h2 { font-size: 15px; line-height: 1.4; }
+h1 { font-size: 21px; line-height: 1.45; letter-spacing: -0.022em; overflow-wrap: anywhere; }
+h2 { font-size: 14px; line-height: 1.45; letter-spacing: -0.012em; }
+h3 { font-size: 13px; }
+hr { width: 100%; margin: 5px 0; border: 0; border-top: 1px solid var(--line); }
 h1:focus { outline: none; }
 
 a { color: var(--accent); text-decoration: none; }
@@ -37,31 +43,32 @@ button { cursor: pointer; }
 
 /* One size for every mark: it stands on the line of the words beside it. */
 .mark { flex: none; width: 18px; height: 18px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-/* The line is as wide in a small one as in a large one. */
-.mark > * { vector-effect: non-scaling-stroke; }
+
+kbd {
+  display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--edge); border-radius: 5px; background: var(--card); color: var(--muted);
+  font: 500 11px/18px var(--sans); text-align: center; white-space: nowrap;
+}
 
 /* Buttons. */
 .button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: var(--control); padding: 0 12px;
   border: 1px solid var(--edge); border-radius: var(--radius-control);
-  background: var(--card); color: var(--strong); font-weight: 500; white-space: nowrap;
+  background: var(--card); color: var(--strong); font-size: 13.5px; font-weight: 500; white-space: nowrap; box-shadow: var(--shadow);
   transition: background-color 0.12s, border-color 0.12s;
 }
-.button:hover { background: var(--hover); text-decoration: none; }
+.button > .mark { width: 16px; height: 16px; }
+.button:hover { border-color: var(--edge-control); background: var(--hover); text-decoration: none; }
 .button:active { background: var(--press); }
 .button:focus-visible { border-radius: var(--radius-control); }
-.button[aria-disabled='true'] { color: var(--muted); opacity: 0.55; cursor: default; background: var(--card); }
-.button.main { border-color: transparent; background: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
+.button[aria-disabled='true'] { color: var(--muted); opacity: 0.55; cursor: default; background: var(--card); border-color: var(--edge); }
+.button.main { border-color: light-dark(#d98a08, var(--accent-fill)); background: var(--accent-fill); color: var(--on-accent); font-weight: 600; box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 30%); }
 .button.main:hover { background: var(--accent-fill-hover); }
 .button.main[aria-disabled='true'] { color: var(--on-accent); background: var(--accent-fill); }
-.button .mark { color: var(--muted); }
-.button.main .mark { color: inherit; }
+.button.main.idle { opacity: 0.5; }
 .button.red { color: var(--red-text); }
-.button.red .mark { color: inherit; }
 .button.red:hover { background: var(--red-tint); }
 .button.amber { color: var(--accent); }
-.button.amber .mark { color: inherit; }
 .button.danger { border-color: transparent; background: var(--danger); color: #fff; font-weight: 600; }
 .button.danger:hover { background: var(--danger-hover); }
 .button.danger[aria-disabled='true'] { background: var(--danger); color: #fff; }
@@ -81,8 +88,8 @@ button { cursor: pointer; }
 
 /* A button that is a mark alone. */
 .plain {
-  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0;
-  border: 0; border-radius: 6px; background: none; color: var(--muted);
+  flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: 7px; background: none; color: var(--muted);
 }
 .plain:hover { background: var(--press); color: var(--strong); }
 .plain:focus-visible { border-radius: 6px; }
@@ -104,6 +111,10 @@ button { cursor: pointer; }
 .note.blue { background: var(--blue-tint); color: var(--blue-text); }
 
 .trouble { display: grid; justify-items: center; gap: 4px; padding: 44px 24px; text-align: center; }
+.toned > .mark { color: inherit; }
+.ink-gray { color: var(--edge-control); } .ink-amber { color: var(--ink-one); } .ink-green { color: light-dark(#1d8a4e, #5cc98a); }
+.ink-orange { color: var(--orange-text); } .ink-red { color: var(--red-text); } .ink-blue { color: var(--ink-blue); }
+
 .trouble > .mark { width: 28px; height: 28px; margin-bottom: 6px; color: var(--muted); }
 .trouble > strong { color: var(--strong); font-size: 15px; font-weight: 600; }
 .trouble > p { max-width: 52ch; color: var(--muted); overflow-wrap: anywhere; }
@@ -127,24 +138,40 @@ button { cursor: pointer; }
 
 /* A menu that opens from a button. */
 .menu {
-  margin: 0; inset: auto; padding: 6px; border: 1px solid var(--line); font-size: 14px; font-weight: 400; text-align: start; border-radius: var(--radius);
+  position: fixed; margin: 0; inset: auto; padding: 5px; border: 1px solid var(--edge); font-size: 13.5px; font-weight: 400; text-align: start; border-radius: 11px;
   background: var(--raised); color: var(--text); box-shadow: var(--shadow-over);
-  min-width: 200px; max-width: calc(100vw - 24px); max-height: min(420px, 70vh); overflow: auto;
+  min-width: 210px; max-width: calc(100vw - 24px); max-height: min(460px, 80vh); overflow: auto; overscroll-behavior: contain;
 }
 .menu .choice {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--control); padding: 0 10px;
-  border: 0; border-radius: 6px; background: none; text-align: start; cursor: pointer;
+  border: 0; border-radius: 7px; background: none; text-align: start; cursor: pointer;
 }
+.menu .choice > .mark { width: 16px; height: 16px; }
+.menu .choice > :is(.count, kbd) { margin-inline-start: auto; }
+.menu .choice > .count { padding-inline-start: 18px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.menu hr { width: auto; margin: 5px -5px; }
 .menu .choice:hover { background: light-dark(var(--hover), var(--press)); }
 .menu .choice > .mark { color: var(--muted); }
 .menu .choice { color: var(--text); }
 /* One without a mark stands under the words of the others. */
-.menu:not(.options):has(.choice > .mark) .choice:not(:has(> :is(.mark, .spin))) { padding-inline-start: 38px; }
+.menu:not(.options, .display-menu):has(.choice > .mark) .choice:not(:has(> :is(.mark, .spin, input))) { padding-inline-start: 36px; }
 .menu a.choice:hover { text-decoration: none; }
 .menu .choice.red, .menu .choice.red > .mark { color: var(--red-text); }
 .menu .choice.red:hover { background: var(--red-tint); }
 .menu .choice[aria-disabled='true'] { opacity: 0.5; cursor: default; }
-.menu .title { padding: 6px 10px 4px; color: var(--muted); font-size: 12px; }
+.menu .title { padding: 6px 9px 4px; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+
+/* One of a few, side by side. */
+.segments { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--press); }
+.segments button {
+  display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: calc(var(--control) - 4px); padding: 0 11px;
+  border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap;
+}
+.segments button > .mark { width: 16px; height: 16px; }
+.segments button:hover { color: var(--strong); }
+.segments button[aria-pressed='true'] { background: var(--raised); color: var(--strong); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+.segments button:focus-visible { border-radius: 7px; }
+:is(.menu, .account) .segments { display: flex; margin: 2px 4px 6px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

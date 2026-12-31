@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { MarkOf } from '../Marks';
 import { useSearched } from '../parts/options';
 import type { Filter } from '../protocol';
@@ -7,9 +7,10 @@ import { saysOf } from './query';
 /**
  * A filter by one of very many: what opens from it is searched on the server.
  *
+ * @param face What stands on the button.
  * @param whose The list or page it is a filter of, as the server is asked.
  */
-export function SearchFilter({ filter, whose, control, set }: { filter: Filter; whose: string; control: RefObject<HTMLElement | null>; set: (value: string | null) => void }) {
+export function SearchFilter({ filter, whose, control, face, set }: { filter: Filter; whose: string; control: RefObject<HTMLElement | null>; face: ReactNode; set: (value: string | null) => void }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -34,7 +35,7 @@ export function SearchFilter({ filter, whose, control, set }: { filter: Filter; 
     const { style } = box.current;
     const width = document.documentElement.clientWidth;
     style.left = `${Math.max(12, Math.min(from.left, width - 12 - Math.min(320, width - 24)))}px`;
-    style.top = `${from.bottom + scrollY + 6}px`;
+    style.top = `${from.bottom + 6}px`;
   };
   const keys = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;
@@ -52,8 +53,7 @@ export function SearchFilter({ filter, whose, control, set }: { filter: Filter; 
   return (
     <>
       <button ref={control as RefObject<HTMLButtonElement | null>} type="button" className="face" popoverTarget={id} aria-haspopup="dialog" aria-label={`Filter by ${filter.label}${isSet ? `: ${saysOf(filter)}` : ''}`}>
-        <span className="words">{isSet ? `${filter.label}: ${saysOf(filter)}` : filter.label}</span>
-        {!isSet && <MarkOf mark="chevron" />}
+        {face}
       </button>
       <div
         ref={box}

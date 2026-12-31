@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import './css/fonts.css';
 import './css/tokens.css';
 import './css/base.css';
 import './css/frame.css';
@@ -8,6 +9,7 @@ import './css/form.css';
 import './css/list.css';
 import './css/act.css';
 import './css/part.css';
+import './css/peek.css';
 import { follow } from './address';
 import { App } from './App';
 

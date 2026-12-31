@@ -8,7 +8,7 @@ import { Frame } from './Frame';
 import { ListScreen } from './list/ListScreen';
 import type { Panel } from './protocol';
 import { Icons } from './Marks';
-import { Screen } from './Screen';
+import { Page, Screen } from './Screen';
 import { begun, isEnded, isOf, subscribe } from './session';
 import { SignIn } from './SignIn';
 import { untellAll } from './parts/told';
@@ -177,9 +177,11 @@ class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
   override render() {
     if (!this.state.broken) return this.props.children;
     return (
-      <div className="card">
-        <Trouble title="This screen could not be drawn" message="It is a mistake in the panel, not in what you did." again={() => this.setState({ broken: false })} />
-      </div>
+      <Page>
+        <div className="card">
+          <Trouble title="This screen could not be drawn" message="It is a mistake in the panel, not in what you did." again={() => this.setState({ broken: false })} />
+        </div>
+      </Page>
     );
   }
 }

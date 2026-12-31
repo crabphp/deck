@@ -9,7 +9,7 @@ import { isEnded, subscribe } from '../session';
  * @param close Asked for by Escape, the cross and a press beside it. It is for the opener to say whether that may be.
  * @param ready Changes once what it holds has come: then the focus goes into it.
  */
-export function Dialog({ title, text, wide = false, ready = true, close, children }: { title: string; text?: string | undefined; wide?: boolean; ready?: boolean; close: () => void; children: ReactNode }) {
+export function Dialog({ title, text, wide = false, className = '', ready = true, close, children }: { title: string; text?: string | undefined; wide?: boolean; className?: string; ready?: boolean; close: () => void; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
   const id = useId();
   // Open it would hold the focus also while it is not seen, and nobody could sign in again.
@@ -42,7 +42,7 @@ export function Dialog({ title, text, wide = false, ready = true, close, childre
   return (
     <dialog
       ref={box}
-      className={`dialog ${wide ? 'wide' : ''}`}
+      className={`dialog ${wide ? 'wide' : ''} ${className}`}
       aria-labelledby={id}
       aria-describedby={text === undefined ? undefined : `${id}-text`}
       onCancel={(event) => {

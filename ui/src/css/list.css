@@ -1,16 +1,32 @@
-.list { position: relative; scroll-margin-top: 12px; }
-@media (max-width: 860px) {
-  .list { scroll-margin-top: 66px; }
-}
+.list { position: relative; }
+.list:focus, .scroll:focus { outline: none; }
+.screen { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.screen > .scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.d-compact { --row: 34px; }
+.d-relaxed { --row: 56px; }
+
+/* The settings that have a name, as tabs. */
+.views { display: flex; flex: none; align-items: center; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.views::-webkit-scrollbar { display: none; }
+.view { position: relative; display: flex; flex: none; align-items: center; gap: 6px; height: 36px; padding: 0 9px; border: 0; background: none; color: var(--muted); font-size: 13.5px; font-weight: 500; white-space: nowrap; }
+.view:hover { color: var(--strong); }
+.view > small { color: var(--muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.view[aria-pressed='true'] { color: var(--strong); }
+.view[aria-pressed='true']::after { content: ''; position: absolute; inset: auto 9px 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--accent-fill); }
+.view:focus-visible { outline-offset: -3px; border-radius: 8px; }
+.views > :is(.button, .plain, .link) { flex: none; }
+.views > .button { min-height: 28px; margin-inline-start: 8px; padding: 0 9px; }
 
 /* A thin line says that newer rows are on their way, while the old ones stay. */
-.list > .busy { position: absolute; z-index: 2; inset: -1px 0 auto; height: 2px; overflow: hidden; border-radius: 2px; animation: appear 0.2s 0.2s both; }
+.list > .busy { position: relative; z-index: 5; flex: none; height: 2px; margin-bottom: -2px; overflow: hidden; border-radius: 2px; animation: appear 0.2s 0.2s both; }
 .list > .busy::before { content: ''; position: absolute; inset: 0; width: 35%; background: var(--accent-fill); animation: run 1.1s ease-in-out infinite; }
 @keyframes run { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 
-.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px var(--pad); }
+.tools { display: flex; flex: none; align-items: center; gap: 8px; padding: 9px var(--pad); }
+.screen > .tools { border-bottom: 1px solid var(--line); }
 .tools > .end { display: flex; gap: 8px; margin-inline-start: auto; }
-.tools > .strip { display: contents; }
+.pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.card > .tools { flex-wrap: wrap; }
 .list > .head { padding-bottom: 13px; }
 .list > .head ~ .tools { padding-top: 0; }
 .list > :is(.head, .tools) ~ .rows, .list > div > .tools + .rows, .list > .head + div > .rows { border-top: 1px solid var(--line); }
@@ -18,45 +34,41 @@
 .card > .head > .button { margin: -4px 0; }
 
 /* It grows into the room there is, so that it gives way before a button goes to a line of its own. */
-.search { position: relative; flex: 1 1 190px; min-width: 180px; max-width: 280px; }
-.search > .mark { position: absolute; inset-inline-start: 9px; top: 50%; margin-top: -9px; color: var(--muted); pointer-events: none; }
-.search > .input { height: var(--control); padding-inline: 33px 34px; }
+.search { position: relative; flex: 0 1 250px; min-width: 170px; }
+.search > .mark { position: absolute; inset-inline-start: 9px; top: 50%; margin-top: -8px; color: var(--muted); pointer-events: none; }
+.search > .input { height: var(--control); padding-inline: 30px; font-size: 13.5px; }
+.search > .mark { width: 16px; height: 16px; }
 .search > .input::-webkit-search-cancel-button { display: none; }
 .search > .plain { position: absolute; inset-inline-end: 3px; top: 50%; margin-top: -14px; }
-.search > kbd {
-  position: absolute; inset-inline-end: 9px; top: 50%; margin-top: -9px; width: 18px; height: 18px; display: grid; place-items: center;
-  border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font: 11px var(--code); pointer-events: none;
-}
+.search > kbd { position: absolute; inset-inline-end: 7px; top: 50%; margin-top: -10px; pointer-events: none; }
 .search > .input:focus ~ kbd { display: none; }
 @media (pointer: coarse) {
   .search > kbd { display: none; }
   .search > .plain { width: 40px; height: 40px; margin-top: -20px; inset-inline-end: 2px; }
 }
 
-/* A filter is one thing in the bar: a quiet outline until it is set, and then a chip that says to what. */
-.filter {
-  position: relative; display: inline-flex; align-items: center; height: var(--control); max-width: 100%;
-  border: 1px solid var(--edge-control); border-radius: var(--radius-control); background: var(--card); color: var(--text);
-}
-.filter:hover { border-color: var(--edge-control-hover); background: var(--hover); }
-.filter > .face { display: inline-flex; align-items: center; gap: 4px; min-width: 0; padding-inline: 11px 7px; pointer-events: none; }
-.filter > .face > .words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.filter > .face > .mark { width: 16px; height: 16px; color: var(--muted); }
+/* A filter is one thing in the bar: a quiet outline until it is set, and then a pill that says to what. */
+.filter { position: relative; display: inline-flex; align-items: center; max-width: 290px; height: 28px; border: 1px dashed var(--edge-control); border-radius: 14px; background: var(--card); color: var(--muted); font-size: 13px; font-weight: 500; }
+.filter:hover { border-color: var(--strong); color: var(--strong); }
+.filter .face { display: flex; width: auto; height: 100%; min-width: 0; align-items: center; gap: 5px; padding: 0 10px 0 7px; border: 0; border-radius: 14px; background: none; color: inherit; font-weight: inherit; }
+.filter .face > .mark { width: 15px; height: 15px; }
+.filter .face > :is(.words, b) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter .face > b { font-weight: 600; }
+.filter .face > i { width: 1px; height: 13px; margin: 0 2px; background: currentColor; opacity: 0.4; }
+.filter > .face:focus-visible { border-radius: 14px; outline-offset: 2px; }
+.filter > .off { display: flex; flex: none; align-items: center; height: 100%; padding: 0 8px 0 3px; border: 0; border-radius: 14px; background: none; color: inherit; }
+.filter > .off > .mark { width: 15px; height: 15px; }
+.filter.set { border: 1px solid light-dark(#e0a040, #6e5116); background: var(--accent-soft); color: var(--accent); }
+.filter.set > .face { padding: 0 5px 0 11px; }
+/* One that is always set to something is a choice and no pill. */
+.filter.kept-on { height: var(--control); border: 1px solid var(--edge-control); border-radius: var(--radius-control); color: var(--text); }
+.filter.kept-on > .face { padding: 0 7px 0 11px; }
+.filter.native > .face { pointer-events: none; }
 .filter > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
-.filter > button.face { height: 100%; padding-inline: 11px; border: 0; background: none; pointer-events: auto; font-weight: inherit; }
-.filter > .off { position: relative; z-index: 1; width: 24px; height: 24px; margin-inline-end: 4px; color: inherit; }
-.filter > .off .mark { width: 15px; height: 15px; }
-.filter:has(> :focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
-.filter:has(.off:focus-visible) { outline: none; }
-.filter > button.face:focus-visible { outline: none; }
-.filter.set { border-color: light-dark(#b5741a, #a97c28); background: var(--accent-soft); color: var(--accent); font-weight: 500; }
-.filter.set > .face { padding-inline-end: 4px; }
-.filter.set > .off:hover { background: light-dark(#fbe3bb, #4a3a17); color: inherit; }
-@media (pointer: coarse) {
-  .filter > .off { width: 40px; height: 40px; margin: 0; }
-}
-.list:focus { outline: none; }
-.link { min-height: var(--control); padding: 0 6px; border: 0; background: none; color: var(--accent); font-weight: 500; }
+.filter:has(> select:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+.boxed .filter { height: 40px; border-radius: 20px; font-size: 14px; }
+.menu .choice > .tick { width: 16px; height: 16px; }
+.link { min-height: 28px; padding: 0 6px; font-size: 13px; white-space: nowrap; border: 0; background: none; color: var(--accent); font-weight: 500; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* A part without rows says so in passing. */
@@ -65,21 +77,26 @@
 /* Wide rows scroll within themselves, never the page. */
 /* What is placed in it by hand, such as words only for the ear, stays inside too. */
 .rows { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
+/* On a screen of its own a list scrolls both ways in one place, so that its heads stay in sight. */
+.scroll > .rows { overflow: visible; }
 /* Where nothing stands under them they end with the card, and what stays in sight at their end keeps within its corners. */
 .list .rows:not(:has(~ .foot)) { --corner: calc(var(--radius) - 1px); border-radius: 0 0 var(--corner) var(--corner); }
 .card .card .rows:not(:has(~ .foot)) { --corner: 0px; }
 .rows:not(:has(~ .foot)) tr:last-child .open:focus-visible::after { border-radius: 6px 6px var(--corner, 6px) var(--corner, 6px); }
-.rows table { width: 100%; border-collapse: collapse; }
+.rows table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
 .rows th {
   padding: 0; background: var(--sunken); color: var(--muted); font-size: 12.5px; font-weight: 500; text-align: start; white-space: nowrap;
 }
+.rows tbody tr:first-child > td { border-top-color: var(--line); }
+.scroll > .rows th { position: sticky; top: 0; z-index: 3; height: 34px; border-bottom: 1px solid var(--line); }
+.scroll > .rows tbody tr:first-child > td { border-top: 0; }
 .rows th > span { display: block; padding: 9px 12px; }
 .rows th > button {
   display: inline-flex; align-items: center; gap: 3px; width: 100%; padding: 9px 12px; border: 0; background: none; font-weight: inherit; color: inherit;
 }
 .rows th > button:hover { color: var(--strong); }
 .rows th > button:focus-visible { outline-offset: -3px; border-radius: 6px; }
-.rows th > button > .mark { width: 14px; height: 14px; opacity: 0; }
+.rows th > button > .mark { width: 13px; height: 13px; opacity: 0; }
 .rows th > button:is(:hover, :focus-visible) > .mark { opacity: 0.6; }
 .rows th[aria-sort] > button { color: var(--strong); }
 .rows th[aria-sort] > button > .mark { opacity: 1; color: var(--accent); }
@@ -94,13 +111,77 @@
 .tight .rows th > button { text-align: inherit; }
 .tight .rows td.long { min-width: 110px; }
 .rows .mark { color: var(--muted); }
-.rows .toned .mark, .rows .badge .mark { color: inherit; }
+.rows :is(.toned, .badge) .mark { color: inherit; }
+.rows .mark.ink-gray { color: var(--edge-control); } .rows .mark.ink-amber { color: var(--ink-one); } .rows .mark.ink-green { color: light-dark(#1d8a4e, #5cc98a); }
+.rows .mark.ink-orange { color: var(--orange-text); } .rows .mark.ink-red { color: var(--red-text); } .rows .mark.ink-blue { color: var(--ink-blue); }
 .rows .end { text-align: end; font-variant-numeric: tabular-nums; }
 .rows th.end > button { flex-direction: row-reverse; justify-content: flex-start; }
 .rows td.short { white-space: nowrap; }
 .rows td.long { white-space: pre-line; min-width: 220px; max-width: 420px; overflow-wrap: anywhere; }
 .rows td img { display: block; width: auto; height: 32px; max-width: 64px; border-radius: 6px; object-fit: cover; }
 .rows td code.block { display: block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A name with a picture before it and a line under it. */
+.rows .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rows .who > span { display: grid; min-width: 0; line-height: 17px; }
+.rows .who small { color: var(--muted); font-size: 12.5px; }
+.rows .who :is(small, .words), .lines .who :is(small, .open) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows td .who img.face { width: 28px; height: 28px; max-width: none; border-radius: 8px; }
+.tag { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--sunken); color: var(--muted); font-size: 11.5px; font-weight: 600; line-height: 19px; letter-spacing: 0.02em; text-transform: uppercase; vertical-align: middle; }
+
+/* Rows that have a page of their own are one line each, as high as someone likes them. */
+.dense table { table-layout: fixed; }
+.dense td { height: var(--row); padding: 0 10px; border-top: 0; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; background: var(--card); }
+.dense :is(td.short, td.long) { min-width: 0; max-width: none; white-space: nowrap; }
+.dense th > :is(span, button) { padding: 0 10px; line-height: 33px; }
+.dense td img { height: 28px; }
+.dense tr.goes { cursor: pointer; }
+/* The link reaches over its row by the row's own clicks here: what is laid over it would keep words from being marked. */
+.dense .goes .open::after { content: none; }
+.dense .goes .open:focus-visible { outline: none; }
+.dense tr:has(.open:focus-visible) > td { box-shadow: inset 0 2px 0 var(--ring), inset 0 -2px 0 var(--ring); }
+.dense tr.goes:hover > td { background: var(--hover); }
+.dense tr[data-chosen] > td, .dense tr[data-chosen].goes:hover > td { background: var(--accent-soft); }
+.dense tr[data-open] > td, .dense tr[data-open].goes:hover > td, .dense tr[data-open].goes:hover > td.acting { background: var(--accent-soft-2); }
+.dense tr[data-open] > td:first-child { box-shadow: inset 3px 0 0 var(--accent-fill); }
+.scroll > .dense td.ticking { position: sticky; left: 0; z-index: 2; }
+.scroll > .dense th.ticking { left: 0; }
+.scroll > .dense td.ticking + td.lead { position: sticky; left: 46px; z-index: 2; }
+.scroll > .dense th.ticking + th.lead { left: 46px; }
+.scroll > .dense th:is(.ticking, .lead, .acting) { z-index: 4; }
+.scroll > .dense th.acting { position: sticky; right: 0; }
+.dense td.acting { padding-inline: 0 14px; overflow: visible; }
+.dense td.acting::before { content: none; }
+.dense th.lead > button { font-weight: 500; }
+.d-compact .dense .who > span { display: flex; align-items: baseline; gap: 8px; }
+.d-compact .dense .who .words { flex: none; max-width: 100%; }
+.d-compact .dense td .who img.face { width: 24px; height: 24px; border-radius: 6px; }
+/* What can be done with a row comes with the pointer, or with whoever stands in it. */
+@media (hover: hover) and (pointer: fine) {
+  .dense td.acting > .acts { opacity: 0; }
+  .dense tr:is(:hover, :focus-within, [data-open]) > td.acting > .acts, .dense td.acting > .acts:has(:popover-open, [aria-disabled='true'] .spin) { opacity: 1; }
+}
+
+/* Each row as one line, for a phone and for a short list beside other things. */
+.lines > li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 70px; padding: 11px 16px; border-bottom: 1px solid var(--line); }
+.lines .who { display: grid; flex: 1; min-width: 0; }
+.lines .open { color: var(--strong); font-size: 15px; font-weight: 500; line-height: 20px; }
+.lines .who small { color: var(--muted); font-size: 13px; line-height: 18px; }
+.lines .face { width: 40px; height: 40px; border-radius: 10px; }
+.lines .ends { display: grid; flex: none; justify-items: end; gap: 3px; max-width: 45%; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.lines .ends > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lines .ends .mark { width: 16px; height: 16px; }
+.lines .goes:active { background: var(--press); }
+.lines .acts { display: flex; margin-inline-end: -8px; }
+.lines .ticks { z-index: 1; margin: -10px -4px -10px -12px; padding: 0; }
+.lines .tick { width: 20px; height: 20px; }
+.lines.always > li { gap: 10px; min-height: 44px; padding: 6px 12px; }
+.lines.always .face { width: 28px; height: 28px; border-radius: 8px; }
+.lines.always .open { font-size: 13.5px; line-height: 18px; }
+.lines.always .who small { font-size: 12.5px; line-height: 17px; }
+.lines.always .ends { display: flex; align-items: center; gap: 12px; max-width: 60%; }
+.list > .lines { border-top: 1px solid var(--line); }
+.list > .lines > li:last-child { border-bottom: 0; }
 
 /* A row is one link: the link of its name reaches over all of it, and what else can be used stands above that. */
 .goes { position: relative; }
@@ -127,45 +208,41 @@
 .cards dl > .wide { grid-column: 1 / -1; }
 .cards dd img { height: 32px; border-radius: 6px; }
 
-.foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 9px var(--pad); border-top: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
-.foot > div { display: flex; gap: 8px; }
+.foot { display: flex; flex: none; align-items: center; gap: 14px; min-height: 42px; padding: 0 14px 0 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.foot b, .foot > .range { color: var(--strong); font-weight: 500; }
+.foot > .pages { display: flex; align-items: center; gap: 10px; margin-inline-start: auto; }
 
 .waiting { display: flex; align-items: center; gap: 24px; height: 45px; padding: 0 var(--pad); border-top: 1px solid var(--line); }
 .waiting:first-child { border-top: 0; height: 38px; background: var(--sunken); }
 .waiting > .bone { flex: 1; max-width: 160px; }
 .waiting > .bone:first-child { flex: 2; max-width: 240px; }
-@media (max-width: 560px) {
-  .tools { padding-block: 8px; }
-  /* The columns stand beside the search as a mark alone. */
-  .tools > .search { min-width: 0; max-width: none; flex: 1 1 calc(100% - var(--control) - 8px); order: -2; }
-  .tools > .end { display: contents; }
-  .tools > .end > .button { order: -1; width: var(--control); padding: 0; }
-  .tools > .end > .button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  /* The filters are one line that is scrolled within itself, those that are set first, and the order stays in sight beside it:
-     whoever opens a list comes for its rows. What surrounds the line is room for the ring of what has the focus. */
-  .tools > .strip {
-    display: flex; flex: 1 1 120px; min-width: 0; gap: 8px; margin: -4px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain;
-    scroll-padding-inline: 4px 28px; scrollbar-width: none; reading-flow: flex-visual;
-  }
-  .strip::-webkit-scrollbar { display: none; }
-  .strip > * { flex: none; }
-  .strip > .set { order: -1; }
-  /* It fades where it goes on. At its end there is nothing under this. */
-  .strip::after {
-    content: ''; position: sticky; z-index: 2; inset-inline-end: -4px; order: 1; flex: none; width: 24px; margin-inline-start: -8px;
-    background: linear-gradient(to left, var(--card), transparent); pointer-events: none;
-  }
-  .strip:dir(rtl)::after { background: linear-gradient(to right, var(--card), transparent); }
-  .tools > .end > .filter { order: 1; flex: 0 1 auto; max-width: 45%; }
+@media (max-width: 760px) {
+  .views { padding: 0 8px; border: 0; }
+  .view { height: 40px; font-size: 14px; }
+  .views > .button { min-height: 32px; }
+  .screen > .tools { padding: 8px 16px 10px; }
+  .screen > .tools > .search { flex: 1; }
+  .screen > .tools > .search > .input { border-radius: 10px; padding-inline-start: 38px; font-size: 16px; }
+  .screen > .tools > .search > .mark { width: 18px; height: 18px; margin-top: -9px; inset-inline-start: 12px; }
   .search > kbd { display: none; }
+  .button.filters { border-color: var(--edge-control); border-radius: 10px; box-shadow: none; font-size: 14px; }
+  .button.filters > .mark { width: 19px; height: 19px; }
+  .button.filters.set { border-color: var(--ring); background: var(--accent-soft); color: var(--accent); }
+  .card > .tools > .search { flex: 1 1 100%; }
+  .filter { height: 34px; border-radius: 17px; }
   .waiting > .bone:nth-child(n + 4) { display: none; }
+  .scroll > .foot { min-height: 0; padding: 14px 16px 18px; border: 0; flex-wrap: wrap; }
+  .foot > .pages > .plain { width: 44px; height: 44px; border: 1px solid var(--edge); }
+  .foot > .pages > .plain:not(:first-child) { margin-inline-start: 0; }
 }
 .bone.tool { width: 280px; height: var(--control); border-radius: var(--radius-control); }
 
 /* Choosing rows. What can be pressed is larger than what is seen. */
-.ticks { display: grid; place-items: center; width: 41px; height: 41px; margin: -10px 0; padding-inline-start: 6px; cursor: pointer; }
+.ticks { display: grid; place-items: center; width: 46px; height: var(--row); margin: -10px 0; padding-inline-start: 10px; cursor: pointer; }
+.dense td > .ticks { height: calc(var(--row) - 1px); margin: 0; }
 .rows :is(td, th).ticking { width: 1px; padding: 0; vertical-align: middle; }
-.rows th.ticking > .ticks { padding: 0; padding-inline-start: 6px; margin: -4px 0; }
+.rows th.ticking > .ticks { height: 33px; margin: 0; padding: 0; padding-inline-start: 10px; }
+.dense :is(td, th).ticking { padding: 0; }
 .rows .ticking + td, .rows th.ticking + th > * { padding-inline-start: 8px; }
 .goes .ticks, .goes .acts > * { position: relative; z-index: 1; }
 [data-chosen], [data-chosen].goes:hover { background: var(--accent-soft); }
@@ -189,15 +266,19 @@
   .rows .acts .plain { width: 44px; height: 44px; }
 }
 
+/* What can be done with the rows that are chosen: a dark bar over the end of the list. */
 .chosen {
-  position: sticky; z-index: 3; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  width: fit-content; max-width: calc(100% - 24px); margin: 12px auto; padding: 8px;
-  border: 1px solid var(--line); border-radius: 12px; background: var(--raised); box-shadow: var(--shadow-over);
+  position: absolute; z-index: 6; left: 50%; bottom: 54px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; max-width: calc(100% - 24px);
+  min-height: 44px; padding: 0 6px 0 14px; border-radius: 12px; background: light-dark(#1d1d21, #2c2c32); color: #f4f4f6; font-size: 13.5px; font-weight: 500;
+  box-shadow: var(--shadow-over); white-space: nowrap; animation: risen 0.16s ease;
 }
-.chosen > .plain { height: var(--control); width: var(--control); margin-inline-end: -4px; }
-.chosen > span { margin-inline-end: 6px; color: var(--strong); font-weight: 500; font-variant-numeric: tabular-nums; }
-@media (max-width: 480px) {
-  .chosen > .button { padding: 0 11px; }
-  .chosen > .button:not(.square, .dots) .mark { display: none; }
-  .chosen > span { margin-inline-end: 2px; }
-}
+@keyframes risen { from { opacity: 0; translate: 0 8px; } }
+.card > .chosen { position: sticky; left: auto; bottom: 12px; width: fit-content; margin: 12px auto; transform: none; }
+.chosen > span { overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.chosen > hr { width: 1px; height: 18px; margin: 0 6px; border: 0; background: rgb(255 255 255 / 20%); }
+.chosen > .button { min-height: 32px; padding: 0 10px; border-color: transparent; background: none; color: inherit; box-shadow: none; }
+.chosen > .button:hover, .chosen > .plain:hover { background: rgb(255 255 255 / 12%); color: inherit; }
+.chosen > .button.red { color: #ffb4b4; }
+.chosen > .button .mark { color: inherit; }
+.chosen > .plain { width: 32px; height: 32px; color: inherit; }
+@media (max-width: 760px) { .chosen { bottom: 12px; } }

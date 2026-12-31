@@ -2,8 +2,12 @@
 .parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
 .spot, .part { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 @container (min-width: 820px) {
-  .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .parts { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .spot { grid-column: span 6; }
   .spot.whole { grid-column: 1 / -1; }
+  .spot[data-span='1'] { grid-column: span 1; } .spot[data-span='2'] { grid-column: span 2; } .spot[data-span='3'] { grid-column: span 3; } .spot[data-span='4'] { grid-column: span 4; }
+  .spot[data-span='5'] { grid-column: span 5; } .spot[data-span='6'] { grid-column: span 6; } .spot[data-span='7'] { grid-column: span 7; } .spot[data-span='8'] { grid-column: span 8; }
+  .spot[data-span='9'] { grid-column: span 9; } .spot[data-span='10'] { grid-column: span 10; } .spot[data-span='11'] { grid-column: span 11; } .spot[data-span='12'] { grid-column: 1 / -1; }
 }
 /* What is asked to go beside others in a section does so when that has two columns, and else takes the whole line. */
 .grid > .part { grid-column: 1 / -1; align-self: stretch; }
@@ -11,17 +15,12 @@
   .grid[data-columns='2'] > .part:not(.wide) { grid-column: auto; }
 }
 .part { scroll-margin-top: 20px; outline: none; }
-body:has(.narrows) .part { scroll-margin-top: 72px; }
+body:has(.narrows) .part { scroll-margin-top: 60px; }
 .part.came > .card { animation: came 1.6s ease-out; }
 @keyframes came { 0%, 40% { box-shadow: 0 0 0 2px var(--ring); } }
 
 /* What a page is narrowed by stays in reach while one reads down. */
-.narrows { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; margin-block: -8px 8px; padding-block: 8px; background: var(--page); }
-@media (max-width: 860px) {
-  .narrows { top: 54px; }
-  .part { scroll-margin-top: 66px; }
-  body:has(.narrows) .part { scroll-margin-top: 118px; }
-}
+.narrows { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; margin-block: -8px 8px; padding-block: 8px; background: var(--card); }
 @media (max-height: 560px) { .narrows { position: static; } }
 
 /* A name with a sentence under it. */
@@ -29,7 +28,8 @@ body:has(.narrows) .part { scroll-margin-top: 72px; }
 .named > p, .body > .says { max-width: 100ch; margin-top: 3px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; white-space: pre-line; }
 .body > .says { margin: 0 0 14px; }
 .head:has(.named) { align-items: flex-start; }
-.head:has(.named) > :is(.tools-end, .button, .plain) { margin-top: -5px; }
+.head:has(.named) > :is(.tools-end, .button, .plain, .link) { margin-top: -5px; }
+.link.more { display: inline-flex; align-items: center; }
 .heading p { max-width: 90ch; margin-top: 4px; color: var(--muted); overflow-wrap: anywhere; }
 .stale > .plain { margin: -4px 0; color: var(--orange-text); }
 
@@ -49,7 +49,7 @@ body:has(.narrows) .part { scroll-margin-top: 72px; }
 .coming { min-height: 80px; }
 .chart > .coming::after { content: ''; flex: 1; min-height: 120px; border-radius: 8px; background: var(--press); opacity: 0.55; animation: appear 0.2s 0.15s both; }
 .blank { display: grid; place-items: center; }
-.filled .filter { height: 30px; font-size: 13px; }
+.filled .filter { height: 28px; font-size: 13px; }
 @media (pointer: coarse) { .filled .filter { height: var(--control); } .filled .head .tools-end .plain { width: 40px; height: 40px; } }
 .plain[aria-pressed='true'] { background: var(--press); color: var(--strong); }
 
@@ -62,6 +62,7 @@ body:has(.narrows) .part { scroll-margin-top: 72px; }
 .plot .base { stroke: var(--edge); }
 .plot .lit { fill: var(--press); opacity: 0.8; }
 .plot .hair { stroke: var(--muted); stroke-opacity: 0.7; }
+.plot .run.under { stroke: var(--card); stroke-width: 5; opacity: 0.6; }
 .plot .run { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .plot .dot { stroke: var(--card); stroke-width: 2; }
 .plot .faint { opacity: 0.2; }
@@ -90,18 +91,61 @@ body:has(.narrows) .part { scroll-margin-top: 72px; }
 
 /* Numbers. The lines between them are each one's own, so that a last line that is not full leaves no empty box. */
 .stats > .body { padding: 14px 0 0; }
+.headless.stats:has(.chosen-one) > .body { padding: 0; }
 .figures { overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); border-top: 1px solid var(--line); flex: 1; display: grid; }
 .headless.stats > .body { padding-top: 0; } .headless .figures { border-top: 0; border-radius: var(--radius); }
 .figures > ul { display: grid; gap: 1px; align-content: start; }
 .figures li { display: flex; flex-direction: column; min-width: 0; padding: 14px var(--pad) 15px; box-shadow: 0 0 0 1px var(--line); }
-.figures .label { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.figures .label { color: var(--muted); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .figures .label > .mark { float: inline-end; width: 16px; height: 16px; margin-top: 2px; }
 .figures .goes .open { color: var(--accent); font-weight: 400; }
-.figures .value { margin-top: 1px; color: var(--strong); font-size: 22px; font-weight: 600; line-height: 1.35; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.figures .value { color: var(--strong); font-size: 22px; font-weight: 600; line-height: 30px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .figures .under-it { margin-top: 1px; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
-.figures .under-it > .mark { width: 15px; height: 15px; margin-inline-end: 3px; vertical-align: -3px; }
-.figures .under-it.toned.amber { color: var(--amber-text); } .figures .under-it.toned.green { color: var(--green-text); }
-.figures .under-it.toned.red { color: var(--red-text); } .figures .under-it.toned.blue { color: var(--blue-text); } .figures .under-it.toned.orange { color: var(--orange-text); }
+.figures .under-it { font-size: 13px; }
+.figures .under-it b { font-weight: 500; }
+.figures .under-it .mark { width: 13px; height: 13px; margin-inline-end: 2px; vertical-align: -2px; }
+/* Numbers that have a chart each: the one that is drawn has a line under it. */
+.figures.chosen-one { flex: none; border-bottom: 1px solid var(--line); border-radius: 0; }
+.headless .figures.chosen-one { border-radius: var(--radius) var(--radius) 0 0; }
+.figures .picks { padding: 0; }
+.picks .value { font-size: 25px; line-height: 34px; letter-spacing: -0.028em; }
+.picks > button { position: relative; display: flex; flex-direction: column; justify-content: flex-start; width: 100%; height: 100%; padding: 14px 18px 13px; border: 0; background: none; text-align: start; }
+.picks > button:hover { background: var(--hover); }
+.picks > button > span { display: block; }
+.picks > button[aria-pressed='true'] > .label { color: var(--strong); }
+.picks > button[aria-pressed='true']::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--accent-fill); }
+.picks > button:focus-visible { outline-offset: -3px; }
+.drawn { padding: 14px 18px 12px; }
+.drawn > header { display: flex; align-items: center; gap: 4px 16px; min-height: 32px; margin-bottom: 6px; }
+.drawn > header > p { flex: 1; min-width: 0; color: var(--muted); font-size: 13px; }
+.drawn > header > .legend { margin: 0; }
+
+/* One bar for each thing. */
+.rank { margin: -4px 0; }
+.rank li > :is(a, div) { display: grid; grid-template-columns: minmax(80px, 128px) minmax(0, 1fr) minmax(40px, auto); align-items: center; gap: 10px; min-height: 32px; margin-inline: -6px; padding: 0 6px; border-radius: 7px; color: var(--text); font-size: 13.5px; }
+.rank a:hover { background: var(--hover); text-decoration: none; }
+.rank span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank i { display: block; height: 14px; }
+.rank i > i { min-width: 2px; height: 100%; border-radius: 0 4px 4px 0; background: var(--ink-one); transition: width 0.3s; }
+.rank b { color: var(--strong); font-weight: 500; text-align: end; font-variant-numeric: tabular-nums; }
+
+/* The parts of one whole. */
+.share > .whole { display: flex; gap: 2px; height: 8px; margin: 2px 0 10px; }
+.share .whole > i { flex: 0 1 0; min-width: 3px; border-radius: 2px; background: var(--ink-one); }
+.share .whole > i:first-child { border-radius: 4px 2px 2px 4px; } .share .whole > i:last-child { border-radius: 2px 4px 4px 2px; } .share .whole > i:only-child { border-radius: 4px; }
+.share > ul { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 12.5px; }
+.share li > i { display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 2px; background: var(--ink-one); }
+.share b { color: var(--strong); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Boxes that are the darker the more. */
+.heat { position: relative; display: grid; gap: 2px; border-radius: 6px; color: var(--muted); font-size: 12px; touch-action: pan-y; }
+.heat:focus-visible { outline-offset: 4px; }
+.heat > span { padding-inline-end: 8px; line-height: 22px; }
+.heat > .under { padding: 0; line-height: 18px; }
+.heat > i { height: 22px; border-radius: 3px; }
+.heat > i.at { outline: 2px solid var(--strong); }
+.heat > .values { position: absolute; top: auto; left: 0; bottom: calc(100% + 6px); max-width: none; white-space: nowrap; }
+.heat > .values.before { right: 0; left: auto; }
 .trend { display: block; width: 100%; height: 34px; margin-top: auto; padding-top: 8px; box-sizing: content-box; }
 .stats > .coming { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 14px var(--pad); min-height: 100px; align-content: start; }
 .stats > .coming > div > .bone { max-width: 130px; height: 18px; } .stats > .coming > div > .bone.label { width: 60%; height: 9px; margin: 5px 0 12px; }
@@ -119,12 +163,25 @@ body:has(.narrows) .part { scroll-margin-top: 72px; }
 
 /* A page that is printed is its content alone, and no part of it is cut in two. */
 @media print {
-  .side, .top, .corner, .narrows, .skip, .heading .acts, .tools-end, .tools, .foot > div, .acting { display: none !important; }
-  main { margin: 0 !important; padding: 0 !important; }
+  .side, .top, .tabbar, .corner, .narrows, .narrowed, .skip, .heading .acts, .tools-end, .tools, .views, .foot > .pages, .acting, .ticking, .savebar, .composer, .peek-top { display: none !important; }
+  html, body, #deck, #deck > div, .app, .shell, main, .page, .screen, .scroll { display: block !important; height: auto !important; margin: 0 !important; overflow: visible !important; border: 0 !important; box-shadow: none !important; }
   .card, .spot { break-inside: avoid; box-shadow: none; }
   .list.card { break-inside: auto; }
   /* The paper has another width than the window a chart was drawn for. */
   .plot { height: auto !important; }
   .plot > svg { width: 100%; height: auto; max-height: 90vh; }
   :root { color-scheme: light !important; }
+}
+
+@media (max-width: 760px) {
+  .narrowed, .narrowed > .segments { display: flex; width: 100%; }
+  .narrowed > .segments > button { padding: 0 4px; }
+  .picks > button { padding: 12px 14px; }
+  .picks .value { font-size: 22px; line-height: 30px; }
+  .picks .against { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .drawn { padding: 12px 14px; }
+  .drawn > header { flex-wrap: wrap; }
+  .drawn > header > .legend { order: 3; width: 100%; }
+  .heat { gap: 1px; } .heat > i { border-radius: 2px; }
+  .rank li > :is(a, div) { min-height: 44px; }
 }

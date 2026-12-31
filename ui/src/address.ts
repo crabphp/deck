@@ -14,6 +14,10 @@ export interface Kept {
   i?: number;
   /** The screen one came from, when it was one of the panel's. */
   from?: string;
+  /** Whether this step opened a row beside its list, so that closing it is a step back. */
+  peek?: boolean;
+  /** The row that was open beside the list one came from. */
+  over?: string;
   /** For each list of the page, by its id ("" for the page's own), what is not in the address. */
   lists?: Record<string, KeptList>;
 }
@@ -72,6 +76,16 @@ export const usePath = (): string => useSyncExternalStore(subscribe, path);
 export const useQuery = (): string => useSyncExternalStore(subscribe, query);
 export const useKept = (): Kept | null => useSyncExternalStore(subscribe, () => (standing === undefined ? (history.state as Kept | null) : standing.state));
 
+/** What a screen shows is scrolled within it, and never the window. */
+export const scroller = (): HTMLElement => document.querySelector<HTMLElement>('[data-scroller]') ?? document.documentElement;
+
+/** The row that is open beside a list. It is in the address, and never asked of the server. */
+export const OPEN = 'open';
+const openIn = (query: string): string => new URLSearchParams(query).get(OPEN) ?? '';
+/** What would be left: a screen, with the row that is open in it. */
+const shownAt = (path: string, query: string): string => `${path} ${openIn(query)}`;
+const queryOf = (to: string): string => to.split('#')[0]?.split('?')[1] ?? '';
+
 /** Where one is, with the query: what a link to this very screen says. */
 export const here = (): string => path() + location.search;
 
@@ -126,7 +140,7 @@ export function go(where: string, options: { replace?: boolean; state?: Kept } =
   const { replace = false, state = {} } = options;
   const to = whole(where);
   const from = path();
-  if (isHeld() && pathOf(to) !== from) {
+  if (isHeld() && shownAt(pathOf(to), queryOf(to)) !== shownAt(from, query())) {
     leaving(() => go(to, options));
     return;
   }
@@ -135,10 +149,9 @@ export function go(where: string, options: { replace?: boolean; state?: Kept } =
   else {
     restoring?.();
     const link = document.activeElement?.closest('a')?.id;
-    keep({ y: window.scrollY, ...(link ? { at: link } : {}) });
-    history.pushState({ ...state, i: (at = i + 1), from }, '', href(to));
-    // The same screen with another query stays where it is.
-    if (path() !== from) window.scrollTo(0, 0);
+    const over = openIn(queryNow());
+    keep({ y: scroller().scrollTop, ...(link ? { at: link } : {}) });
+    history.pushState({ ...state, i: (at = i + 1), from, ...(over === '' ? {} : { over: `${from}/${encodeURIComponent(over)}` }) }, '', href(to));
   }
   last.set(path(), here());
   tell();
@@ -154,7 +167,8 @@ export function goBack(or: string): void {
 
 /** Goes on from a screen that is over. It is no step to go back to, and neither is the next one twice. */
 export function goOn(to: string): void {
-  if (kept().from === pathOf(to) && anchorOf(to) === undefined) history.back();
+  // A row that was open beside its list is found there again, as it is now.
+  if ([kept().from, kept().over].includes(pathOf(to)) && anchorOf(to) === undefined) history.back();
   else go(to, { replace: true });
 }
 
@@ -176,12 +190,12 @@ let at = 0;
  */
 function restore({ y = 0, at }: Kept): void {
   hover(() => {
-    window.scrollTo(0, y);
+    scroller().scrollTop = y;
     const link = at === undefined ? null : document.getElementById(at);
     if (link !== null && (document.activeElement === document.body || document.activeElement?.tagName === 'H1')) {
       link.focus({ preventScroll: true });
     }
-    return Math.abs(window.scrollY - y) < 2 && (at === undefined || link !== null);
+    return Math.abs(scroller().scrollTop - y) < 2 && (at === undefined || link !== null);
   });
 }
 
@@ -215,12 +229,12 @@ function bring(anchor: string): void {
 /** @param move Says whether it is where it is to be. */
 function hover(move: () => boolean): void {
   restoring?.();
-  const grows = new ResizeObserver(() => {
+  const watch = setInterval(() => {
     if (move()) stop();
-  });
+  }, 40);
   const people = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
   const stop = () => {
-    grows.disconnect();
+    clearInterval(watch);
     clearTimeout(end);
     people.forEach((event) => window.removeEventListener(event, stop));
     restoring = undefined;
@@ -228,7 +242,6 @@ function hover(move: () => boolean): void {
   const end = setTimeout(stop, 5000);
   people.forEach((event) => window.addEventListener(event, stop, { passive: true }));
   restoring = stop;
-  grows.observe(document.body);
 }
 
 /** Listens to the browser's own ways of moving. Called once. */
@@ -250,7 +263,7 @@ export function follow(): void {
       leaving(() => history.go(step));
       return;
     }
-    if (isHeld() && open !== undefined && pathNow() !== open.path && i !== at) {
+    if (isHeld() && open !== undefined && shownAt(pathNow(), queryNow()) !== shownAt(open.path, open.query) && i !== at) {
       standing = { ...open, step: i - at };
       history.go(at - i);
       return;
@@ -263,13 +276,15 @@ export function follow(): void {
   });
   // Leaving by the back button or by loading again gives no time to write where one is, so it is written after each move.
   let timer: ReturnType<typeof setTimeout> | undefined;
-  window.addEventListener(
+  document.addEventListener(
     'scroll',
-    () => {
+    ({ target }) => {
+      const on = scroller();
+      if (target !== on) return;
       clearTimeout(timer);
-      if (restoring === undefined) timer = setTimeout(() => keep({ y: window.scrollY }), 120);
+      if (restoring === undefined) timer = setTimeout(() => on.isConnected && keep({ y: on.scrollTop }), 120);
     },
-    { passive: true },
+    { passive: true, capture: true },
   );
   if (kept().y !== undefined) restore(kept());
   else if (location.hash.length > 1) bring(location.hash.slice(1));

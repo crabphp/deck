@@ -1,5 +1,6 @@
 import { use } from 'react';
 import { amend, kept, useKept } from '../address';
+import { More } from '../part/More';
 import { Part } from '../part/Part';
 import { WhereContext } from '../part/where';
 import type { RelatedBlock, TableBlock } from '../protocol';
@@ -30,6 +31,7 @@ export function ListPart({ block }: { block: RelatedBlock | TableBlock }) {
         source={`/part?${query}&id=${encodeURIComponent(block.id)}&`}
         place={{ ...place, part: block.id }}
         every={block.every}
+        more={<More block={block} />}
         query={list?.query ?? ''}
         trail={list?.trail ?? []}
         set={(next, options = {}) => amend({ lists: { ...kept().lists, [block.id]: { query: next, trail: options.trail ?? [] } } })}
