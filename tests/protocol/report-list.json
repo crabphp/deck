@@ -51,11 +51,16 @@
     "sort": "-created_at",
     "actions": [
         {
+            "name": "edit",
+            "label": "Edit",
+            "mark": "pencil-edit-02",
+            "quiet": true
+        },
+        {
             "name": "ban",
             "label": "Ban",
             "mark": "user-block-01",
             "color": "red",
-            "quiet": true,
             "form": true
         },
         {
@@ -63,7 +68,6 @@
             "label": "Unban",
             "mark": "square-unlock-01",
             "color": "gray",
-            "quiet": true,
             "form": true
         }
     ],
@@ -86,7 +90,8 @@
                 },
                 {
                     "text": "Free",
-                    "badge": "gray"
+                    "icon": "square",
+                    "ink": "gray"
                 },
                 {
                     "text": "1 year ago",
@@ -97,8 +102,12 @@
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/60/edit"
+            }
         },
         {
             "key": "59",
@@ -109,7 +118,8 @@
                 },
                 {
                     "text": "Free",
-                    "badge": "gray"
+                    "icon": "square",
+                    "ink": "gray"
                 },
                 {
                     "text": "1 year ago",
@@ -120,8 +130,12 @@
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/59/edit"
+            }
         },
         {
             "key": "58",
@@ -132,7 +146,8 @@
                 },
                 {
                     "text": "Free",
-                    "badge": "gray"
+                    "icon": "square",
+                    "ink": "gray"
                 },
                 {
                     "text": "1 year ago",
@@ -143,8 +158,12 @@
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/58/edit"
+            }
         },
         {
             "key": "57",
@@ -155,7 +174,8 @@
                 },
                 {
                     "text": "Free",
-                    "badge": "gray"
+                    "icon": "square",
+                    "ink": "gray"
                 },
                 {
                     "text": "1 year ago",
@@ -166,8 +186,12 @@
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/57/edit"
+            }
         },
         {
             "key": "56",
@@ -178,7 +202,8 @@
                 },
                 {
                     "text": "Free",
-                    "badge": "gray"
+                    "icon": "square",
+                    "ink": "gray"
                 },
                 {
                     "text": "1 year ago",
@@ -189,8 +214,12 @@
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/56/edit"
+            }
         },
         {
             "key": "55",
@@ -201,7 +230,8 @@
                 },
                 {
                     "text": "Free",
-                    "badge": "gray"
+                    "icon": "square",
+                    "ink": "gray"
                 },
                 {
                     "text": "1 year ago",
@@ -212,8 +242,12 @@
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/55/edit"
+            }
         },
         {
             "key": "54",
@@ -224,7 +258,8 @@
                 },
                 {
                     "text": "Free",
-                    "badge": "gray"
+                    "icon": "square",
+                    "ink": "gray"
                 },
                 {
                     "text": "1 year ago",
@@ -235,8 +270,12 @@
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/54/edit"
+            }
         },
         {
             "key": "53",
@@ -247,7 +286,8 @@
                 },
                 {
                     "text": "Free",
-                    "badge": "gray"
+                    "icon": "square",
+                    "ink": "gray"
                 },
                 {
                     "text": "1 year ago",
@@ -258,8 +298,12 @@
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/53/edit"
+            }
         },
         {
             "key": "52",
@@ -270,7 +314,8 @@
                 },
                 {
                     "text": "Free",
-                    "badge": "gray"
+                    "icon": "square",
+                    "ink": "gray"
                 },
                 {
                     "text": "1 year ago",
@@ -281,8 +326,12 @@
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/52/edit"
+            }
         },
         {
             "key": "51",
@@ -293,7 +342,8 @@
                 },
                 {
                     "text": "Free",
-                    "badge": "gray"
+                    "icon": "square",
+                    "ink": "gray"
                 },
                 {
                     "text": "1 year ago",
@@ -304,11 +354,17 @@
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/51/edit"
+            }
         }
     ],
     "next": "WyJlZjExOTEzNSIsIjIwMjUtMDMtMDEgMDg6MzA6MDAiLDUxXQ",
     "total": 60,
-    "empty": "No player is like that."
+    "empty": "No player is like that.",
+    "per": 10,
+    "one": "Player"
 }

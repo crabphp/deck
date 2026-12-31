@@ -14,6 +14,7 @@ use Crab\Tide\DescribedColumn;
 final class Words
 {
     public const string DATE = 'j M Y, H:i';
+    private const array SHORT = ['year' => 'yr', 'month' => 'mo', 'hour' => 'h', 'minute' => 'min'];
     private const array SIZES = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
 
     /**
@@ -103,7 +104,7 @@ final class Words
     }
 
     /**
-     * A number with what it counts: "12.5%", "3 hours", "USD 1,204.50".
+     * A number with what it counts: "12.5%", "3 hours", "USD 1,204.50", "$1,204.50".
      *
      * @param string|null $one What a single one is called, where that is another word.
      */
@@ -114,6 +115,10 @@ final class Words
             return $unit . ' ' . number_format($value, in_array($unit, self::WHOLE, true) ? 0 : 2);
         }
         $number = is_int($value) ? number_format($value) : self::decimal($value);
+        if ($unit !== null && preg_match('/^[$£€¥]$/uD', $unit) === 1) {
+            $money = number_format(abs($value), $unit === '¥' || is_int($value) ? 0 : 2);
+            return ($value < 0 ? '-' : '') . $unit . $money;
+        }
         return match (true) {
             $unit === null, $unit === '' => $number,
             // A sign stands at the number, and a word apart from it.
@@ -123,9 +128,9 @@ final class Words
     }
 
     /**
-     * How long ago, or how long until, in one unit: "3 hours ago", "in 2 days".
+     * How long ago, or how long until, in one unit: "3 hours ago", "in 2 days", and in short "3 h ago".
      */
-    public static function since(\DateTimeInterface $date, \DateTimeInterface $now): string
+    public static function since(\DateTimeInterface $date, \DateTimeInterface $now, bool $short = false): string
     {
         $seconds = $now->getTimestamp() - $date->getTimestamp();
         $size = abs($seconds);
@@ -144,7 +149,9 @@ final class Words
                 continue;
             }
             $count = max(1, intdiv($size, $length));
-            $words = "{$count} {$unit}" . ($count === 1 ? '' : 's');
+            $words = $short && isset(self::SHORT[$unit])
+                ? "{$count} " . self::SHORT[$unit]
+                : "{$count} {$unit}" . ($count === 1 ? '' : 's');
             return $seconds > 0 ? "{$words} ago" : "in {$words}";
         }
         return 'just now';

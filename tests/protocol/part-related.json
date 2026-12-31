@@ -9,12 +9,6 @@
             "sortable": true
         },
         {
-            "name": "system",
-            "label": "System",
-            "is": "text",
-            "sortable": true
-        },
-        {
             "name": "size",
             "label": "Size",
             "is": "text",
@@ -28,54 +22,7 @@
             "sortable": true
         }
     ],
-    "filters": [
-        {
-            "is": "select",
-            "name": "system",
-            "label": "System",
-            "options": [
-                {
-                    "value": "nes",
-                    "label": "NES"
-                },
-                {
-                    "value": "snes",
-                    "label": "SNES"
-                },
-                {
-                    "value": "gb",
-                    "label": "GB"
-                },
-                {
-                    "value": "gba",
-                    "label": "GBA"
-                },
-                {
-                    "value": "n64",
-                    "label": "N64"
-                },
-                {
-                    "value": "psx",
-                    "label": "PlayStation"
-                }
-            ],
-            "value": null
-        },
-        {
-            "is": "select",
-            "name": "player.name",
-            "label": "Player",
-            "options": [],
-            "search": true,
-            "value": null
-        },
-        {
-            "is": "yes-no",
-            "name": "played_at",
-            "label": "Played",
-            "value": null
-        }
-    ],
+    "filters": [],
     "sort": "title",
     "actions": [
         {
@@ -92,44 +39,17 @@
             "quiet": true
         }
     ],
-    "bulk": [
-        {
-            "name": "find-boxart",
-            "label": "Find boxart",
-            "mark": "search-01",
-            "queued": true
-        },
-        {
-            "name": "delete",
-            "label": "Delete",
-            "mark": "delete-02",
-            "color": "red",
-            "confirm": {
-                "title": "Delete the chosen games?",
-                "text": "This cannot be undone.",
-                "button": "Delete"
-            }
-        }
-    ],
-    "header": [
-        {
-            "name": "create",
-            "label": "New game",
-            "mark": "plus-sign",
-            "form": true
-        }
-    ],
+    "bulk": [],
+    "header": [],
     "rows": [
         {
             "key": "7",
             "to": "/r/games/7",
             "cells": [
                 {
-                    "text": "Lunar Harbor"
-                },
-                {
-                    "text": "GBA",
-                    "badge": "blue"
+                    "text": "Lunar Harbor",
+                    "under": "Game Boy Advance",
+                    "picture": "/covers/23.svg"
                 },
                 {
                     "text": "8.0 MB"
@@ -150,5 +70,9 @@
         }
     ],
     "next": null,
-    "empty": "No games yet."
+    "total": 1,
+    "empty": "Nothing uploaded yet.",
+    "per": 5,
+    "one": "Game",
+    "cards": true
 }

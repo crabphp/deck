@@ -18,6 +18,13 @@ enum System: string
 
     public function label(): string
     {
-        return $this === self::Psx ? 'PlayStation' : strtoupper($this->value);
+        return match ($this) {
+            self::Nes => 'NES',
+            self::Snes => 'Super Nintendo',
+            self::Gb => 'Game Boy',
+            self::Gba => 'Game Boy Advance',
+            self::N64 => 'Nintendo 64',
+            self::Psx => 'PlayStation',
+        };
     }
 }

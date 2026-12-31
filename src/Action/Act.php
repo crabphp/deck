@@ -104,6 +104,15 @@ abstract class Act extends Block
     }
 
     /**
+     * On a row's page, keeps its form open at the foot, ready to be written in, such as for the answer to a ticket. One
+     * that stands elsewhere, or has no fields, is a button as ever.
+     */
+    public function open(bool $open = true): static
+    {
+        return $this->with('open', $open);
+    }
+
+    /**
      * Whether it can be used now. One that cannot is shown all the same; visible() leaves it out.
      */
     public function enabled(bool|\Closure $enabled): static
@@ -172,6 +181,7 @@ abstract class Act extends Block
                 'mark' => $mark,
                 'color' => $color?->value,
                 'quiet' => $this->option('quiet'),
+                'open' => $this->at === self::PAGE && $this->form()?->isEmpty() === false && $this->option('open'),
                 ...$this->describe($given),
             ]),
         ];

@@ -104,6 +104,8 @@ abstract class DemoTestCase extends TestCase
             'saves',
             'games',
             'players',
+            'plays',
+            'play_hours',
             'deck_sessions',
             'deck_files',
             'deck_places',

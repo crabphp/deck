@@ -90,8 +90,18 @@ final class ProtocolTest extends TestCase
             'row' => ['Screen', $ask('GET', '/admin/api/r/players/1')],
             'list' => ['List', $ask('GET', '/admin/api/r/players?filter[plan]=pro')],
             'list-empty' => ['List', $ask('GET', '/admin/api/r/tickets')],
-            'part-related' => ['List', $ask('GET', '/admin/api/part?resource=players&key=1&id=3&sort=title')],
-            'part-table' => ['List', $ask('GET', '/admin/api/part?resource=players&key=1&id=4')],
+            'counts' => ['Counts', $ask('GET', '/admin/api/counts/players')],
+            'counts-options' => ['Counts', $ask('GET', '/admin/api/counts/players?of=plan&filter[status]=verified')],
+            'found' => ['Found', $ask('GET', '/admin/api/search?q=ada')],
+            'part-share' => ['Chart', $ask('GET', '/admin/api/part?resource=players&key=1&id=3.0')],
+            'part-related' => ['List', $ask('GET', '/admin/api/part?resource=players&key=1&id=3.1&sort=title')],
+            'part-table' => ['List', $ask('GET', '/admin/api/part?page=welcome&id=5')],
+            'row-ticket' => ['Screen', $ask('GET', '/admin/api/r/tickets/1')],
+            'part-talk' => ['Talk', $ask('GET', '/admin/api/part?resource=tickets&key=1&id=1')],
+            'overview' => ['Screen', $ask('GET', '/admin/api/p/overview')],
+            'overview-stats' => ['Stats', $ask('GET', '/admin/api/part?page=overview&id=0&on[period]=7')],
+            'overview-rank' => ['Chart', $ask('GET', '/admin/api/part?page=overview&id=1&on[period]=7')],
+            'overview-heat' => ['Chart', $ask('GET', '/admin/api/part?page=overview&id=2&on[period]=7')],
             'form' => ['Screen', $ask('GET', '/admin/api/r/news/new')],
             'change' => ['Change', json_decode((string) json_encode($change))],
             'changed' => ['Changed', $ask('POST', '/admin/api/live', $change)],
@@ -254,6 +264,31 @@ final class ProtocolTest extends TestCase
             ],
             range(28, 60),
         ));
+        $db->table('tickets')->insert([
+            'id' => 1,
+            'created_at' => '2026-12-20 10:00:00',
+            'player_id' => 1,
+            'subject' => 'My save is gone',
+            'body' => "It was there <b>yesterday</b>.\nWhat can I do?",
+            'priority' => 2,
+            'is_open' => false,
+        ]);
+        $db->table('replies')->insert([
+            'id' => 1,
+            'created_at' => '2026-12-20 12:00:00',
+            'ticket_id' => 1,
+            'staff' => 'Ada Admin',
+            'body' => 'It is back.',
+        ]);
+        $db->table('plays')->insertMany([
+            ['day' => '2026-12-21', 'system' => 'psx', 'number' => 12],
+            ['day' => '2026-12-22', 'system' => 'gba', 'number' => 30],
+            ['day' => '2026-12-10', 'system' => 'gba', 'number' => 20],
+        ]);
+        $db->table('play_hours')->insertMany([
+            ['weekday' => 0, 'hour' => 4, 'number' => 2],
+            ['weekday' => 5, 'hour' => 20, 'number' => 90],
+        ]);
         $db->table('tags')->insertMany([['id' => 1, 'name' => 'Calm'], ['id' => 2, 'name' => 'Race']]);
         $db->table('catalogue')->insert([
             'id' => 1,

@@ -28,6 +28,7 @@ use Demo\Storage;
  */
 final class Growth extends Page
 {
+    public string $group = 'More';
     public string $mark = 'chart-line-data-01';
     public string $text = 'Players, what they pay and what they play. Counted every 15 minutes, and made up like everything here.';
 
@@ -80,7 +81,7 @@ final class Growth extends Page
                     ->text('of all players'),
                 Stat::make('Banned', $report['banned'])
                     ->mark('user-block-01')
-                    ->link('/r/players?filter[banned_at]=yes'),
+                    ->link('/r/players?filter[status]=banned'),
             ])
                 ->text(static fn(array $report): string => "Since {$report['since']}.")
                 ->report(static fn(Data $filters, GrowthReport $growth): array => $growth->players($filters->window))

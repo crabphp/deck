@@ -1,26 +1,15 @@
 {
-    "title": "Games by system",
+    "title": "What there is to try",
+    "text": "Each screen has something of its own.",
     "columns": [
         {
-            "name": "system",
-            "label": "System",
+            "name": "screen",
+            "label": "Screen",
             "is": "text"
         },
         {
-            "name": "games",
-            "label": "Games",
-            "is": "text",
-            "end": true
-        },
-        {
-            "name": "size",
-            "label": "Size",
-            "is": "text",
-            "end": true
-        },
-        {
-            "name": "last",
-            "label": "Last played",
+            "name": "try",
+            "label": "Try this",
             "is": "text"
         }
     ],
@@ -34,22 +23,93 @@
             "key": "0",
             "cells": [
                 {
-                    "text": "GBA"
+                    "text": "Growth",
+                    "link": "/p/growth"
                 },
                 {
-                    "text": "1"
+                    "text": "Change the period, or the days of one chart. Follow a link under \"What to do next\"."
+                }
+            ],
+            "can": []
+        },
+        {
+            "key": "1",
+            "cells": [
+                {
+                    "text": "Players",
+                    "link": "/r/players"
                 },
                 {
-                    "text": "8.0 MB"
+                    "text": "Search, sort by any head, and open one. Player 1 has the longest page, and player 3 is banned."
+                }
+            ],
+            "can": []
+        },
+        {
+            "key": "2",
+            "cells": [
+                {
+                    "text": "Tickets",
+                    "link": "/r/tickets"
                 },
                 {
-                    "text": "2 days ago",
-                    "tip": "20 Dec 2026, 12:00"
+                    "text": "Reply to one, close several at once, open one again."
+                }
+            ],
+            "can": []
+        },
+        {
+            "key": "3",
+            "cells": [
+                {
+                    "text": "Games",
+                    "link": "/r/games"
+                },
+                {
+                    "text": "Choose some and find their boxart, which goes on while you do something else. One in seven has none."
+                }
+            ],
+            "can": []
+        },
+        {
+            "key": "4",
+            "cells": [
+                {
+                    "text": "Catalogue",
+                    "link": "/r/catalogue"
+                },
+                {
+                    "text": "Edit a game with its releases, tags and box, whose picture you can cut."
+                }
+            ],
+            "can": []
+        },
+        {
+            "key": "5",
+            "cells": [
+                {
+                    "text": "News",
+                    "link": "/r/news"
+                },
+                {
+                    "text": "Write one: the title writes its address, and what is published needs a text and a date."
+                }
+            ],
+            "can": []
+        },
+        {
+            "key": "6",
+            "cells": [
+                {
+                    "text": "Saves",
+                    "link": "/r/saves"
+                },
+                {
+                    "text": "Nothing is said of this one in PHP but its model."
                 }
             ],
             "can": []
         }
     ],
-    "next": null,
-    "empty": "This player has no games."
+    "next": null
 }

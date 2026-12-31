@@ -56,6 +56,7 @@ final class ReportTest extends PanelTestCase
                     'label' => 'Window',
                     'options' => [['value' => '7', 'label' => '7 days'], ['value' => '30', 'label' => '30 days']],
                     'kept' => true,
+                    'default' => '30',
                     'value' => '7',
                 ],
                 ['is' => 'toggle', 'name' => 'pro', 'label' => 'Pro', 'value' => null],

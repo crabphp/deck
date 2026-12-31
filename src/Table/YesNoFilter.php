@@ -37,6 +37,20 @@ class YesNoFilter extends Filter
         $this->yesOrNo($query, $yes);
     }
 
+    public function each(Given $given): array
+    {
+        return ['yes', 'no'];
+    }
+
+    protected function sent(mixed $value): string
+    {
+        return match ($value) {
+            true => 'yes',
+            false => 'no',
+            default => parent::sent($value),
+        };
+    }
+
     public function holds(?string $value): ?bool
     {
         return $value === null ? null : $value === 'yes';

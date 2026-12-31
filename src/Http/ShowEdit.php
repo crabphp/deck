@@ -25,9 +25,18 @@ final readonly class ShowEdit
      */
     public function handle(string $resource, string $key, Request $request): array
     {
-        $form = $this->finder->form(new Spot($resource, $key), Gate::person($request));
+        $person = Gate::person($request);
+        $form = $this->finder->form(new Spot($resource, $key), $person);
         $title = $form->row === null ? '' : $form->listed?->titleOf($form->row, $form->given);
-        return ['title' => "Edit {$title}", ...$this->opened($form, 'Save'), 'actions' => []];
+        $described = $this->finder->resource($resource, $person);
+        // Read once more, with what stands around its title, which the form itself has no use for.
+        $row = $this->finder->row($described, $key, $form->given);
+        return [
+            'title' => "Edit {$title}",
+            'head' => $described->head($row, $this->finder->given($person)),
+            ...$this->opened($form, 'Save changes'),
+            'actions' => [],
+        ];
     }
 
     /**

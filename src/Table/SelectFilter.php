@@ -27,6 +27,13 @@ use Crab\Tide\RelationKind;
  */
 class SelectFilter extends Filter
 {
+    private const string BETWEEN = ',';
+
+    /**
+     * With more choices than these nobody is told how many rows each has, as each is a question to the database.
+     */
+    private const int COUNTED = 12;
+
     /**
      * @var list<array{value: string, label: string}> The property's enum's, when nothing else is said.
      */
@@ -53,10 +60,23 @@ class SelectFilter extends Filter
 
     /**
      * What is chosen until someone chooses otherwise.
+     *
+     * @param string|int|list<string|int|\BackedEnum>|\BackedEnum|\Closure $default A list where several may be chosen.
      */
-    public function default(string|int|\BackedEnum|\Closure $default): static
+    public function default(string|int|array|\BackedEnum|\Closure $default): static
     {
         return $this->with('default', $default);
+    }
+
+    /**
+     * Lets people choose several at once, and keeps the rows of any of them. The closure of query() is then given a list:
+     *
+     *     SelectFilter::make('size')->multiple()->options(['s' => 'Small', 'l' => 'Large'])
+     *         ->query(fn (GameQuery $games, array $size) => $games->ofSizes($size))
+     */
+    public function multiple(bool $multiple = true): static
+    {
+        return $this->with('multiple', $multiple);
     }
 
     /**
@@ -80,6 +100,49 @@ class SelectFilter extends Filter
     public function found(string $search): ?array
     {
         return $this->models?->found($search);
+    }
+
+    public function apply(ModelQuery $query, string $value, Given $given): void
+    {
+        $call = $this->option('query');
+        if (!$this->isMany() || !$call instanceof Call) {
+            parent::apply($query, $value, $given);
+            return;
+        }
+        $values = explode(self::BETWEEN, $value);
+        Source::narrow($query, $call, $given->and('value', $values)->and($this->name(), $values), $this->named());
+    }
+
+    /**
+     * @return string|list<string>|null
+     */
+    public function holds(?string $value): string|array|null
+    {
+        return match (true) {
+            !$this->isMany() => $value,
+            $value === null => [],
+            default => explode(self::BETWEEN, $value),
+        };
+    }
+
+    public function each(Given $given): ?array
+    {
+        $values = $this->models !== null ? [] : array_column($this->offered($given), 'value');
+        return $values === [] || count($values) > self::COUNTED ? null : $values;
+    }
+
+    protected function isMany(): bool
+    {
+        return $this->option('multiple', false) === true;
+    }
+
+    protected function sent(mixed $value): string
+    {
+        return (
+            is_array($value) && $this->isMany()
+                ? implode(self::BETWEEN, array_map(parent::sent(...), $value))
+                : parent::sent($value)
+        );
     }
 
     protected function isKept(): bool
@@ -114,7 +177,8 @@ class SelectFilter extends Filter
             return;
         }
         $offered = array_column($this->option('options') === null ? $this->cases : Select::list($options), 'value');
-        if (!in_array($this->sent($default), $offered, true)) {
+        $wanted = $this->isMany() ? explode(self::BETWEEN, $this->sent($default)) : [$this->sent($default)];
+        if (array_diff($wanted, $offered) !== []) {
             throw $place->mistake(
                 "{$this->named()} has the default \"{$this->sent($default)}\", which it does not offer.",
             );
@@ -122,6 +186,18 @@ class SelectFilter extends Filter
     }
 
     protected function offers(string $value, Given $given): bool
+    {
+        if ($this->isMany()) {
+            $values = explode(self::BETWEEN, $value);
+            return (
+                count(array_unique($values)) === count($values)
+                && array_filter($values, fn(string $one): bool => !$this->hasOne($one, $given)) === []
+            );
+        }
+        return $this->hasOne($value, $given);
+    }
+
+    private function hasOne(string $value, Given $given): bool
     {
         if ($this->models !== null) {
             // Asked of the database, as the one chosen may be past those that are listed.
@@ -133,19 +209,33 @@ class SelectFilter extends Filter
     protected function compare(ModelQuery $query, string $value): void
     {
         if ($this->foreignKey !== null) {
-            $query->where($this->foreignKey, $this->models?->keys([$value])[0] ?? null);
+            $this->isMany()
+                ? $query->whereIn($this->foreignKey, $this->models?->keys(explode(self::BETWEEN, $value)) ?? [])
+                : $query->where($this->foreignKey, $this->models?->keys([$value])[0] ?? null);
             return;
         }
         $column = $this->column ?? throw new \LogicException("{$this->named()} was asked before it was prepared.");
-        $query->where($column->column, $value);
+        $this->isMany()
+            ? $query->whereIn($column->column, explode(self::BETWEEN, $value))
+            : $query->where($column->column, $value);
     }
 
     protected function describe(?string $value, Given $given): array
     {
         if ($this->models === null) {
-            return ['options' => $this->offered($given)];
+            $offered = $this->offered($given);
+            foreach ($this->isMany() ? $offered : [] as ['value' => $one]) {
+                if (str_contains($one, self::BETWEEN)) {
+                    throw new \LogicException(
+                        "{$this->named()} is multiple() and offers \"{$one}\"; values with a comma cannot be told apart there.",
+                    );
+                }
+            }
+            return ['options' => $offered];
         }
-        $chosen = $value === null ? [] : $this->models->chosen([$value]);
+        $chosen = $value === null
+            ? []
+            : $this->models->chosen($this->isMany() ? explode(self::BETWEEN, $value) : [$value]);
         return (
             $this->models->areMany()
                 ? ['options' => $chosen, 'search' => true]

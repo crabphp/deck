@@ -10,6 +10,7 @@ use Demo\Admin\Catalogue;
 use Demo\Admin\Games;
 use Demo\Admin\Growth;
 use Demo\Admin\News;
+use Demo\Admin\Overview;
 use Demo\Admin\Players;
 use Demo\Admin\Saves;
 use Demo\Admin\Tickets;
@@ -25,14 +26,15 @@ return App::configure(__DIR__)
         QueuePlugin::class,
         TidePlugin::class,
         new DeckPlugin([
-            Welcome::class,
-            Growth::class,
+            Overview::class,
             Players::class,
             Tickets::class,
             Games::class,
-            Saves::class,
             Catalogue::class,
             News::class,
+            Saves::class,
+            Growth::class,
+            Welcome::class,
         ]),
     ])
     ->withMiddleware(Delay::class)

@@ -16,7 +16,9 @@ use Crab\Deck\Page;
 use Crab\Deck\Place;
 use Crab\Deck\Resource;
 use Crab\Deck\Show\Computed;
+use Crab\Deck\Show\Image;
 use Crab\Deck\Show\Show;
+use Crab\Deck\Show\Text;
 use Crab\Deck\Table\Part;
 use Crab\Deck\Table\Table;
 use Crab\Tide\Model;
@@ -54,10 +56,20 @@ final class Infolist
     private array $computed = [];
 
     /**
+     * @var list<array{Computed, list<Block>}> The same of what stands around the title.
+     */
+    private array $headed = [];
+
+    /**
      * @var list<Act>|null Null when nothing was said of them.
      */
     private ?array $actions = null;
     private ?Resource $resource = null;
+
+    /**
+     * @var array<string, list<Show>> What stands around the row's title: "picture", "under" and "marks".
+     */
+    private array $head = [];
 
     /**
      * The property that is the row's key.
@@ -82,6 +94,40 @@ final class Infolist
         return $copy;
     }
 
+    /**
+     * The picture beside the row's title: the property that holds its address, or an Image as it is described.
+     */
+    public function picture(string|Image $picture): self
+    {
+        return $this->heading('picture', [is_string($picture) ? Image::make($picture) : $picture]);
+    }
+
+    /**
+     * A line under the row's title, such as an address: a property by its name, or a value as it is described.
+     */
+    public function under(string|Text $under): self
+    {
+        return $this->heading('under', [is_string($under) ? Text::make($under) : $under]);
+    }
+
+    /**
+     * A few short values under that, such as what state the row is in.
+     */
+    public function marks(Show ...$marks): self
+    {
+        return $this->heading('marks', array_values($marks));
+    }
+
+    /**
+     * @param list<Show> $shows
+     */
+    private function heading(string $part, array $shows): self
+    {
+        $copy = clone $this;
+        $copy->head[$part] = $shows;
+        return $copy;
+    }
+
     public function isEmpty(): bool
     {
         return $this->blocks === [];
@@ -94,10 +140,19 @@ final class Infolist
         foreach ($this->blocks as $index => $block) {
             $copy->blocks[] = $block->prepare($place->child($index));
         }
-        $loads = self::loads($copy->blocks);
+        // They are counted on from the blocks, so that no two have one place.
+        $at = count($this->blocks);
+        foreach ($this->head as $part => $shows) {
+            $copy->head[$part] = array_map(static function (Show $show) use ($place, &$at): Show {
+                return $show->prepare($place->child($at++));
+            }, $shows);
+        }
+        $around = array_merge(...array_values($copy->head));
+        $loads = self::loads([...$copy->blocks, ...$around]);
         $copy->relations = array_values(array_unique($loads['relations']));
         $copy->counts = array_values(array_unique($loads['counts']));
         $copy->computed = self::computed($copy->blocks);
+        $copy->headed = self::computed($around);
         $copy->key = $place->model->key->name ?? '';
         $copy->resource = $place->listed?->resource;
         $can = $copy->resource->can ?? [];
@@ -212,9 +267,54 @@ final class Infolist
      */
     public function draw(Model $row, Given $given): array
     {
+        $given = $this->computing($this->computed, $row, $given);
+        $drawn = [];
+        foreach ($this->blocks as $block) {
+            $one = $block->draw($given);
+            if ($one !== null) {
+                $drawn[] = $one;
+            }
+        }
+        return $drawn;
+    }
+
+    /**
+     * What stands around the row's title.
+     *
+     * @param Given $given Who asks, without the row.
+     * @return array<string, mixed>
+     */
+    public function head(Model $row, Given $given): array
+    {
+        if ($this->head === []) {
+            return [];
+        }
+        $given = $this->computing($this->headed, $row, $given);
+        $cells = array_map(static fn(array $shows): array => array_values(array_filter(
+            array_map(static fn(Show $show): ?array => $show->cell($given), $shows),
+            static fn(?array $cell): bool => $cell !== null,
+        )), $this->head);
+        return array_filter(
+            [
+                'picture' => $cells['picture'][0]['image'] ?? null,
+                'under' => $cells['under'][0] ?? null,
+                'marks' => $cells['marks'] ?? [],
+            ],
+            static fn(mixed $one): bool => $one !== null && $one !== [],
+        );
+    }
+
+    /**
+     * What closures are given for this row, with the values that are computed for it.
+     *
+     * @param list<array{Computed, list<Block>}> $all
+     * @param Given $given Who asks, without the row.
+     */
+    private function computing(array $all, Model $row, Given $given): Given
+    {
         $alone = $given;
         $given = $given->with($row);
-        foreach ($this->computed as [$computed, $around]) {
+        foreach ($all as [$computed, $around]) {
             // What is not shown is not worked out.
             $shown = array_filter([...$around, $computed], static fn(Block $block): bool => !$block->shown($given))
             === [];
@@ -224,14 +324,7 @@ final class Infolist
                 $shown ? $computed->compute([$key => $row], $alone)[$key] ?? null : null,
             );
         }
-        $drawn = [];
-        foreach ($this->blocks as $block) {
-            $one = $block->draw($given);
-            if ($one !== null) {
-                $drawn[] = $one;
-            }
-        }
-        return $drawn;
+        return $given;
     }
 
     /**

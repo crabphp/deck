@@ -1,6 +1,6 @@
 {
     "title": "Tickets",
-    "search": "Subject, player or what they say",
+    "search": "Subject, message or player",
     "columns": [
         {
             "name": "subject",
@@ -11,7 +11,14 @@
             "name": "player.name",
             "label": "Player",
             "is": "text",
-            "sortable": true
+            "sortable": true,
+            "toggleable": true
+        },
+        {
+            "name": "player.plan",
+            "label": "Plan",
+            "is": "text",
+            "toggleable": true
         },
         {
             "name": "priority",
@@ -21,8 +28,17 @@
         },
         {
             "name": "is_open",
-            "label": "Open",
-            "is": "icon"
+            "label": "Status",
+            "is": "text",
+            "toggleable": true
+        },
+        {
+            "name": "replies_count",
+            "label": "Replies",
+            "is": "text",
+            "sortable": true,
+            "end": true,
+            "toggleable": true
         },
         {
             "name": "created_at",
@@ -31,19 +47,31 @@
             "sortable": true
         },
         {
-            "name": "body",
-            "label": "What they say",
+            "name": "id",
+            "label": "Number",
             "is": "text",
+            "mono": true,
             "toggleable": true,
             "off": true
         }
     ],
     "filters": [
         {
-            "is": "yes-no",
-            "name": "is_open",
-            "label": "Open",
-            "value": "yes"
+            "is": "select",
+            "name": "status",
+            "label": "Status",
+            "options": [
+                {
+                    "value": "open",
+                    "label": "Open"
+                },
+                {
+                    "value": "closed",
+                    "label": "Closed"
+                }
+            ],
+            "default": "open",
+            "value": "open"
         },
         {
             "is": "select",
@@ -63,6 +91,38 @@
                     "label": "High"
                 }
             ],
+            "many": true,
+            "value": null
+        },
+        {
+            "is": "yes-no",
+            "name": "answered",
+            "label": "Answered",
+            "value": null
+        },
+        {
+            "is": "select",
+            "name": "sent",
+            "label": "Sent",
+            "options": [
+                {
+                    "value": "day",
+                    "label": "Last 24 hours"
+                },
+                {
+                    "value": "week",
+                    "label": "1–7 days ago"
+                },
+                {
+                    "value": "month",
+                    "label": "7–30 days ago"
+                },
+                {
+                    "value": "older",
+                    "label": "Over 30 days ago"
+                }
+            ],
+            "many": true,
             "value": null
         }
     ],
@@ -90,6 +150,7 @@
             "name": "reopen",
             "label": "Reopen",
             "mark": "square-unlock-01",
+            "color": "gray",
             "quiet": true
         }
     ],
@@ -109,5 +170,32 @@
     "rows": [],
     "next": null,
     "total": 0,
-    "empty": "Nobody waits for an answer."
+    "empty": "Nobody waits for an answer.",
+    "per": 50,
+    "one": "Ticket",
+    "summary": [
+        {
+            "value": "0",
+            "label": "without a reply"
+        }
+    ],
+    "views": [
+        {
+            "label": "Open",
+            "query": ""
+        },
+        {
+            "label": "High, no reply",
+            "query": "filter[priority]=2&filter[answered]=no&sort=created_at"
+        },
+        {
+            "label": "Closed",
+            "query": "filter[status]=closed"
+        },
+        {
+            "label": "All tickets",
+            "query": "filter[status]="
+        }
+    ],
+    "export": true
 }

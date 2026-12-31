@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Crab\Deck\Layout;
 
 use Crab\Deck\Action\Act;
+use Crab\Deck\Block;
 use Crab\Deck\Given;
 use Crab\Deck\Infolist\Infolist;
 use Crab\Deck\Page;
 use Crab\Deck\Place;
 use Crab\Deck\Resource;
+use Crab\Deck\Show\Show;
 use Crab\Deck\Table\Table;
 use Crab\Tide\Model;
 
@@ -62,6 +64,14 @@ final class Section extends Group
     }
 
     /**
+     * Its values are short, such as numbers and dates, and stand in boxes beside one another, three in a line.
+     */
+    public function facts(bool $facts = true): static
+    {
+        return $this->with('facts', $facts);
+    }
+
+    /**
      * Closed until someone opens it. It needs a title to be opened by.
      */
     public function closed(bool $closed = true): static
@@ -96,6 +106,16 @@ final class Section extends Group
             );
         }
         Columns::check($this->option('columns', 1), $place, $this->named());
+        if ($this->option('facts', false) === true) {
+            $others = array_filter($this->blocks(), static fn(Block $block): bool => !$block instanceof Show);
+            if ($others !== []) {
+                throw $place->mistake(
+                    "{$this->named()} is of facts(), which are values alone; put "
+                    . reset($others)->named()
+                    . ' in another.',
+                );
+            }
+        }
         $copy = parent::prepare($place);
         if ($this->acts === []) {
             return $copy;
@@ -123,6 +143,7 @@ final class Section extends Group
             'text' => $this->value('text', $given),
             'columns' => $this->option('columns'),
             'closed' => $this->option('closed'),
+            'facts' => $this->option('facts'),
             'actions' => $acts === [] ? null : $acts,
         ];
     }

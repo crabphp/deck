@@ -33,9 +33,18 @@ final class Protocol
                 'code?' => '"json" | "text"',
                 // Markdown as HTML, of a text on a page and never in a list. PHP made every tag of it; "text" is what was written.
                 'html?' => 'string',
+                // The colour of the icon alone, where the words keep theirs.
+                'ink?' => 'Color',
+                // In a list: a smaller line under it, a short word beside it, and the address of a picture before it.
+                'under?' => 'string',
+                'tag?' => 'string',
+                'picture?' => 'string',
             ],
         ],
-        'Option' => ['One choice of a select.', ['value' => 'string', 'label' => 'string']],
+        'Option' => [
+            'One choice of a select. "text" is a few words about it, and "ink" the colour of its icon.',
+            ['value' => 'string', 'label' => 'string', 'text?' => 'string', 'icon?' => 'Mark', 'ink?' => 'Color'],
+        ],
     ];
 
     private const array SHOWS = [
@@ -90,6 +99,10 @@ final class Protocol
         'every?' => 'number',
         // About how high it will be, in pixels; of a chart, how high its drawing is.
         'height?' => 'number',
+        // How many twelfths of the page's width it takes, where there is room for several beside one another.
+        'span?' => 'number',
+        // Where there is more of it.
+        'more?' => 'More',
     ];
 
     private const array BLOCKS = [
@@ -99,6 +112,8 @@ final class Protocol
             'text?' => 'string',
             'columns?' => 'number',
             'closed?' => 'boolean',
+            // Its values are short, and stand in boxes beside one another.
+            'facts?' => 'true',
             // Those of a row's page, asked for with at=page like those at its head. No two of a page have one name.
             'actions?' => 'Act[]',
             'in' => 'Block[]',
@@ -129,8 +144,8 @@ final class Protocol
             'many?' => 'true',
             'search?' => 'true',
         ],
-        // One that is "inline" has its choices beside one another.
-        'radio' => [...self::INPUTS, 'options' => 'Option[]', 'inline?' => 'true'],
+        // One that is "inline" has its choices beside one another, and one of "cards" each in a box of its own.
+        'radio' => [...self::INPUTS, 'options' => 'Option[]', 'inline?' => 'true', 'cards?' => 'true'],
         'toggle' => self::INPUTS,
         'date' => self::INPUTS,
         'date-time' => [...self::INPUTS, 'zone' => 'string'],
@@ -163,6 +178,7 @@ final class Protocol
         'related' => self::LATER,
         'stats' => self::LATER,
         'chart' => self::LATER,
+        'talk' => self::LATER,
     ];
 
     private const array SCREENS = [
@@ -182,11 +198,37 @@ final class Protocol
         ],
         'Person' => [
             'Whoever uses the panel. The id is how the application knows them, and no two have one.',
-            ['id' => 'string', 'name' => 'string'],
+            ['id' => 'string', 'name' => 'string', 'picture?' => 'string'],
         ],
         'MenuItem' => [
-            'A screen in the menu, and its address under the panel\'s. Items of one group follow one another.',
-            ['label' => 'string', 'to' => 'string', 'group?' => 'string', 'badge?' => 'string', 'mark?' => 'Mark'],
+            'A screen in the menu, and its address under the panel\'s. Items of one group follow one another. "new" is what making a row of it is called, for whoever may; its form is at "to" with "/new" after it.',
+            [
+                'label' => 'string',
+                'to' => 'string',
+                'group?' => 'string',
+                'badge?' => 'string',
+                'mark?' => 'Mark',
+                'new?' => 'string',
+            ],
+        ],
+        'More' => ['Where a part leads for the rest of it.', ['label' => 'string', 'link' => 'string']],
+        'Found' => [
+            'GET /api/search?q=: the rows of every list this person may see that have the words in what the list itself searches, a few of each. A list that has none is left out.',
+            ['groups' => 'FoundGroup[]', 'icons?' => 'Record<string, Drawing>'],
+        ],
+        'FoundGroup' => [
+            'What was found in one list. "to" is that list, and "more" is there when it has others.',
+            ['label' => 'string', 'to' => 'string', 'mark?' => 'Mark', 'rows' => 'FoundRow[]', 'more?' => 'true'],
+        ],
+        'FoundRow' => [
+            'A row that was found: what it is called, a few words more, and the screen it opens.',
+            [
+                'key' => 'string',
+                'title' => 'string',
+                'text?' => 'string',
+                'picture?' => 'string',
+                'to?' => 'string',
+            ],
         ],
         'SignIn' => [
             'POST /api/session. It answers Panel; 422 when the two do not go together, and 429 after too many tries, both with words to show. DELETE /api/session answers 204. Every other address answers 401 to nobody.',
@@ -213,6 +255,42 @@ final class Protocol
                 'total?' => 'number',
                 'empty?' => 'string',
                 'icons?' => 'Record<string, Drawing>',
+                // How many rows a page has at most.
+                'per?' => 'number',
+                // What one row is called.
+                'one?' => 'string',
+                // Sums of all the rows there are for what was asked, and not of this page alone.
+                'summary?' => 'Sum[]',
+                // Settings it is often wanted in, by a name.
+                'views?' => 'View[]',
+                // This person may take it away, with POST /api/export/{resource}.
+                'export?' => 'true',
+                // A row opens its whole page at once, and not a look at it beside the list.
+                'whole?' => 'true',
+                // Each row is a line of its own without heads, however much room there is.
+                'cards?' => 'true',
+            ],
+        ],
+        'Sum' => [
+            'A number under a list, and what is counted: "5,739" "games".',
+            ['value' => 'string', 'label' => 'string'],
+        ],
+        'View' => [
+            'A setting of a list by a name. "query" is what the list is asked with, "filter[plan]=pro&sort=-name"; empty, it is the list as it is at first.',
+            ['label' => 'string', 'query' => 'string'],
+        ],
+        'Counts' => [
+            'GET /api/counts/{resource}: how many rows a list that says its total has in all, and in each of its views by their names. With "of" and the list\'s own q and filter[name] it is how many each option of that filter would leave, by their values, when it has a few.',
+            ['all?' => 'number', 'views?' => 'Record<string, number>', 'options?' => 'Record<string, number>'],
+        ],
+        'Export' => [
+            'POST /api/export/{resource}: answers the rows as a file of comma-separated values, those of these keys, or all there are for the list\'s q, sort and filters. "columns" names those that are wanted; without it all are.',
+            [
+                'q?' => 'string',
+                'sort?' => 'string',
+                'filter?' => 'Record<string, string>',
+                'columns?' => 'string[]',
+                'keys?' => 'string[]',
             ],
         ],
         'Column' => [
@@ -251,6 +329,10 @@ final class Protocol
                 'search?' => 'true',
                 // It always has a value, as what it is for needs one: it can be set otherwise, and not taken off.
                 'kept?' => 'true',
+                // Several may be chosen: the value is theirs with commas between, "plus,pro".
+                'many?' => 'true',
+                // What applies until something is chosen.
+                'default?' => 'string',
                 'value' => 'string | null',
             ],
         ],
@@ -266,6 +348,40 @@ final class Protocol
                 'form?' => 'FormStart',
                 'actions' => 'Act[]',
                 'icons?' => 'Record<string, Drawing>',
+                'head?' => 'Head',
+            ],
+        ],
+        'Head' => [
+            'What stands around a row\'s title: what one of its kind is called, its picture, a line under the title and a few marks.',
+            [
+                'one' => 'string',
+                'key' => 'string',
+                // The row's own title, where the screen has another, "Edit Ada".
+                'title' => 'string',
+                'picture?' => 'string',
+                'under?' => 'Value',
+                'marks?' => 'Value[]',
+            ],
+        ],
+        'Talk' => [
+            'The same for a block "talk": what was written to one another, the first first.',
+            [
+                'title' => 'string',
+                'text?' => 'string',
+                'messages' => 'Message[]',
+                'empty?' => 'string',
+                'icons?' => 'Record<string, Drawing>',
+            ],
+        ],
+        'Message' => [
+            'What someone wrote, and when in words; "tip" is the time itself. "ours" is one of whoever answers for the application.',
+            [
+                'who' => 'string',
+                'text' => 'string',
+                'at?' => 'string',
+                'tip?' => 'string',
+                'picture?' => 'string',
+                'ours?' => 'true',
             ],
         ],
         'Stats' => [
@@ -282,14 +398,16 @@ final class Protocol
                 'mark?' => 'Mark',
                 'trend?' => 'number[]',
                 'link?' => 'string',
+                // Drawn under the numbers when this one is chosen.
+                'chart?' => 'Chart',
             ],
         ],
         'Chart' => [
-            'The same for a block "chart". Each series has a value for each label, or null where there is none. "min" and "max" are the ends of the axis when it is said where they are, and "unit" is what is counted. What is stacked may have values below nothing, which are stacked downwards.',
+            'The same for a block "chart". Each series has a value for each label, or null where there is none. "min" and "max" are the ends of the axis when it is said where they are, and "unit" is what is counted. What is stacked may have values below nothing, which are stacked downwards. A "rank" is one bar for each label, the "share" of each label is its part of one bar, and in "heat" each series is a row of boxes, the darker the more.',
             [
                 'title' => 'string',
                 'text?' => 'string',
-                'is' => '"line" | "bar"',
+                'is' => '"line" | "bar" | "rank" | "share" | "heat"',
                 'labels' => 'string[]',
                 'series' => 'Series[]',
                 'unit?' => 'string',
@@ -299,11 +417,19 @@ final class Protocol
                 'filters?' => 'Filter[]',
                 // Said when there is nothing to draw.
                 'empty?' => 'string',
+                // Where each label leads, or null where it leads nowhere.
+                'links?' => '(string | null)[]',
             ],
         ],
         'Series' => [
-            'One line, or the bars of one colour. "shown" has each value as it is written, unit and all. A "color" is only there when it means something; any other is the interface\'s to choose.',
-            ['name' => 'string', 'values' => '(number | null)[]', 'shown' => '(string | null)[]', 'color?' => 'Color'],
+            'One line, or the bars of one colour. "shown" has each value as it is written, unit and all. A "color" is only there when it means something; any other is the interface\'s to choose. One that is a "line" is drawn as one over the bars of the others, to compare them with.',
+            [
+                'name' => 'string',
+                'values' => '(number | null)[]',
+                'shown' => '(string | null)[]',
+                'color?' => 'Color',
+                'line?' => 'true',
+            ],
         ],
         'Act' => [
             'Something to do. One with a "link" is a link. One with a "form" is asked for with GET /api/act when it is pressed, which has the dialog to show, be it one without fields. One with "confirm" alone has its dialog here. "quiet" shows the mark alone, with the label for those who hear it. On a screen "off" is one that cannot be used now; in a list the row says so.',
@@ -319,6 +445,8 @@ final class Protocol
                 'form?' => 'true',
                 'queued?' => 'true',
                 'off?' => 'true',
+                // On a row's page its form stands open at the foot, ready to be written in.
+                'open?' => 'true',
             ],
         ],
         'Confirm' => [

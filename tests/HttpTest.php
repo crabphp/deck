@@ -36,7 +36,7 @@ final class HttpTest extends PanelTestCase
         self::assertSame(
             [
                 ['label' => 'About', 'to' => '/p/about'],
-                ['label' => 'Books', 'to' => '/r/books'],
+                ['label' => 'Books', 'to' => '/r/books', 'new' => 'New book'],
                 ['label' => 'Authors', 'to' => '/r/authors'],
             ],
             $panel->json('menu'),

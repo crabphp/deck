@@ -9,6 +9,7 @@ use Crab\Deck\Call;
 use Crab\Deck\Given;
 use Crab\Deck\Place;
 use Crab\Deck\Refused;
+use Crab\Deck\Show\Address;
 
 /**
  * What a page loads later, when it comes into view: the page has its place
@@ -23,7 +24,7 @@ abstract class Part extends Block
     /**
      * What closures are not given the report for: they are asked as the page itself is drawn, which must not wait for it.
      */
-    private const array BEFORE = ['visible', 'label', 'report'];
+    private const array BEFORE = ['visible', 'label', 'report', 'more'];
 
     /**
      * What it is called, where that depends on the person, the row or the page's filters.
@@ -89,6 +90,23 @@ abstract class Part extends Block
     }
 
     /**
+     * How many twelfths of the page's width it takes, where there is room for several beside one another: 5 and 7 stand in
+     * one line.
+     */
+    public function span(int $twelfths): static
+    {
+        return $this->with('span', $twelfths);
+    }
+
+    /**
+     * Where there is more of it, as a link at its head. The closure is given what those of its title are.
+     */
+    public function more(string|\Closure $link, string $label = 'Show all'): static
+    {
+        return $this->with('more', $link)->with('moreLabel', $label);
+    }
+
+    /**
      * @internal
      */
     public function anchored(): ?string
@@ -110,6 +128,10 @@ abstract class Part extends Block
                 . self::SOONEST
                 . ' is the least.',
             );
+        }
+        $span = $this->option('span');
+        if ($span !== null && ($span < 1 || $span > 12)) {
+            throw $place->mistake("{$this->named()} has span({$span}); the page is 12 wide.");
         }
         if ($this->option('height', 1) < 1) {
             throw $place->mistake("{$this->named()} has a height() below 1.");
@@ -146,10 +168,22 @@ abstract class Part extends Block
                         'anchor' => $this->option('anchor'),
                         'every' => $this->option('every'),
                         'height' => $this->option('height'),
+                        'span' => $this->option('span'),
+                        'more' => $this->drawMore($given),
                     ]),
                 ]
                 : null
         );
+    }
+
+    /**
+     * @return array{label: string, link: string}|null
+     */
+    private function drawMore(Given $given): ?array
+    {
+        $to = $this->value('more', $given);
+        $link = $to === null ? null : Address::ofLink((string) $to);
+        return $link === null ? null : ['label' => $this->option('moreLabel'), 'link' => $link];
     }
 
     /**

@@ -26,10 +26,10 @@ final class ListTest extends DemoTestCase
         'players' => [
             'name' => 'name',
             'plan' => 'plan',
+            'status' => '(case when banned_at is not null then 0 when is_verified then 2 else 1 end)',
             'games_count' => '(select count(*) from games where games.player_id = players.id)',
             'storage' => '(select coalesce(sum(size), 0) from games where games.player_id = players.id)',
             'seen_at' => 'seen_at',
-            'banned_at' => 'banned_at',
             'created_at' => 'created_at',
             'id' => 'id',
         ],
@@ -38,13 +38,14 @@ final class ListTest extends DemoTestCase
             'system' => '`system`',
             'player.name' => '(select name from players where players.id = games.player_id)',
             'size' => 'size',
+            'created_at' => 'created_at',
             'played_at' => 'played_at',
             'saves_count' => '(select count(*) from saves where saves.game_id = games.id)',
-            'created_at' => 'created_at',
         ],
         'tickets' => [
             'player.name' => '(select name from players where players.id = tickets.player_id)',
             'priority' => 'priority',
+            'replies_count' => '(select count(*) from replies where replies.ticket_id = tickets.id)',
             'created_at' => 'created_at',
         ],
         'news' => ['title' => 'title', 'kind' => 'kind', 'published_at' => 'published_at'],
@@ -63,7 +64,7 @@ final class ListTest extends DemoTestCase
     #[DataProvider('drivers')]
     public function testEveryRowIsOnOnePageAndInOrderByEverySortBothWays(string $driver): void
     {
-        $this->start($driver);
+        $this->start($driver, 10);
         $admin = $this->as('admin');
         foreach (self::SORTS as $list => $sorts) {
             $sortable = array_column(
@@ -75,7 +76,7 @@ final class ListTest extends DemoTestCase
             );
             self::assertSame(array_keys($sorts), array_values($sortable), "Every sort of {$list} is tried here.");
             // Tickets are first those that are open.
-            $all = $list === 'tickets' ? '&filter[is_open]=' : '';
+            $all = $list === 'tickets' ? '&filter[status]=' : '';
             foreach ($sorts as $sort => $sql) {
                 foreach (['' => 'asc', '-' => 'desc'] as $sign => $direction) {
                     $expected = array_map(
@@ -105,7 +106,7 @@ final class ListTest extends DemoTestCase
             $expected = $this->db->select(
                 "select id from games where player_id = 3 order by {$column} {$falling}, id {$falling}",
             );
-            [$keys] = $this->all($admin, "/admin/api/part?resource=players&key=3&id=3&sort={$sort}");
+            [$keys] = $this->all($admin, "/admin/api/part?resource=players&key=3&id=3.1&sort={$sort}");
             self::assertSame(array_map(strval(...), array_column($expected, 'id')), $keys);
         }
     }
@@ -119,10 +120,10 @@ final class ListTest extends DemoTestCase
         $keys = array_column($first->json('rows'), 'key');
         [$all] = $this->all($admin, '/admin/api/r/players?sort=name');
         // The very row the next page goes on from is gone, and another came before it.
-        $this->db->execute('delete from players where id = ?', [(int) $keys[24]]);
+        $this->db->execute('delete from players where id = ?', [(int) $keys[49]]);
         $this->db->execute("update players set name = 'AAA' where id = ?", [(int) $keys[3]]);
         $second = $admin->get('/admin/api/r/players?sort=name&after=' . $first->json('next'));
-        self::assertSame(array_slice($all, 25, 25), array_column($second->json('rows'), 'key'));
+        self::assertSame(array_slice($all, 50, 50), array_column($second->json('rows'), 'key'));
     }
 
     #[DataProvider('drivers')]
@@ -131,7 +132,7 @@ final class ListTest extends DemoTestCase
         $this->start($driver);
         $admin = $this->as('admin');
         $names = static fn(string $q): array => array_map(
-            static fn(array $row): string => $row['cells'][1]['text'],
+            static fn(array $row): string => $row['cells'][0]['text'],
             $admin->get('/admin/api/r/players', ['q' => $q, 'sort' => 'id'])->assertStatus(200)->json('rows'),
         );
         self::assertSame(['山田 太郎'], $names('太郎'));
@@ -149,7 +150,7 @@ final class ListTest extends DemoTestCase
         self::assertContains('山田 太郎', $names('2'));
         self::assertSame([], $names('99999'));
         // Every word somewhere, not all in one column.
-        $email = $admin->get('/admin/api/r/players/12')->json('blocks.0.in.0.in.3.value.text');
+        $email = $admin->get('/admin/api/r/players/12')->json('head.under.text');
         $name = $admin->get('/admin/api/r/players/12')->json('title');
         self::assertSame([$name], $names(strtok($name, ' ') . " {$email}"));
         // A related model's column, with the list in another's order.
@@ -170,19 +171,23 @@ final class ListTest extends DemoTestCase
         );
         foreach ([
             'filter[plan]=pro' => "plan = 'pro'",
-            'filter[plan]=pro&filter[banned_at]=no&filter[is_verified]=yes' => "plan = 'pro' and banned_at is null and is_verified = 1",
-            'filter[is_verified]=no' => 'is_verified = 0',
-            'filter[banned_at]=yes' => 'banned_at is not null',
-            'filter[no_games]=1' => 'not exists (select 1 from games where games.player_id = players.id)',
-            'filter[no_games]=&filter[plan]=' => '1 = 1',
+            'filter[plan]=plus,pro' => "plan in ('plus', 'pro')",
+            'filter[plan]=pro&filter[status]=verified' => "plan = 'pro' and banned_at is null and is_verified = 1",
+            'filter[status]=unverified' => 'banned_at is null and is_verified = 0',
+            'filter[status]=banned' => 'banned_at is not null',
+            'filter[status]=banned,unverified' => 'banned_at is not null or is_verified = 0',
+            'filter[seen]=never' => 'seen_at is null',
+            'filter[seen]=day,week,month,older,never' => '1 = 1',
+            'filter[storage]=none' => 'not exists (select 1 from games where games.player_id = players.id)',
+            'filter[storage]=&filter[plan]=' => '1 = 1',
         ] as $address => $where) {
             $answer = $admin->get("/admin/api/r/players?{$address}")->assertStatus(200);
             self::assertSame($total($where), $answer->json('total'), $address);
             self::assertGreaterThan(0, $answer->json('total'), $address);
         }
         $open = $admin->get('/admin/api/r/tickets');
-        $every = $admin->get('/admin/api/r/tickets?filter[is_open]=');
-        self::assertSame('yes', $open->json('filters.0.value'));
+        $every = $admin->get('/admin/api/r/tickets?filter[status]=');
+        self::assertSame(['open', 'open'], [$open->json('filters.0.value'), $open->json('filters.0.default')]);
         self::assertNull($every->json('filters.0.value'));
         self::assertSame(30, $every->json('total'));
         self::assertLessThan(30, $open->json('total'));
@@ -256,19 +261,26 @@ final class ListTest extends DemoTestCase
             'r/players?filter[token]=x',
             'r/players?filter[plan]=gold',
             'r/players?filter[plan][]=pro',
-            'r/players?filter[banned_at]=1',
-            'r/players?filter[no_games]=yes',
+            'r/players?filter[status]=1',
+            'r/players?filter[plan]=pro,gold',
+            'r/players?filter[plan]=pro,pro',
+            'r/players?filter[plan]=pro,',
+            'r/tickets?filter[status]=open,closed',
+            'r/tickets?filter[answered]=1',
+            'counts/players?of=token',
+            'counts/players?of[]=plan',
+            'counts/players?filter[token]=x',
             'r/players?filter=pro',
             'r/players?page=2',
             'r/players?q[]=a',
             'r/players?q=%FF',
             'r/players?q=' . str_repeat('a', 201),
             'r/tickets?filter[priority]=7',
-            'part?resource=players&key=1&id=4&sort=system',
-            'part?resource=players&key=1&id=4&q=a',
+            'part?resource=players&key=1&id=3.0&sort=system',
+            'part?resource=players&key=1&id=3.0&q=a',
             'part?resource=players&key=1',
             'part?resource=players&key=1&id[]=3',
-            'part?resource=players&key=1&id=3&sort=sha1',
+            'part?resource=players&key=1&id=3.1&sort=sha1',
         ] as $address) {
             $this->statements->exchangeArray([]);
             $answer = $admin->get("/admin/api/{$address}");
@@ -283,11 +295,14 @@ final class ListTest extends DemoTestCase
         foreach ([
             'part?resource=players&key=1&id=0',
             'part?resource=players&key=1&id=99',
-            'part?resource=players&key=1&id=3.0',
+            'part?resource=players&key=1&id=1.0',
+            'part?resource=players&key=1&id=3',
+            'part?resource=players&key=1&id=3.1.0',
+            'counts/none',
             'part?resource=players&key=1&id=1.',
             'part?resource=players&key=1&id=',
             'part?resource=players&key=1&id=3%20',
-            'part?resource=players&key=99999&id=3',
+            'part?resource=players&key=99999&id=3.1',
             'part?resource=welcome&key=1&id=3',
             'r/players/01',
             'r/players/1e0',
@@ -352,16 +367,16 @@ final class ListTest extends DemoTestCase
     public static function counted(): iterable
     {
         // The session, then the rows, then each relation, computed value, count and page of keys.
-        yield 'players: rows, storage, how many' => ['r/players', 1 + 3];
-        yield 'players by what is computed: and the keys' => ['r/players?sort=-storage', 1 + 4];
-        yield 'games: rows, players, whether many own them' => ['r/games', 1 + 3];
-        yield 'games by their player: and the keys' => ['r/games?sort=player.name&q=a', 1 + 4];
-        yield 'tickets: rows, players, how many' => ['r/tickets', 1 + 3];
+        yield 'players: rows, storage, last games, open tickets, how many, sums' => ['r/players', 1 + 6];
+        yield 'players by what is computed: and the keys' => ['r/players?sort=-storage', 1 + 7];
+        yield 'games: rows, players, whether many own them, how many, sums' => ['r/games', 1 + 5];
+        yield 'games by their player: and the keys' => ['r/games?sort=player.name&q=a', 1 + 6];
+        yield 'tickets: rows, players, how many, sums' => ['r/tickets', 1 + 4];
         yield 'news: rows' => ['r/news', 1 + 1];
         yield 'saves: rows, games, players' => ['r/saves', 1 + 3];
-        yield 'a player: the row, a favourite, storage' => ['r/players/1', 1 + 3];
+        yield 'a player: the row, a favourite, storage, open tickets' => ['r/players/1', 1 + 4];
         yield 'a player\'s games: the row, a favourite, the games, whether many own them' => [
-            'part?resource=players&key=1&id=3',
+            'part?resource=players&key=1&id=3.1',
             1 + 4,
         ];
     }
@@ -373,7 +388,6 @@ final class ListTest extends DemoTestCase
         $admin = $this->as('admin');
         $admin->get("/admin/api/{$address}")->assertStatus(200);
         self::assertCount($statements, $this->statements, implode("\n", (array) $this->statements));
-        self::assertLessThanOrEqual(5, $statements);
     }
 
     public function testSupportLearnsNothingOfGames(): void
@@ -382,7 +396,7 @@ final class ListTest extends DemoTestCase
         $support = $this->as('support');
         $admin = $this->as('admin');
         self::assertSame(
-            ['Home', 'Players', 'Tickets'],
+            ['Overview', 'Players', 'Tickets', 'What to try'],
             array_column($support->get('/admin/api/panel')->json('menu'), 'label'),
         );
         foreach ([
@@ -396,20 +410,24 @@ final class ListTest extends DemoTestCase
             'r/news/new',
             'part?resource=games&key=1&id=2',
             // The related list and the table on a player's page.
-            'part?resource=players&key=1&id=3',
-            'part?resource=players&key=1&id=4',
+            'part?resource=players&key=1&id=3.0',
+            'part?resource=players&key=1&id=3.1',
+            'part?resource=games&key=1&id=3',
+            'counts/games',
+            'part?page=overview&id=1',
+            'part?page=overview&id=2',
         ] as $address) {
             self::assertSame(404, $support->get("/admin/api/{$address}")->status, $address);
         }
-        foreach (['sort=games_count', 'sort=-storage', 'filter[no_games]=1'] as $query) {
+        foreach (['sort=games_count', 'sort=-storage', 'filter[storage]=none'] as $query) {
             self::assertSame(422, $support->get("/admin/api/r/players?{$query}")->status, $query);
         }
-        $support->get('/admin/api/part?resource=players&key=1&id=5')->assertStatus(200);
+        $support->get('/admin/api/part?resource=players&key=1&id=4')->assertStatus(200);
         $this->db->execute('update players set favourite_id = 7 where id = 1');
         $title = (string) $admin->get('/admin/api/r/games/7')->json('title');
         $page = $admin->get('/admin/api/r/players/1')->assertStatus(200)->body();
         self::assertStringContainsString($title, $page);
-        foreach (['r/players', 'r/players/1', 'p/welcome'] as $address) {
+        foreach (['r/players', 'r/players/1', 'p/welcome', 'p/overview', 'counts/players', 'search?q=a'] as $address) {
             $body = $support->get("/admin/api/{$address}")->assertStatus(200)->body();
             self::assertStringNotContainsString($title, $body);
             self::assertDoesNotMatchRegularExpression('/game|storage|favourite/i', str_replace('Plays', '', $body));

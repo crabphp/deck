@@ -25,6 +25,7 @@
                 }
             ],
             "kept": true,
+            "default": "30",
             "value": "30"
         },
         {

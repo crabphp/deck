@@ -1,0 +1,74 @@
+{
+    "title": "Overview",
+    "filters": [
+        {
+            "is": "select",
+            "name": "period",
+            "label": "Period",
+            "options": [
+                {
+                    "value": "7",
+                    "label": "7 days"
+                },
+                {
+                    "value": "30",
+                    "label": "30 days"
+                },
+                {
+                    "value": "90",
+                    "label": "90 days"
+                },
+                {
+                    "value": "365",
+                    "label": "12 months"
+                }
+            ],
+            "kept": true,
+            "default": "90",
+            "value": "90"
+        }
+    ],
+    "blocks": [
+        {
+            "is": "stats",
+            "id": "0",
+            "title": "",
+            "wide": true
+        },
+        {
+            "is": "chart",
+            "id": "1",
+            "title": "Sessions by system",
+            "span": 5
+        },
+        {
+            "is": "chart",
+            "id": "2",
+            "title": "When they play",
+            "span": 7
+        },
+        {
+            "is": "related",
+            "id": "3",
+            "title": "Waiting longest",
+            "every": 60,
+            "span": 7,
+            "more": {
+                "label": "Show all",
+                "link": "/r/tickets?filter[priority]=2&filter[answered]=no&sort=created_at"
+            }
+        },
+        {
+            "is": "related",
+            "id": "4",
+            "title": "Newest players",
+            "every": 60,
+            "span": 5,
+            "more": {
+                "label": "Show all",
+                "link": "/r/players?sort=-created_at"
+            }
+        }
+    ],
+    "actions": []
+}

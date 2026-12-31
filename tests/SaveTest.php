@@ -105,9 +105,9 @@ final class SaveTest extends DemoTestCase
             [
                 'name' => ['Name is required.'],
                 'email' => ['Email is taken already.'],
-                'plan' => ['Plan is not one of the choices there are now.'],
                 'website' => ['Website must be a web address starting with http:// or https://.'],
                 'bio' => ['Bio must have at most 2000 characters.'],
+                'plan' => ['Plan is not one of the choices there are now.'],
             ],
             $errors->json('error.fields'),
         );

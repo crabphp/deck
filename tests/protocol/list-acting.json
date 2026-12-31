@@ -12,7 +12,8 @@
             "name": "system",
             "label": "System",
             "is": "text",
-            "sortable": true
+            "sortable": true,
+            "toggleable": true
         },
         {
             "name": "player.name",
@@ -28,6 +29,13 @@
             "end": true
         },
         {
+            "name": "created_at",
+            "label": "Added",
+            "is": "text",
+            "sortable": true,
+            "toggleable": true
+        },
+        {
             "name": "played_at",
             "label": "Last played",
             "is": "text",
@@ -39,14 +47,8 @@
             "is": "text",
             "sortable": true,
             "end": true,
-            "toggleable": true
-        },
-        {
-            "name": "created_at",
-            "label": "Added",
-            "is": "text",
-            "sortable": true,
-            "toggleable": true
+            "toggleable": true,
+            "off": true
         },
         {
             "name": "sha1",
@@ -60,7 +62,8 @@
             "name": "boxart",
             "label": "Boxart",
             "is": "image",
-            "toggleable": true
+            "toggleable": true,
+            "off": true
         }
     ],
     "filters": [
@@ -75,25 +78,26 @@
                 },
                 {
                     "value": "snes",
-                    "label": "SNES"
+                    "label": "Super Nintendo"
                 },
                 {
                     "value": "gb",
-                    "label": "GB"
+                    "label": "Game Boy"
                 },
                 {
                     "value": "gba",
-                    "label": "GBA"
+                    "label": "Game Boy Advance"
                 },
                 {
                     "value": "n64",
-                    "label": "N64"
+                    "label": "Nintendo 64"
                 },
                 {
                     "value": "psx",
                     "label": "PlayStation"
                 }
             ],
+            "many": true,
             "value": null
         },
         {
@@ -105,13 +109,56 @@
             "value": null
         },
         {
-            "is": "yes-no",
-            "name": "played_at",
-            "label": "Played",
+            "is": "select",
+            "name": "played",
+            "label": "Last played",
+            "options": [
+                {
+                    "value": "day",
+                    "label": "Last 24 hours"
+                },
+                {
+                    "value": "week",
+                    "label": "1–7 days ago"
+                },
+                {
+                    "value": "month",
+                    "label": "7–30 days ago"
+                },
+                {
+                    "value": "older",
+                    "label": "Over 30 days ago"
+                },
+                {
+                    "value": "never",
+                    "label": "Never"
+                }
+            ],
+            "many": true,
+            "value": null
+        },
+        {
+            "is": "select",
+            "name": "size",
+            "label": "Size",
+            "options": [
+                {
+                    "value": "s",
+                    "label": "Under 1 MB"
+                },
+                {
+                    "value": "m",
+                    "label": "1–100 MB"
+                },
+                {
+                    "value": "l",
+                    "label": "Over 100 MB"
+                }
+            ],
             "value": null
         }
     ],
-    "sort": "-created_at",
+    "sort": "-played_at",
     "actions": [
         {
             "name": "download",
@@ -160,11 +207,12 @@
             "to": "/r/games/7",
             "cells": [
                 {
-                    "text": "Lunar Harbor"
+                    "text": "Lunar Harbor",
+                    "under": "Game Boy Advance",
+                    "picture": "/covers/23.svg"
                 },
                 {
-                    "text": "GBA",
-                    "badge": "blue"
+                    "text": "Game Boy Advance"
                 },
                 {
                     "text": "Ada Nguyễn"
@@ -173,14 +221,14 @@
                     "text": "8.0 MB"
                 },
                 {
+                    "text": "1 Feb 2026"
+                },
+                {
                     "text": "2 days ago",
                     "tip": "20 Dec 2026, 12:00"
                 },
                 {
                     "text": "0"
-                },
-                {
-                    "text": "1 Feb 2026"
                 },
                 {
                     "text": "902ba3cda188…",
@@ -200,5 +248,29 @@
         }
     ],
     "next": null,
-    "empty": "No games yet."
+    "total": 1,
+    "empty": "No games yet.",
+    "per": 50,
+    "one": "Game",
+    "summary": [
+        {
+            "value": "8 MB",
+            "label": "stored"
+        }
+    ],
+    "views": [
+        {
+            "label": "All games",
+            "query": ""
+        },
+        {
+            "label": "Large, not played lately",
+            "query": "filter[size]=l&filter[played]=older,never&sort=-size"
+        },
+        {
+            "label": "Never played",
+            "query": "filter[played]=never"
+        }
+    ],
+    "export": true
 }

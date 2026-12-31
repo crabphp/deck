@@ -7,8 +7,15 @@ namespace Crab\Deck\Tests;
 use Crab\Contracts\Events\Dispatcher;
 use Crab\Deck\Action\RunLater;
 use Crab\Deck\Changed;
+use Crab\Deck\Infolist\Infolist;
+use Crab\Deck\Panel;
+use Crab\Deck\Resource;
+use Crab\Deck\Table\Related;
 use Crab\Deck\Tests\Support\DemoTestCase;
-use Crab\Testing\Api;
+use Demo\Admin\Games;
+use Demo\Admin\Players;
+use Demo\Admin\Saves;
+use Demo\Admin\Tickets;
 use Demo\Models\Game;
 use Demo\Models\Player;
 use Demo\Models\Ticket;
@@ -50,7 +57,7 @@ final class ActTest extends DemoTestCase
         self::assertSame('admin', $told[0]->person->id);
         // What can be done now is something else.
         $acts = array_column($admin->get('/admin/api/r/players/7')->json('actions'), 'name');
-        self::assertSame(['unban', 'edit'], $acts);
+        self::assertSame(['edit', 'unban'], $acts);
     }
 
     public function testWhatChangedSinceItWasShownIsNotDone(): void
@@ -101,13 +108,14 @@ final class ActTest extends DemoTestCase
         $this->start();
         $admin = $this->as('admin');
         $ticket = $this->openTicket();
+        $before = $this->rowsIn('replies');
         $press = self::press();
         $sent = ['once' => $press];
         $values = ['body' => 'Try again now.', 'close' => false];
         $first = $this->act($admin, 'tickets.reply', 'row', [$ticket], $values, $sent)->assertStatus(200);
         $second = $this->act($admin, 'tickets.reply', 'row', [$ticket], $values, $sent)->assertStatus(200);
         self::assertSame($first->json(), $second->json());
-        self::assertSame(1, $this->rowsIn('replies'));
+        self::assertSame($before + 1, $this->rowsIn('replies'));
         // The same press with something else in it is no second try.
         $this->act(
             $admin,
@@ -119,7 +127,7 @@ final class ActTest extends DemoTestCase
         )->assertStatus(422);
         // Another person's press of the same name is their own.
         $this->act($this->as('support'), 'tickets.reply', 'row', [$ticket], $values, $sent)->assertStatus(200);
-        self::assertSame(2, $this->rowsIn('replies'));
+        self::assertSame($before + 2, $this->rowsIn('replies'));
         // What was refused was not done, so the same press may go on once it is put right.
         $again = ['once' => self::press()];
         $this->act($admin, 'tickets.reply', 'row', [$ticket], ['body' => '', 'close' => false], $again)->assertStatus(
@@ -129,7 +137,7 @@ final class ActTest extends DemoTestCase
         foreach ([null, '', 'short', str_repeat('a', 65), 'with a space in it!', 7] as $none) {
             $this->act($admin, 'tickets.reply', 'row', [$ticket], $values, ['once' => $none])->assertStatus(422);
         }
-        self::assertSame(3, $this->rowsIn('replies'));
+        self::assertSame($before + 3, $this->rowsIn('replies'));
     }
 
     /**
@@ -215,7 +223,7 @@ final class ActTest extends DemoTestCase
         yield 'a field it does not have' => [['values' => ['reason' => 'x', 'plan' => 'pro']]];
         yield 'values that are a list' => [['values' => ['x']]];
         yield 'a place that is none' => [['at' => 'top']];
-        yield 'a list without its row' => [['part' => '3']];
+        yield 'a list without its row' => [['part' => '3.0']];
         yield 'something else' => [['admin' => true]];
         yield 'the same row twice' => [['at' => 'bulk', 'keys' => ['7', '7']]];
         yield 'more than a page has' => [['at' => 'bulk', 'keys' => array_map(strval(...), range(1, 201))]];
@@ -238,30 +246,32 @@ final class ActTest extends DemoTestCase
     public function testAnActionOfAListInsideAPageIsForItsRowsAlone(): void
     {
         $this->start();
+        $this->owners();
         $admin = $this->as('admin');
-        $part = $this->part($admin, 1, 'games');
+        $part = '0';
         $mine = (string) $this->db->first('select min(id) as id from games where player_id = 1')['id'];
         $other = (string) $this->db->first('select min(id) as id from games where player_id <> 1')['id'];
         $in = ['owner' => '1', 'part' => $part];
-        $list = $admin->get("/admin/api/part?resource=players&key=1&id={$part}");
+        $list = $admin->get("/admin/api/part?resource=owners&key=1&id={$part}");
         self::assertSame(['create'], array_column($list->json('header'), 'name'));
         // A row of someone else's is not in this list, though it is one of the resource's.
-        $this->act($admin, 'players.delete', 'bulk', [$other], [], $in)->assertStatus(200)->assertJson(
+        $this->act($admin, 'owners.delete', 'bulk', [$other], [], $in)->assertStatus(200)->assertJson(
             'failed.0.key',
             $other,
         );
         self::assertNotNull(Game::find((int) $other));
-        $this->act($admin, 'players.delete', 'bulk', [$mine], [], $in)->assertStatus(200);
+        $this->act($admin, 'owners.delete', 'bulk', [$mine], [], $in)->assertStatus(200);
         self::assertNull(Game::find((int) $mine));
-        $this->act($admin, 'players.delete', 'bulk', [$mine], [], ['owner' => '1', 'part' => '0'])->assertStatus(404);
-        $this->act($this->as('support'), 'players.delete', 'bulk', [$other], [], $in)->assertStatus(404);
+        $this->act($admin, 'owners.delete', 'bulk', [$mine], [], ['owner' => '1', 'part' => '9'])->assertStatus(404);
+        $this->act($this->as('support'), 'owners.delete', 'bulk', [$other], [], $in)->assertStatus(404);
     }
 
     public function testARowMadeInAListInsideAPageBelongsToThatPage(): void
     {
         $this->start();
+        $this->owners();
         $admin = $this->as('admin');
-        $at = 'resource=players&action=create&at=header&owner=3&part=' . $this->part($admin, 3, 'games');
+        $at = 'resource=owners&action=create&at=header&owner=3&part=0';
         $dialog = $admin->get("/admin/api/act?{$at}")->assertStatus(200);
         // Whose it is, is neither asked nor taken.
         self::assertSame(['title', 'system', 'sha1', 'size'], array_keys($dialog->json('form.values')));
@@ -269,8 +279,8 @@ final class ActTest extends DemoTestCase
         parse_str($at, $place);
         $values = ['title' => 'New one', 'system' => 'gba', 'sha1' => sha1('new'), 'size' => '4096'];
         $more = ['owner' => $place['owner'], 'part' => $place['part']];
-        $this->act($admin, 'players.create', 'header', [], [...$values, 'player_id' => '1'], $more)->assertStatus(422);
-        $this->act($admin, 'players.create', 'header', [], $values, $more)->assertStatus(200)->assertJson(
+        $this->act($admin, 'owners.create', 'header', [], [...$values, 'player_id' => '1'], $more)->assertStatus(422);
+        $this->act($admin, 'owners.create', 'header', [], $values, $more)->assertStatus(200)->assertJson(
             'message',
             'Game created',
         );
@@ -431,17 +441,15 @@ final class ActTest extends DemoTestCase
     }
 
     /**
-     * The id a related list has on a player's page.
+     * A panel of players whose page has the whole list of their games, with all that can be done in it.
      */
-    private function part(Api $api, int $player, string $title): string
+    private function owners(): void
     {
-        $blocks = $api->get("/admin/api/r/players/{$player}")->json('blocks');
-        $part = array_find(
-            $blocks,
-            static fn(array $block): bool => $block['is'] === 'related' && strtolower($block['title']) === $title,
-        );
-        self::assertNotNull($part);
-        return $part['id'];
+        $this->app->container->instance(Panel::class, Panel::describe(
+            'Test',
+            [Owners::class, Games::class, Saves::class, Players::class, Tickets::class],
+            $this->app->container,
+        ));
     }
 
     /**
@@ -452,5 +460,15 @@ final class ActTest extends DemoTestCase
     {
         sort($names);
         return $names;
+    }
+}
+
+final class Owners extends Resource
+{
+    public string $model = Player::class;
+
+    public function infolist(Infolist $infolist): Infolist
+    {
+        return $infolist->schema(Related::make('games', Games::class));
     }
 }

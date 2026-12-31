@@ -8,6 +8,7 @@ use Crab\Deck\Call;
 use Crab\Deck\Color;
 use Crab\Deck\Given;
 use Crab\Deck\Place;
+use Crab\Deck\Show\Address;
 use Crab\Deck\Show\Words;
 use Crab\Deck\Table\Asked;
 use Crab\Deck\Table\Filter;
@@ -52,9 +53,54 @@ final class Chart extends Part
         return new self('bar', $title)->with('values', $values);
     }
 
+    /**
+     * One bar for each label, the names beside them, for what is compared rather than followed: the most first, as they are
+     * given. link() makes each lead somewhere.
+     */
+    public static function rank(string $title, \Closure $values): self
+    {
+        return new self('rank', $title)->with('values', $values);
+    }
+
+    /**
+     * What part of one whole each label is, as one bar of them all.
+     */
+    public static function share(string $title, \Closure $values): self
+    {
+        return new self('share', $title)->with('values', $values);
+    }
+
+    /**
+     * Boxes that are the darker the more: a row for each series and a column for each label, such as the days of a week by
+     * their hours.
+     */
+    public static function heat(string $title, \Closure $values): self
+    {
+        return new self('heat', $title)->with('values', $values);
+    }
+
     public function is(): string
     {
         return 'chart';
+    }
+
+    /**
+     * Where each bar of a rank() leads, as an address of the panel's or a whole one. The closure is given its $label, and
+     * null leads nowhere:
+     *
+     *     ->link(fn (string $label): string => '/r/games?filter[system]=' . rawurlencode($label))
+     */
+    public function link(\Closure $link): self
+    {
+        return $this->with('link', $link);
+    }
+
+    /**
+     * Draws these series of a bar() as lines over the bars, by their names, to compare the bars with: what it was before.
+     */
+    public function lines(string ...$series): self
+    {
+        return $this->with('lines', array_values($series));
     }
 
     /**
@@ -159,6 +205,11 @@ final class Chart extends Part
                 throw $place->mistake("colors() of {$this->named()}: {$error->getMessage()}");
             }
         }
+        foreach (['link' => 'rank', 'lines' => 'bar'] as $option => $kind) {
+            if ($this->option($option) !== null && $this->kind !== $kind) {
+                throw $place->mistake("{$this->named()} has {$option}(), which is for a Chart::{$kind}().");
+            }
+        }
         $copy = parent::prepare($place);
         $copy->filters = Filters::prepare(
             $this->own,
@@ -194,8 +245,17 @@ final class Chart extends Part
 
     protected function made(Given $given, Asked $asked): array
     {
-        [$labels, $series] = $this->read($this->value('values', $given));
+        [$labels, $series] = self::read($this->value('values', $given), $this->title, $this->named());
+        if (count($series) > 1 && ($this->kind === 'rank' || $this->kind === 'share')) {
+            throw new \LogicException(
+                "{$this->named()} has several series, and is of one; give a value by each label.",
+            );
+        }
         $unit = $this->value('unit', $given);
+        $links = $this->option('link') === null ? null : array_map(function (string $label) use ($given): ?string {
+                $link = $this->value('link', $given->and('label', $label));
+                return $link === null ? null : Address::ofLink((string) $link);
+            }, $labels);
         $by = 1;
         if ($this->option('fileSize') !== null) {
             $sizes = array_map(
@@ -221,7 +281,10 @@ final class Chart extends Part
                 'shown' => array_map(fn(int|float|null $value): ?string => $value === null
                     ? null
                     : $this->written($value, $unit, $given), $values),
-                ...self::said(['color' => $color === null ? null : Color::named($color)->value]),
+                ...self::said([
+                    'color' => $color === null ? null : Color::named($color)->value,
+                    'line' => in_array((string) $name, $this->option('lines', []), true),
+                ]),
             ];
         }
         [$min, $max] = [$this->option('min'), $this->option('max')];
@@ -237,8 +300,27 @@ final class Chart extends Part
                 'max' => $max === null ? null : $max / $by,
                 'stacked' => $this->option('stacked'),
                 'empty' => $this->value('empty', $given),
+                'links' => $links,
             ]),
         ];
+    }
+
+    /**
+     * A chart whose values are there already, as a Stat has one.
+     *
+     * @internal
+     * @param array<array-key, mixed> $values As the closure of a chart gives them.
+     * @param array<string, mixed> $said "unit", "one", "text", "stacked", "colors", "lines" and "fileSize".
+     * @return array<string, mixed>
+     */
+    public static function drawn(string $kind, string $title, array $values, array $said): array
+    {
+        $said = array_filter($said, static fn(mixed $one): bool => $one !== null);
+        $chart = new self($kind, $title)->with('values', $values);
+        foreach ($said as $option => $value) {
+            $chart = $chart->with($option, $value);
+        }
+        return $chart->made(new Given(), new Asked());
     }
 
     protected function call(string $option, \Closure $closure, Place $place): Call
@@ -246,14 +328,12 @@ final class Chart extends Part
         // What the page itself is drawn with knows nothing yet of the chart's own filters.
         $own =
             $this->own !== []
-            && !in_array($option, ['visible', 'label'], true)
+            && !in_array($option, ['visible', 'label', 'more'], true)
             && !in_array(Data::class, $place->types, true);
         $at = $own ? $place->giving([...$place->types, Data::class], $place->names) : $place;
-        return (
-            $option === 'format'
-                ? $at->call($closure, "format() of {$this->named()}", ['value'])
-                : parent::call($option, $closure, $at)
-        );
+        return $option === 'format' || $option === 'link' ? $at->call($closure, "{$option}() of {$this->named()}", [
+                $option === 'link' ? 'label' : 'value',
+            ]) : parent::call($option, $closure, $at);
     }
 
     protected function belongs(): string
@@ -275,31 +355,32 @@ final class Chart extends Part
      *
      * @return array{list<string>, array<array-key, list<int|float|null>>}
      */
-    private function read(mixed $made): array
+    private static function read(mixed $made, string $title, string $named): array
     {
         if (!is_array($made)) {
-            throw new \LogicException(
-                "{$this->named()} gives a " . get_debug_type($made) . ', not an array of values.',
-            );
+            throw new \LogicException("{$named} gives a " . get_debug_type($made) . ', not an array of values.');
         }
         $several = is_array($made['series'] ?? null) && is_array($made['labels'] ?? null);
         $labels = array_map(strval(...), $several ? array_values($made['labels']) : array_keys($made));
-        $series = $several ? $made['series'] : [$this->title => $made];
+        $series = $several ? $made['series'] : [$title => $made];
         $read = [];
         foreach ($series as $name => $values) {
             if (!is_array($values)) {
-                throw new \LogicException("{$this->named()}: the series \"{$name}\" is no list of values.");
+                throw new \LogicException("{$named}: the series \"{$name}\" is no list of values.");
             }
             if (count($values) !== count($labels)) {
                 throw new \LogicException(
-                    "{$this->named()}: the series \"{$name}\" has "
+                    "{$named}: the series \"{$name}\" has "
                     . count($values)
                     . ' values, and there are '
                     . count($labels)
                     . ' labels.',
                 );
             }
-            $read[$name] = array_map(fn(mixed $value): int|float|null => $this->number($value), array_values($values));
+            $read[$name] = array_map(static fn(mixed $value): int|float|null => self::number(
+                $value,
+                $named,
+            ), array_values($values));
         }
         return $labels === [] || $read === [] ? [[], []] : [$labels, $read];
     }
@@ -307,14 +388,14 @@ final class Chart extends Part
     /**
      * A database gives sums as text, whose every digit counts.
      */
-    private function number(mixed $value): int|float|null
+    private static function number(mixed $value, string $named): int|float|null
     {
         $number = is_string($value) && is_numeric($value) ? $value + 0 : $value;
         if ($number === null || is_int($number) || is_float($number) && is_finite($number)) {
             return $number;
         }
         throw new \LogicException(
-            "{$this->named()} has a "
+            "{$named} has a "
             . get_debug_type($value)
             . " among its values that is no number; give values by their labels, or ['labels' => [...], 'series' => ['Name' => [...]]].",
         );

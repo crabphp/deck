@@ -26,6 +26,11 @@ use Crab\Tide\DescribedColumn;
  */
 class Text extends Show
 {
+    /**
+     * What a table shows in the same cell.
+     */
+    private const array BESIDE = ['under', 'tag', 'picture'];
+
     public function is(): string
     {
         return 'text';
@@ -56,6 +61,44 @@ class Text extends Show
     public function icon(string|array|\Closure $icon): static
     {
         return $this->with('icon', $icon);
+    }
+
+    /**
+     * The colour of the icon alone, where the words keep theirs.
+     *
+     * @param Color|string|array<string|int, Color|string>|\Closure $color A colour, or one for each value.
+     */
+    public function iconColor(Color|string|array|\Closure $color): static
+    {
+        return $this->with('iconColor', $color);
+    }
+
+    /**
+     * In a table, a smaller line under it: another property by its name, a value as it is described, which may be
+     * searchable(), or a closure's words:
+     *
+     *     Text::make('name')->searchable()->under(Text::make('email')->searchable())->picture('avatar')
+     */
+    public function under(string|self|\Closure $under): static
+    {
+        return $this->with('under', $under);
+    }
+
+    /**
+     * In a table, a short word beside it, such as what kind it is of: another property by its name, a value as it is
+     * described, or a closure's words.
+     */
+    public function tag(string|self|\Closure $tag): static
+    {
+        return $this->with('tag', $tag);
+    }
+
+    /**
+     * In a table, a small picture before it: the property that holds its address, or an Image as it is described.
+     */
+    public function picture(string|Image $picture): static
+    {
+        return $this->with('picture', $picture);
     }
 
     /**
@@ -102,10 +145,15 @@ class Text extends Show
 
     /**
      * A date as "3 hours ago", with the date itself for whoever points at it.
+     *
+     * @param bool $short "3 h ago", for a list that has much beside it.
      */
-    public function since(): static
+    public function since(bool $short = false): static
     {
-        return $this->with('since', static fn(Clock $clock): \DateTimeImmutable => $clock->now());
+        return $this->with('since', static fn(Clock $clock): \DateTimeImmutable => $clock->now())->with(
+            'short',
+            $short,
+        );
     }
 
     /**
@@ -132,6 +180,83 @@ class Text extends Show
     public function markdown(): static
     {
         return $this->with('markdown', static fn(Markdown $markdown): Markdown => $markdown);
+    }
+
+    public function prepare(Place $place): static
+    {
+        $copy = parent::prepare($place);
+        foreach (self::BESIDE as $option) {
+            $one = $this->option($option);
+            if ($one === null) {
+                continue;
+            }
+            if ($place->once === null) {
+                throw $place->mistake(
+                    "{$this->named()} has {$option}(), which is for a table; on a page each value has a place of its own.",
+                );
+            }
+            if ($one instanceof \Closure) {
+                // It has become a Call by now.
+                continue;
+            }
+            $show = match (true) {
+                !is_string($one) => $one,
+                $option === 'picture' => Image::make($one),
+                default => self::make($one),
+            };
+            if ($show instanceof Computed) {
+                throw $place->mistake(
+                    "{$option}() of {$this->named()} is computed; give the words with a closure, or make it a column.",
+                );
+            }
+            if ($show->option('sortable') !== null || $show->option('toggleable') !== null) {
+                throw $place->mistake(
+                    "{$option}() of {$this->named()} is sortable() or toggleable(), which only a column of its own is.",
+                );
+            }
+            $copy = $copy->with($option, $show->prepare($place));
+        }
+        return $copy;
+    }
+
+    public function parts(): array
+    {
+        return array_values(array_filter(
+            array_map(fn(string $option): mixed => $this->option($option), self::BESIDE),
+            static fn(mixed $one): bool => $one instanceof Show,
+        ));
+    }
+
+    public function loads(): array
+    {
+        $loads = parent::loads();
+        foreach ($this->parts() as $part) {
+            $its = $part->loads();
+            $loads = [
+                'relations' => [...$loads['relations'], ...$its['relations']],
+                'counts' => [...$loads['counts'], ...$its['counts']],
+            ];
+        }
+        return $loads;
+    }
+
+    /**
+     * What stands with it in its cell, each as one text.
+     *
+     * @return array<string, string|null>
+     */
+    private function beside(Given $given): array
+    {
+        $said = [];
+        foreach (self::BESIDE as $option) {
+            $one = $this->option($option);
+            $said[$option] = match (true) {
+                $one instanceof Show => $one->cell($given)[$option === 'picture' ? 'image' : 'text'] ?? null,
+                $one === null => null,
+                default => (string) $this->value($option, $given),
+            };
+        }
+        return array_filter($said, static fn(?string $one): bool => $one !== null && $one !== '');
     }
 
     protected function check(Place $place, DescribedColumn $column): void
@@ -186,6 +311,7 @@ class Text extends Show
         }
         $this->checkMap($place, $column, 'badge', Color::named(...));
         $this->checkMap($place, $column, 'color', Color::named(...));
+        $this->checkMap($place, $column, 'iconColor', Color::named(...));
         $this->checkMap($place, $column, 'icon', $place->icon(...));
     }
 
@@ -215,7 +341,11 @@ class Text extends Show
         }
         return match (true) {
             $this->option('fileSize') !== null => Words::fileSize($value),
-            $this->option('since') !== null => Words::since($value, $this->value('since', $given)),
+            $this->option('since') !== null => Words::since(
+                $value,
+                $this->value('since', $given),
+                $this->option('short', false) === true,
+            ),
             $this->option('dateTime') !== null => $this->date($value, $this->option('dateTime')),
             default => parent::text($value, $given),
         };
@@ -228,15 +358,18 @@ class Text extends Show
         $badge = $this->option('badge') === null ? null : $this->choice('badge', $value, $given) ?? Color::Gray;
         $color = $this->choice('color', $value, $given);
         $icon = $this->choice('icon', $value, $given);
+        $ink = $icon === null ? null : $this->choice('iconColor', $value, $given);
         return self::said([
             'text' =>
                 $limit !== null && mb_strlen($whole) > $limit ? rtrim(mb_substr($whole, 0, $limit)) . '…' : $whole,
             'badge' => $badge === null ? null : Color::named($badge)->value,
             'color' => $color === null ? null : Color::named($color)->value,
             'icon' => $icon === null ? null : (string) $icon,
+            'ink' => $ink === null ? null : Color::named($ink)->value,
             'link' => $this->address($given),
             'copy' => (bool) $this->value('copyable', $given, false) ? $whole : null,
             'html' => $this->value('markdown', $given)?->html($whole),
+            ...$this->beside($given),
         ]);
     }
 

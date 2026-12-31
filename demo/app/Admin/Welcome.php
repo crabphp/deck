@@ -63,8 +63,9 @@ final class Welcome extends Page
         ],
     ];
 
-    public string $label = 'Home';
-    public string $mark = 'home-01';
+    public string $label = 'What to try';
+    public string $group = 'More';
+    public string $mark = 'idea-01';
 
     public function content(): array
     {
@@ -82,7 +83,7 @@ final class Welcome extends Page
                 ),
                 Stat::make('Banned', $report['banned'])
                     ->mark('user-block-01')
-                    ->link('/r/players?filter[banned_at]=yes'),
+                    ->link('/r/players?filter[status]=banned'),
             ])
                 ->report(static fn(GrowthReport $growth): array => $growth->players('7'))
                 ->wide()

@@ -1,0 +1,272 @@
+{
+    "title": "",
+    "stats": [
+        {
+            "label": "Monthly revenue",
+            "value": "$269.73",
+            "text": "The same as 16 Dec",
+            "chart": {
+                "title": "Monthly revenue",
+                "text": "What paying players bring in a month, at the end of each period",
+                "is": "bar",
+                "labels": [
+                    "16 Dec",
+                    "17 Dec",
+                    "18 Dec",
+                    "19 Dec",
+                    "20 Dec",
+                    "21 Dec",
+                    "22 Dec"
+                ],
+                "series": [
+                    {
+                        "name": "Plus",
+                        "values": [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "shown": [
+                            "$0.00",
+                            "$0.00",
+                            "$0.00",
+                            "$0.00",
+                            "$0.00",
+                            "$0.00",
+                            "$0.00"
+                        ],
+                        "color": "blue"
+                    },
+                    {
+                        "name": "Pro",
+                        "values": [
+                            269.73,
+                            269.73,
+                            269.73,
+                            269.73,
+                            269.73,
+                            269.73,
+                            269.73
+                        ],
+                        "shown": [
+                            "$269.73",
+                            "$269.73",
+                            "$269.73",
+                            "$269.73",
+                            "$269.73",
+                            "$269.73",
+                            "$269.73"
+                        ],
+                        "color": "amber"
+                    }
+                ],
+                "unit": "$",
+                "stacked": true
+            }
+        },
+        {
+            "label": "New players",
+            "value": "0",
+            "text": "Nothing to compare with",
+            "chart": {
+                "title": "New players",
+                "text": "Accounts created",
+                "is": "bar",
+                "labels": [
+                    "16 Dec",
+                    "17 Dec",
+                    "18 Dec",
+                    "19 Dec",
+                    "20 Dec",
+                    "21 Dec",
+                    "22 Dec"
+                ],
+                "series": [
+                    {
+                        "name": "This period",
+                        "values": [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "shown": [
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "0"
+                        ],
+                        "color": "amber"
+                    },
+                    {
+                        "name": "Period before",
+                        "values": [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "shown": [
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "0"
+                        ],
+                        "color": "gray",
+                        "line": true
+                    }
+                ]
+            }
+        },
+        {
+            "label": "Game sessions",
+            "value": "42",
+            "text": "+110% vs the 7 days before",
+            "color": "green",
+            "mark": "arrow-up-02",
+            "chart": {
+                "title": "Game sessions",
+                "text": "Every time a game was opened",
+                "is": "bar",
+                "labels": [
+                    "16 Dec",
+                    "17 Dec",
+                    "18 Dec",
+                    "19 Dec",
+                    "20 Dec",
+                    "21 Dec",
+                    "22 Dec"
+                ],
+                "series": [
+                    {
+                        "name": "This period",
+                        "values": [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            12,
+                            30
+                        ],
+                        "shown": [
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "12",
+                            "30"
+                        ],
+                        "color": "amber"
+                    },
+                    {
+                        "name": "Period before",
+                        "values": [
+                            0,
+                            20,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "shown": [
+                            "0",
+                            "20",
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "0"
+                        ],
+                        "color": "gray",
+                        "line": true
+                    }
+                ]
+            }
+        },
+        {
+            "label": "Tickets sent",
+            "value": "1",
+            "text": "Nothing to compare with",
+            "chart": {
+                "title": "Tickets sent",
+                "text": "Requests for help",
+                "is": "bar",
+                "labels": [
+                    "16 Dec",
+                    "17 Dec",
+                    "18 Dec",
+                    "19 Dec",
+                    "20 Dec",
+                    "21 Dec",
+                    "22 Dec"
+                ],
+                "series": [
+                    {
+                        "name": "This period",
+                        "values": [
+                            0,
+                            0,
+                            0,
+                            0,
+                            1,
+                            0,
+                            0
+                        ],
+                        "shown": [
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "1",
+                            "0",
+                            "0"
+                        ],
+                        "color": "amber"
+                    },
+                    {
+                        "name": "Period before",
+                        "values": [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "shown": [
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "0",
+                            "0"
+                        ],
+                        "color": "gray",
+                        "line": true
+                    }
+                ]
+            }
+        }
+    ]
+}

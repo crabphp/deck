@@ -1,0 +1,19 @@
+{
+    "title": "Conversation",
+    "messages": [
+        {
+            "who": "Ada Nguyễn",
+            "text": "It was there <b>yesterday</b>.\nWhat can I do?",
+            "at": "2 days ago",
+            "tip": "20 Dec 2026, 10:00",
+            "picture": "/avatars/1.svg"
+        },
+        {
+            "who": "Ada Admin",
+            "text": "It is back.",
+            "at": "2 days ago",
+            "tip": "20 Dec 2026, 12:00",
+            "ours": true
+        }
+    ]
+}

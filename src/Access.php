@@ -37,7 +37,7 @@ interface Access
     public function rows(Person $person, Resource $resource, ModelQuery $rows): void;
 
     /**
-     * @param string $do "see", "create", "edit", "delete", or an action's name.
+     * @param string $do "see", "create", "edit", "delete", "export" for a table that is exportable(), or an action's name.
      * @param Model|null $row The row it is about. Without one it is asked whether the person may do it at all: an
      *     action is not shown over a list to whom that is refused, and is asked for again with each row. Which rows they
      *     see is not asked here: rows() says it.

@@ -1,0 +1,10 @@
+{
+    "all": 60,
+    "views": {
+        "All players": 60,
+        "Paying": 27,
+        "Paying, gone quiet": 26,
+        "Unverified": 59,
+        "Banned": 1
+    }
+}

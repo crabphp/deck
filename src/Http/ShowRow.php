@@ -35,6 +35,7 @@ final readonly class ShowRow
         $row = self::row($described, $key, $given);
         return $this->icons->with([
             'title' => $described->titleOf($row, $given),
+            'head' => $described->head($row, $given),
             'blocks' => $described->infolist->draw($row, $given),
             'actions' => $described->infolist->acts($row, $given),
         ], $described->icons);

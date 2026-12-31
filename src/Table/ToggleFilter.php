@@ -32,6 +32,15 @@ class ToggleFilter extends Filter
         return $this->with('default', $on ? self::ON : null);
     }
 
+    protected function sent(mixed $value): string
+    {
+        return match ($value) {
+            true => self::ON,
+            false => '',
+            default => parent::sent($value),
+        };
+    }
+
     public function holds(?string $value): bool
     {
         return $value === self::ON;

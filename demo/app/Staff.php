@@ -11,6 +11,7 @@ use Crab\Deck\Person;
 use Crab\Deck\Resource;
 use Crab\Tide\Model;
 use Crab\Tide\ModelQuery;
+use Demo\Admin\Overview;
 use Demo\Admin\Players;
 use Demo\Admin\Tickets;
 use Demo\Admin\Welcome;
@@ -37,7 +38,9 @@ final readonly class Staff implements Access
     public function person(string $id): ?Person
     {
         $name = self::NAMES[$id] ?? null;
-        return $name === null ? null : new Person($id, $name);
+        return $name === null
+            ? null
+            : new Person($id, $name, picture: $id === 'admin' ? '/avatars/28.svg' : '/avatars/9.svg');
     }
 
     public function rows(Person $person, Resource $resource, ModelQuery $rows): void {}
@@ -47,7 +50,7 @@ final readonly class Staff implements Access
         return match (true) {
             $person->id === 'admin' => true,
             $on instanceof Tickets => in_array($do, ['see', 'reply', 'close', 'reopen'], true),
-            default => $do === 'see' && ($on instanceof Players || $on instanceof Welcome),
+            default => $do === 'see' && ($on instanceof Players || $on instanceof Overview || $on instanceof Welcome),
         };
     }
 }

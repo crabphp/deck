@@ -1,0 +1,72 @@
+{
+    "title": "My save is gone",
+    "head": {
+        "one": "Ticket",
+        "key": "1",
+        "title": "My save is gone",
+        "marks": [
+            {
+                "text": "Closed",
+                "icon": "square-lock-01",
+                "ink": "gray"
+            },
+            {
+                "text": "High",
+                "badge": "red",
+                "icon": "alert-02"
+            },
+            {
+                "text": "2 days ago",
+                "tip": "20 Dec 2026, 10:00"
+            }
+        ]
+    },
+    "blocks": [
+        {
+            "is": "section",
+            "facts": true,
+            "in": [
+                {
+                    "is": "text",
+                    "name": "player.name",
+                    "label": "From",
+                    "value": {
+                        "text": "Ada Nguyễn",
+                        "link": "/r/players/1"
+                    }
+                },
+                {
+                    "is": "text",
+                    "name": "player.plan",
+                    "label": "Plan",
+                    "value": {
+                        "text": "Pro",
+                        "icon": "cards-02",
+                        "ink": "amber"
+                    }
+                },
+                {
+                    "is": "text",
+                    "name": "replies_count",
+                    "label": "Replies",
+                    "value": {
+                        "text": "1"
+                    }
+                }
+            ]
+        },
+        {
+            "is": "talk",
+            "id": "1",
+            "title": "Conversation"
+        }
+    ],
+    "actions": [
+        {
+            "name": "reopen",
+            "label": "Reopen",
+            "mark": "square-unlock-01",
+            "color": "gray"
+        }
+    ]
+}

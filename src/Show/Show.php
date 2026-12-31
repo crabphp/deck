@@ -308,6 +308,35 @@ abstract class Show extends Block
     }
 
     /**
+     * What is shown with it in one cell, such as a line under it, each of which is searched in too when it says so.
+     *
+     * @internal
+     * @return list<Show>
+     */
+    public function parts(): array
+    {
+        return [];
+    }
+
+    /**
+     * The value for a file others read: a number as it is, a date with its zone, and anything else in words.
+     *
+     * @internal
+     */
+    public function plain(Given $given): string|int|float|null
+    {
+        if (!$this->shown($given)) {
+            return null;
+        }
+        $value = $this->read($given);
+        return match (true) {
+            $value === null, is_int($value), is_float($value) => $value,
+            $value instanceof \DateTimeInterface => $value->format(\DATE_ATOM),
+            default => $this->text($value, $given->and('value', $value)),
+        };
+    }
+
+    /**
      * The value as the browser is sent it.
      *
      * @return array<string, mixed>

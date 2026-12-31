@@ -16,6 +16,30 @@
                     }
                 }
             ]
+        },
+        {
+            "is": "columns",
+            "columns": 2,
+            "in": [
+                {
+                    "is": "icon",
+                    "name": "is_verified",
+                    "label": "Verified",
+                    "value": {
+                        "text": "Yes",
+                        "icon": "tick-02",
+                        "color": "green"
+                    }
+                },
+                {
+                    "is": "text",
+                    "name": "id",
+                    "label": "Id",
+                    "value": {
+                        "text": "7"
+                    }
+                }
+            ]
         }
     ],
     "actions": []

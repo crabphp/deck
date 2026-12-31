@@ -1,15 +1,10 @@
 {
     "title": "Players",
-    "search": "Name, email or number",
+    "search": "Player, email or number",
     "columns": [
         {
-            "name": "avatar",
-            "label": "Picture",
-            "is": "image"
-        },
-        {
             "name": "name",
-            "label": "Name",
+            "label": "Player",
             "is": "text",
             "sortable": true
         },
@@ -20,39 +15,36 @@
             "sortable": true
         },
         {
-            "name": "is_verified",
-            "label": "Verified",
-            "is": "icon"
+            "name": "status",
+            "label": "Status",
+            "is": "text",
+            "sortable": true
+        },
+        {
+            "name": "last_game",
+            "label": "Last game",
+            "is": "text",
+            "toggleable": true
         },
         {
             "name": "games_count",
             "label": "Games",
             "is": "text",
             "sortable": true,
-            "end": true
+            "end": true,
+            "toggleable": true
         },
         {
             "name": "storage",
             "label": "Storage",
             "is": "text",
             "sortable": true,
-            "end": true
+            "end": true,
+            "toggleable": true
         },
         {
             "name": "seen_at",
             "label": "Last seen",
-            "is": "text",
-            "sortable": true
-        },
-        {
-            "name": "email",
-            "label": "Email",
-            "is": "text",
-            "toggleable": true
-        },
-        {
-            "name": "banned_at",
-            "label": "Banned",
             "is": "text",
             "sortable": true,
             "toggleable": true
@@ -62,6 +54,13 @@
             "label": "Joined",
             "is": "text",
             "sortable": true,
+            "toggleable": true
+        },
+        {
+            "name": "open_tickets",
+            "label": "Open tickets",
+            "is": "text",
+            "end": true,
             "toggleable": true,
             "off": true
         },
@@ -94,35 +93,98 @@
                     "label": "Pro"
                 }
             ],
+            "many": true,
             "value": "pro"
         },
         {
-            "is": "yes-no",
-            "name": "banned_at",
-            "label": "Banned",
+            "is": "select",
+            "name": "status",
+            "label": "Status",
+            "options": [
+                {
+                    "value": "verified",
+                    "label": "Verified"
+                },
+                {
+                    "value": "unverified",
+                    "label": "Unverified"
+                },
+                {
+                    "value": "banned",
+                    "label": "Banned"
+                }
+            ],
+            "many": true,
             "value": null
         },
         {
-            "is": "yes-no",
-            "name": "is_verified",
-            "label": "Verified",
+            "is": "select",
+            "name": "seen",
+            "label": "Last seen",
+            "options": [
+                {
+                    "value": "day",
+                    "label": "Last 24 hours"
+                },
+                {
+                    "value": "week",
+                    "label": "1–7 days ago"
+                },
+                {
+                    "value": "month",
+                    "label": "7–30 days ago"
+                },
+                {
+                    "value": "older",
+                    "label": "Over 30 days ago"
+                },
+                {
+                    "value": "never",
+                    "label": "Never"
+                }
+            ],
+            "many": true,
             "value": null
         },
         {
-            "is": "toggle",
-            "name": "no_games",
-            "label": "Without games",
+            "is": "select",
+            "name": "storage",
+            "label": "Storage",
+            "options": [
+                {
+                    "value": "none",
+                    "label": "No games"
+                },
+                {
+                    "value": "s",
+                    "label": "Under 100 MB"
+                },
+                {
+                    "value": "m",
+                    "label": "100 MB – 1 GB"
+                },
+                {
+                    "value": "l",
+                    "label": "Over 1 GB"
+                }
+            ],
+            "many": true,
             "value": null
         }
     ],
     "sort": "-seen_at",
     "actions": [
         {
+            "name": "edit",
+            "label": "Edit",
+            "mark": "pencil-edit-02",
+            "quiet": true
+        },
+        {
             "name": "ban",
             "label": "Ban",
             "mark": "user-block-01",
             "color": "red",
-            "quiet": true,
             "form": true
         },
         {
@@ -130,7 +192,6 @@
             "label": "Unban",
             "mark": "square-unlock-01",
             "color": "gray",
-            "quiet": true,
             "form": true
         }
     ],
@@ -157,20 +218,23 @@
             "to": "/r/players/1",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/1.svg"
-                },
-                {
-                    "text": "Ada Nguyễn"
+                    "text": "Ada Nguyễn",
+                    "under": "ada@example.com",
+                    "picture": "/avatars/1.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "Yes",
-                    "icon": "tick-02",
-                    "color": "green"
+                    "text": "Banned",
+                    "badge": "red",
+                    "icon": "user-block-01"
+                },
+                {
+                    "text": "Lunar Harbor",
+                    "tag": "gba"
                 },
                 {
                     "text": "1"
@@ -179,46 +243,49 @@
                     "text": "8.0 MB"
                 },
                 {
-                    "text": "3 hours ago",
+                    "text": "3 h ago",
                     "tip": "22 Dec 2026, 09:00"
                 },
                 {
-                    "text": "ada@example.com",
-                    "copy": "ada@example.com"
-                },
-                {
-                    "text": "1 Dec 2026",
-                    "color": "red"
-                },
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "1"
                 }
             ],
             "can": [
+                "edit",
                 "unban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/1/edit"
+            }
         },
         {
             "key": "27",
             "to": "/r/players/27",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 27 🎮"
+                    "text": "山田 太郎 27 🎮",
+                    "under": "taro-27@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -231,39 +298,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-27@example.com",
-                    "copy": "taro-27@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "27"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/27/edit"
+            }
         },
         {
             "key": "26",
             "to": "/r/players/26",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 26 🎮"
+                    "text": "山田 太郎 26 🎮",
+                    "under": "taro-26@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -276,39 +349,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-26@example.com",
-                    "copy": "taro-26@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "26"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/26/edit"
+            }
         },
         {
             "key": "25",
             "to": "/r/players/25",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 25 🎮"
+                    "text": "山田 太郎 25 🎮",
+                    "under": "taro-25@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -321,39 +400,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-25@example.com",
-                    "copy": "taro-25@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "25"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/25/edit"
+            }
         },
         {
             "key": "24",
             "to": "/r/players/24",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 24 🎮"
+                    "text": "山田 太郎 24 🎮",
+                    "under": "taro-24@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -366,39 +451,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-24@example.com",
-                    "copy": "taro-24@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "24"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/24/edit"
+            }
         },
         {
             "key": "23",
             "to": "/r/players/23",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 23 🎮"
+                    "text": "山田 太郎 23 🎮",
+                    "under": "taro-23@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -411,39 +502,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-23@example.com",
-                    "copy": "taro-23@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "23"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/23/edit"
+            }
         },
         {
             "key": "22",
             "to": "/r/players/22",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 22 🎮"
+                    "text": "山田 太郎 22 🎮",
+                    "under": "taro-22@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -456,39 +553,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-22@example.com",
-                    "copy": "taro-22@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "22"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/22/edit"
+            }
         },
         {
             "key": "21",
             "to": "/r/players/21",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 21 🎮"
+                    "text": "山田 太郎 21 🎮",
+                    "under": "taro-21@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -501,39 +604,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-21@example.com",
-                    "copy": "taro-21@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "21"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/21/edit"
+            }
         },
         {
             "key": "20",
             "to": "/r/players/20",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 20 🎮"
+                    "text": "山田 太郎 20 🎮",
+                    "under": "taro-20@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -546,39 +655,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-20@example.com",
-                    "copy": "taro-20@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "20"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/20/edit"
+            }
         },
         {
             "key": "19",
             "to": "/r/players/19",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 19 🎮"
+                    "text": "山田 太郎 19 🎮",
+                    "under": "taro-19@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -591,39 +706,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-19@example.com",
-                    "copy": "taro-19@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "19"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/19/edit"
+            }
         },
         {
             "key": "18",
             "to": "/r/players/18",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 18 🎮"
+                    "text": "山田 太郎 18 🎮",
+                    "under": "taro-18@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -636,39 +757,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-18@example.com",
-                    "copy": "taro-18@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "18"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/18/edit"
+            }
         },
         {
             "key": "17",
             "to": "/r/players/17",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 17 🎮"
+                    "text": "山田 太郎 17 🎮",
+                    "under": "taro-17@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -681,39 +808,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-17@example.com",
-                    "copy": "taro-17@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "17"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/17/edit"
+            }
         },
         {
             "key": "16",
             "to": "/r/players/16",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 16 🎮"
+                    "text": "山田 太郎 16 🎮",
+                    "under": "taro-16@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -726,39 +859,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-16@example.com",
-                    "copy": "taro-16@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "16"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/16/edit"
+            }
         },
         {
             "key": "15",
             "to": "/r/players/15",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 15 🎮"
+                    "text": "山田 太郎 15 🎮",
+                    "under": "taro-15@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -771,39 +910,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-15@example.com",
-                    "copy": "taro-15@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "15"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/15/edit"
+            }
         },
         {
             "key": "14",
             "to": "/r/players/14",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 14 🎮"
+                    "text": "山田 太郎 14 🎮",
+                    "under": "taro-14@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -816,39 +961,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-14@example.com",
-                    "copy": "taro-14@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "14"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/14/edit"
+            }
         },
         {
             "key": "13",
             "to": "/r/players/13",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 13 🎮"
+                    "text": "山田 太郎 13 🎮",
+                    "under": "taro-13@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -861,39 +1012,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-13@example.com",
-                    "copy": "taro-13@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "13"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/13/edit"
+            }
         },
         {
             "key": "12",
             "to": "/r/players/12",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 12 🎮"
+                    "text": "山田 太郎 12 🎮",
+                    "under": "taro-12@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -906,39 +1063,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-12@example.com",
-                    "copy": "taro-12@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "12"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/12/edit"
+            }
         },
         {
             "key": "11",
             "to": "/r/players/11",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 11 🎮"
+                    "text": "山田 太郎 11 🎮",
+                    "under": "taro-11@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -951,39 +1114,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-11@example.com",
-                    "copy": "taro-11@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "11"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/11/edit"
+            }
         },
         {
             "key": "10",
             "to": "/r/players/10",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 10 🎮"
+                    "text": "山田 太郎 10 🎮",
+                    "under": "taro-10@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -996,39 +1165,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-10@example.com",
-                    "copy": "taro-10@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "10"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/10/edit"
+            }
         },
         {
             "key": "9",
             "to": "/r/players/9",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 9 🎮"
+                    "text": "山田 太郎 9 🎮",
+                    "under": "taro-9@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -1041,39 +1216,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-9@example.com",
-                    "copy": "taro-9@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "9"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/9/edit"
+            }
         },
         {
             "key": "8",
             "to": "/r/players/8",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 8 🎮"
+                    "text": "山田 太郎 8 🎮",
+                    "under": "taro-8@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -1086,39 +1267,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-8@example.com",
-                    "copy": "taro-8@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "8"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/8/edit"
+            }
         },
         {
             "key": "7",
             "to": "/r/players/7",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 7 🎮"
+                    "text": "山田 太郎 7 🎮",
+                    "under": "taro-7@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -1131,39 +1318,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-7@example.com",
-                    "copy": "taro-7@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "7"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/7/edit"
+            }
         },
         {
             "key": "6",
             "to": "/r/players/6",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 6 🎮"
+                    "text": "山田 太郎 6 🎮",
+                    "under": "taro-6@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -1176,39 +1369,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-6@example.com",
-                    "copy": "taro-6@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "6"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/6/edit"
+            }
         },
         {
             "key": "5",
             "to": "/r/players/5",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 5 🎮"
+                    "text": "山田 太郎 5 🎮",
+                    "under": "taro-5@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -1221,39 +1420,45 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-5@example.com",
-                    "copy": "taro-5@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "5"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/5/edit"
+            }
         },
         {
             "key": "4",
             "to": "/r/players/4",
             "cells": [
                 {
-                    "text": "Picture",
-                    "image": "/avatars/none.svg"
-                },
-                {
-                    "text": "山田 太郎 4 🎮"
+                    "text": "山田 太郎 4 🎮",
+                    "under": "taro-4@example.com",
+                    "picture": "/avatars/none.svg"
                 },
                 {
                     "text": "Pro",
-                    "badge": "amber"
+                    "icon": "cards-02",
+                    "ink": "amber"
                 },
                 {
-                    "text": "No",
-                    "icon": "cancel-01"
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
                 },
                 {
                     "text": "0"
@@ -1266,23 +1471,162 @@
                     "color": "gray"
                 },
                 {
-                    "text": "taro-4@example.com",
-                    "copy": "taro-4@example.com"
-                },
-                null,
-                {
                     "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
                 },
                 {
                     "text": "4"
                 }
             ],
             "can": [
+                "edit",
                 "ban"
-            ]
+            ],
+            "links": {
+                "edit": "/r/players/4/edit"
+            }
+        },
+        {
+            "key": "3",
+            "to": "/r/players/3",
+            "cells": [
+                {
+                    "text": "山田 太郎 3 🎮",
+                    "under": "taro-3@example.com",
+                    "picture": "/avatars/none.svg"
+                },
+                {
+                    "text": "Pro",
+                    "icon": "cards-02",
+                    "ink": "amber"
+                },
+                {
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "3"
+                }
+            ],
+            "can": [
+                "edit",
+                "ban"
+            ],
+            "links": {
+                "edit": "/r/players/3/edit"
+            }
+        },
+        {
+            "key": "2",
+            "to": "/r/players/2",
+            "cells": [
+                {
+                    "text": "山田 太郎 2 🎮",
+                    "under": "taro-2@example.com",
+                    "picture": "/avatars/none.svg"
+                },
+                {
+                    "text": "Pro",
+                    "icon": "cards-02",
+                    "ink": "amber"
+                },
+                {
+                    "text": "Unverified",
+                    "badge": "orange",
+                    "icon": "mail-01"
+                },
+                {
+                    "text": "No games",
+                    "color": "gray"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "0 B"
+                },
+                {
+                    "text": "Never",
+                    "color": "gray"
+                },
+                {
+                    "text": "1 Mar 2025"
+                },
+                {
+                    "text": "0"
+                },
+                {
+                    "text": "2"
+                }
+            ],
+            "can": [
+                "edit",
+                "ban"
+            ],
+            "links": {
+                "edit": "/r/players/2/edit"
+            }
         }
     ],
-    "next": "WyJiMDFhOWRmMSIsbnVsbCw0XQ",
+    "next": null,
     "total": 27,
-    "empty": "No player is like that."
+    "empty": "No player is like that.",
+    "per": 50,
+    "one": "Player",
+    "summary": [
+        {
+            "value": "1",
+            "label": "games"
+        },
+        {
+            "value": "8 MB",
+            "label": "stored"
+        }
+    ],
+    "views": [
+        {
+            "label": "All players",
+            "query": ""
+        },
+        {
+            "label": "Paying",
+            "query": "filter[plan]=plus,pro"
+        },
+        {
+            "label": "Paying, gone quiet",
+            "query": "filter[plan]=plus,pro&filter[seen]=older,never"
+        },
+        {
+            "label": "Unverified",
+            "query": "filter[status]=unverified"
+        },
+        {
+            "label": "Banned",
+            "query": "filter[status]=banned"
+        }
+    ],
+    "export": true
 }

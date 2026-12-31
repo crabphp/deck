@@ -1,5 +1,27 @@
 {
     "title": "Ada Nguyễn",
+    "head": {
+        "one": "Player",
+        "key": "1",
+        "title": "Ada Nguyễn",
+        "picture": "/avatars/1.svg",
+        "under": {
+            "text": "ada@example.com",
+            "copy": "ada@example.com"
+        },
+        "marks": [
+            {
+                "text": "Pro",
+                "icon": "cards-02",
+                "ink": "amber"
+            },
+            {
+                "text": "Banned",
+                "badge": "red",
+                "icon": "user-block-01"
+            }
+        ]
+    },
     "blocks": [
         {
             "is": "note",
@@ -8,82 +30,33 @@
         },
         {
             "is": "section",
+            "facts": true,
             "in": [
                 {
-                    "is": "columns",
-                    "columns": 2,
-                    "in": [
-                        {
-                            "is": "text",
-                            "name": "name",
-                            "label": "Name",
-                            "big": true,
-                            "value": {
-                                "text": "Ada Nguyễn"
-                            }
-                        },
-                        {
-                            "is": "image",
-                            "name": "avatar",
-                            "label": "Picture",
-                            "value": {
-                                "text": "Picture",
-                                "image": "/avatars/1.svg"
-                            }
-                        },
-                        {
-                            "is": "text",
-                            "name": "plan",
-                            "label": "Plan",
-                            "value": {
-                                "text": "Pro",
-                                "badge": "amber"
-                            }
-                        },
-                        {
-                            "is": "text",
-                            "name": "email",
-                            "label": "Email",
-                            "value": {
-                                "text": "ada@example.com",
-                                "link": "mailto:ada@example.com",
-                                "copy": "ada@example.com"
-                            }
-                        },
-                        {
-                            "is": "icon",
-                            "name": "is_verified",
-                            "label": "Verified",
-                            "value": {
-                                "text": "Yes",
-                                "icon": "tick-02",
-                                "color": "green"
-                            }
-                        },
-                        {
-                            "is": "text",
-                            "name": "website",
-                            "label": "Website",
-                            "value": null,
-                            "placeholder": "None given"
-                        }
-                    ]
+                    "is": "text",
+                    "name": "seen_at",
+                    "label": "Last seen",
+                    "value": {
+                        "text": "3 h ago",
+                        "tip": "22 Dec 2026, 09:00"
+                    }
                 },
                 {
                     "is": "text",
-                    "name": "bio",
-                    "label": "Bio",
+                    "name": "created_at",
+                    "label": "Joined",
                     "value": {
-                        "text": "Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. "
+                        "text": "1 Mar 2025"
                     }
-                }
-            ]
-        },
-        {
-            "is": "section",
-            "title": "Library",
-            "columns": 3,
-            "in": [
+                },
+                {
+                    "is": "text",
+                    "name": "plan",
+                    "label": "Pays",
+                    "value": {
+                        "text": "$9.99 / mo"
+                    }
+                },
                 {
                     "is": "text",
                     "name": "games_count",
@@ -96,35 +69,61 @@
                     "is": "text",
                     "name": "storage",
                     "label": "Storage",
-                    "help": "All their games together",
                     "value": {
                         "text": "8.0 MB"
                     }
                 },
                 {
                     "is": "text",
-                    "name": "favourite.title",
-                    "label": "Favourite",
+                    "name": "open_tickets",
+                    "label": "Open tickets",
                     "value": {
-                        "text": "Lunar Harbor",
-                        "link": "/r/games/7"
+                        "text": "0"
                     }
                 }
             ]
         },
         {
-            "is": "related",
-            "id": "3",
-            "title": "Games"
+            "is": "section",
+            "title": "About",
+            "in": [
+                {
+                    "is": "text",
+                    "name": "bio",
+                    "label": "Bio",
+                    "value": {
+                        "text": "Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. Collects cartridges & boxes. "
+                    }
+                },
+                {
+                    "is": "text",
+                    "name": "website",
+                    "label": "Website",
+                    "value": null,
+                    "placeholder": "None given"
+                }
+            ]
         },
         {
-            "is": "table",
+            "is": "section",
+            "title": "Library",
+            "text": "Last played first.",
+            "in": [
+                {
+                    "is": "chart",
+                    "id": "3.0",
+                    "title": "Storage by system"
+                },
+                {
+                    "is": "related",
+                    "id": "3.1",
+                    "title": "Games"
+                }
+            ]
+        },
+        {
+            "is": "related",
             "id": "4",
-            "title": "Games by system"
-        },
-        {
-            "is": "related",
-            "id": "5",
             "title": "Tickets"
         },
         {
@@ -156,6 +155,15 @@
                     }
                 },
                 {
+                    "is": "text",
+                    "name": "favourite.title",
+                    "label": "Favourite",
+                    "value": {
+                        "text": "Lunar Harbor",
+                        "link": "/r/games/7"
+                    }
+                },
+                {
                     "is": "code",
                     "name": "settings",
                     "label": "Settings",
@@ -166,48 +174,15 @@
                     }
                 }
             ]
-        },
-        {
-            "is": "aside",
-            "title": "Record",
-            "in": [
-                {
-                    "is": "text",
-                    "name": "created_at",
-                    "label": "Joined",
-                    "value": {
-                        "text": "1 Mar 2025"
-                    }
-                },
-                {
-                    "is": "text",
-                    "name": "seen_at",
-                    "label": "Last seen",
-                    "value": {
-                        "text": "3 hours ago",
-                        "tip": "22 Dec 2026, 09:00"
-                    }
-                },
-                {
-                    "is": "text",
-                    "name": "banned_at",
-                    "label": "Banned",
-                    "value": {
-                        "text": "1 Dec 2026, 10:00"
-                    }
-                },
-                {
-                    "is": "text",
-                    "name": "tickets_count",
-                    "label": "Tickets",
-                    "value": {
-                        "text": "0"
-                    }
-                }
-            ]
         }
     ],
     "actions": [
+        {
+            "name": "edit",
+            "label": "Edit",
+            "mark": "pencil-edit-02",
+            "link": "/r/players/1/edit"
+        },
         {
             "name": "unban",
             "label": "Unban",
@@ -217,12 +192,6 @@
                 "title": "Unban Ada Nguyễn?",
                 "button": "Unban"
             }
-        },
-        {
-            "name": "edit",
-            "label": "Edit",
-            "mark": "pencil-edit-02",
-            "link": "/r/players/1/edit"
         }
     ]
 }

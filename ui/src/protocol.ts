@@ -24,12 +24,19 @@ export interface Value {
   image?: string;
   code?: "json" | "text";
   html?: string;
+  ink?: Color;
+  under?: string;
+  tag?: string;
+  picture?: string;
 }
 
-/** One choice of a select. */
+/** One choice of a select. "text" is a few words about it, and "ink" the colour of its icon. */
 export interface Option {
   value: string;
   label: string;
+  text?: string;
+  icon?: Mark;
+  ink?: Color;
 }
 
 /** GET /api/panel: what stands around every screen. */
@@ -51,15 +58,47 @@ export interface Drawing {
 export interface Person {
   id: string;
   name: string;
+  picture?: string;
 }
 
-/** A screen in the menu, and its address under the panel's. Items of one group follow one another. */
+/** A screen in the menu, and its address under the panel's. Items of one group follow one another. "new" is what making a row of it is called, for whoever may; its form is at "to" with "/new" after it. */
 export interface MenuItem {
   label: string;
   to: string;
   group?: string;
   badge?: string;
   mark?: Mark;
+  new?: string;
+}
+
+/** Where a part leads for the rest of it. */
+export interface More {
+  label: string;
+  link: string;
+}
+
+/** GET /api/search?q=: the rows of every list this person may see that have the words in what the list itself searches, a few of each. A list that has none is left out. */
+export interface Found {
+  groups: FoundGroup[];
+  icons?: Record<string, Drawing>;
+}
+
+/** What was found in one list. "to" is that list, and "more" is there when it has others. */
+export interface FoundGroup {
+  label: string;
+  to: string;
+  mark?: Mark;
+  rows: FoundRow[];
+  more?: true;
+}
+
+/** A row that was found: what it is called, a few words more, and the screen it opens. */
+export interface FoundRow {
+  key: string;
+  title: string;
+  text?: string;
+  picture?: string;
+  to?: string;
 }
 
 /** POST /api/session. It answers Panel; 422 when the two do not go together, and 429 after too many tries, both with words to show. DELETE /api/session answers 204. Every other address answers 401 to nobody. */
@@ -84,6 +123,41 @@ export interface List {
   total?: number;
   empty?: string;
   icons?: Record<string, Drawing>;
+  per?: number;
+  one?: string;
+  summary?: Sum[];
+  views?: View[];
+  export?: true;
+  whole?: true;
+  cards?: true;
+}
+
+/** A number under a list, and what is counted: "5,739" "games". */
+export interface Sum {
+  value: string;
+  label: string;
+}
+
+/** A setting of a list by a name. "query" is what the list is asked with, "filter[plan]=pro&sort=-name"; empty, it is the list as it is at first. */
+export interface View {
+  label: string;
+  query: string;
+}
+
+/** GET /api/counts/{resource}: how many rows a list that says its total has in all, and in each of its views by their names. With "of" and the list's own q and filter[name] it is how many each option of that filter would leave, by their values, when it has a few. */
+export interface Counts {
+  all?: number;
+  views?: Record<string, number>;
+  options?: Record<string, number>;
+}
+
+/** POST /api/export/{resource}: answers the rows as a file of comma-separated values, those of these keys, or all there are for the list's q, sort and filters. "columns" names those that are wanted; without it all are. */
+export interface Export {
+  q?: string;
+  sort?: string;
+  filter?: Record<string, string>;
+  columns?: string[];
+  keys?: string[];
 }
 
 /** A column of a list. One that is "off" is hidden until asked for, and only a "toggleable" one may be hidden or shown. */
@@ -117,6 +191,8 @@ export interface Filter {
   options?: Option[];
   search?: true;
   kept?: true;
+  many?: true;
+  default?: string;
   value: string | null;
 }
 
@@ -129,6 +205,36 @@ export interface Screen {
   form?: FormStart;
   actions: Act[];
   icons?: Record<string, Drawing>;
+  head?: Head;
+}
+
+/** What stands around a row's title: what one of its kind is called, its picture, a line under the title and a few marks. */
+export interface Head {
+  one: string;
+  key: string;
+  title: string;
+  picture?: string;
+  under?: Value;
+  marks?: Value[];
+}
+
+/** The same for a block "talk": what was written to one another, the first first. */
+export interface Talk {
+  title: string;
+  text?: string;
+  messages: Message[];
+  empty?: string;
+  icons?: Record<string, Drawing>;
+}
+
+/** What someone wrote, and when in words; "tip" is the time itself. "ours" is one of whoever answers for the application. */
+export interface Message {
+  who: string;
+  text: string;
+  at?: string;
+  tip?: string;
+  picture?: string;
+  ours?: true;
 }
 
 /** GET /api/part?page=&id=, or ?resource=&key=&id= on a row's page, for a block "stats": some numbers. Every part of a page is asked for so. It takes the page's filters as on[name], and filter[name] is a filter of its own. */
@@ -148,13 +254,14 @@ export interface Stat {
   mark?: Mark;
   trend?: number[];
   link?: string;
+  chart?: Chart;
 }
 
-/** The same for a block "chart". Each series has a value for each label, or null where there is none. "min" and "max" are the ends of the axis when it is said where they are, and "unit" is what is counted. What is stacked may have values below nothing, which are stacked downwards. */
+/** The same for a block "chart". Each series has a value for each label, or null where there is none. "min" and "max" are the ends of the axis when it is said where they are, and "unit" is what is counted. What is stacked may have values below nothing, which are stacked downwards. A "rank" is one bar for each label, the "share" of each label is its part of one bar, and in "heat" each series is a row of boxes, the darker the more. */
 export interface Chart {
   title: string;
   text?: string;
-  is: "line" | "bar";
+  is: "line" | "bar" | "rank" | "share" | "heat";
   labels: string[];
   series: Series[];
   unit?: string;
@@ -163,14 +270,16 @@ export interface Chart {
   stacked?: true;
   filters?: Filter[];
   empty?: string;
+  links?: (string | null)[];
 }
 
-/** One line, or the bars of one colour. "shown" has each value as it is written, unit and all. A "color" is only there when it means something; any other is the interface's to choose. */
+/** One line, or the bars of one colour. "shown" has each value as it is written, unit and all. A "color" is only there when it means something; any other is the interface's to choose. One that is a "line" is drawn as one over the bars of the others, to compare them with. */
 export interface Series {
   name: string;
   values: (number | null)[];
   shown: (string | null)[];
   color?: Color;
+  line?: true;
 }
 
 /** Something to do. One with a "link" is a link. One with a "form" is asked for with GET /api/act when it is pressed, which has the dialog to show, be it one without fields. One with "confirm" alone has its dialog here. "quiet" shows the mark alone, with the label for those who hear it. On a screen "off" is one that cannot be used now; in a list the row says so. */
@@ -186,6 +295,7 @@ export interface Act {
   form?: true;
   queued?: true;
   off?: true;
+  open?: true;
 }
 
 /** What is asked before an action is done, and the button that does it. */
@@ -368,6 +478,7 @@ export interface SectionBlock {
   text?: string;
   columns?: number;
   closed?: boolean;
+  facts?: true;
   actions?: Act[];
   in: Block[];
 }
@@ -487,6 +598,7 @@ export interface RadioBlock {
   live?: boolean;
   options: Option[];
   inline?: true;
+  cards?: true;
 }
 
 export interface ToggleBlock {
@@ -555,6 +667,8 @@ export interface TableBlock {
   anchor?: string;
   every?: number;
   height?: number;
+  span?: number;
+  more?: More;
 }
 
 export interface RelatedBlock {
@@ -565,6 +679,8 @@ export interface RelatedBlock {
   anchor?: string;
   every?: number;
   height?: number;
+  span?: number;
+  more?: More;
 }
 
 export interface StatsBlock {
@@ -575,6 +691,8 @@ export interface StatsBlock {
   anchor?: string;
   every?: number;
   height?: number;
+  span?: number;
+  more?: More;
 }
 
 export interface ChartBlock {
@@ -585,6 +703,20 @@ export interface ChartBlock {
   anchor?: string;
   every?: number;
   height?: number;
+  span?: number;
+  more?: More;
+}
+
+export interface TalkBlock {
+  is: "talk";
+  id: string;
+  title: string;
+  wide?: true;
+  anchor?: string;
+  every?: number;
+  height?: number;
+  span?: number;
+  more?: More;
 }
 
 /** Anything a screen is made of. */
@@ -610,4 +742,5 @@ export type Block =
   | TableBlock
   | RelatedBlock
   | StatsBlock
-  | ChartBlock;
+  | ChartBlock
+  | TalkBlock;

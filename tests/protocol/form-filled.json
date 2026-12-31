@@ -1,5 +1,10 @@
 {
     "title": "Edit Lunar Harbor",
+    "head": {
+        "one": "Entry",
+        "key": "1",
+        "title": "Lunar Harbor"
+    },
     "blocks": [
         {
             "is": "section",
@@ -31,19 +36,19 @@
                         },
                         {
                             "value": "snes",
-                            "label": "SNES"
+                            "label": "Super Nintendo"
                         },
                         {
                             "value": "gb",
-                            "label": "GB"
+                            "label": "Game Boy"
                         },
                         {
                             "value": "gba",
-                            "label": "GBA"
+                            "label": "Game Boy Advance"
                         },
                         {
                             "value": "n64",
-                            "label": "N64"
+                            "label": "Nintendo 64"
                         },
                         {
                             "value": "psx",
@@ -165,7 +170,7 @@
     "form": {
         "resource": "catalogue",
         "key": "1",
-        "button": "Save",
+        "button": "Save changes",
         "values": {
             "name": "Lunar Harbor",
             "slug": "lunar-harbor",

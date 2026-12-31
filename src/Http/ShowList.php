@@ -33,10 +33,11 @@ final readonly class ShowList
         $person = Gate::person($request);
         $described = self::seen($this->panel, $this->access, $person, $resource);
         $given = Given::to($person, $this->access);
-        return $this->icons->with(
-            $described->table->read($given, Asked::of($request), $described->label),
-            $described->icons,
-        );
+        return $this->icons->with([
+            ...$described->table->read($given, Asked::of($request), $described->label),
+            ...$described->table->drawViews($given),
+            ...($described->table->exports($given) ? ['export' => true] : []),
+        ], $described->icons);
     }
 
     /**

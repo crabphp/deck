@@ -61,8 +61,8 @@ final readonly class Stat
     }
 
     /**
-     * Compares it with what it was: "+12.5% vs the 30 days before", with a mark, green when it is more and amber when
-     * it is less. text(), color() and mark() say otherwise where more is not better.
+     * Compares it with what it was: "+12.5% vs the 30 days before", with a mark, green when it is more and red when it is
+     * less, or the other way with lessIsBetter(). text(), color() and mark() say otherwise.
      */
     public function against(int|float|null $before, string $when = 'before'): self
     {
@@ -100,6 +100,44 @@ final readonly class Stat
     }
 
     /**
+     * Says of against() that less is better, such as of what players complain of: green is then for less.
+     */
+    public function lessIsBetter(): self
+    {
+        return $this->with('lessIsBetter', true);
+    }
+
+    /**
+     * Drawn under the numbers when this one is chosen, and the first that has one at first. The values are what a Chart's
+     * closure gives, and are written in the number's own unit:
+     *
+     *     Stat::make('New players', 360)->chart(['labels' => $weeks, 'series' => ['New' => $new, 'Before' => $before]])
+     *
+     * @param array<array-key, mixed> $values
+     * @param string $as "bar" or "line".
+     * @param string|null $text A sentence on what is drawn.
+     * @param list<string> $lines The series that are lines over the bars.
+     * @param array<string, Color|string> $colors
+     */
+    public function chart(
+        array $values,
+        string $as = 'bar',
+        ?string $text = null,
+        bool $stacked = false,
+        array $lines = [],
+        array $colors = [],
+    ): self {
+        if ($as !== 'bar' && $as !== 'line') {
+            throw new \LogicException("The chart of \"{$this->label}\" is \"{$as}\"; say \"bar\" or \"line\".");
+        }
+        return $this->with('chart', [
+            $as,
+            $values,
+            ['text' => $text, 'stacked' => $stacked ? true : null, 'lines' => $lines, 'colors' => $colors],
+        ]);
+    }
+
+    /**
      * Where it leads: an address of the panel's, "#money" on this page, or a whole one.
      */
     public function link(string $link): self
@@ -124,12 +162,27 @@ final readonly class Stat
             // One point is no line.
             'trend' => count($trend) > 1 ? $trend : null,
             'link' => isset($this->said['link']) ? Address::ofLink($this->said['link']) : null,
+            'chart' => $this->drawn(),
         ];
         return [
             'label' => $this->label,
             'value' => $this->written(),
             ...array_filter($said, static fn(mixed $one): bool => $one !== null && $one !== ''),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null A Chart.
+     */
+    private function drawn(): ?array
+    {
+        [$as, $values, $said] = $this->said['chart'] ?? [null, [], []];
+        return $as === null ? null : Chart::drawn($as, $this->label, $values, [
+                ...$said,
+                'unit' => $this->said['unit'] ?? null,
+                'one' => $this->said['one'] ?? null,
+                'fileSize' => $this->said['fileSize'] ?? null,
+            ]);
     }
 
     private function written(): string
@@ -160,16 +213,17 @@ final readonly class Stat
         if ($value === null || $before === null || (float) $before === 0.0) {
             return ['text' => 'Nothing to compare with'];
         }
+        $isLess = isset($this->said['lessIsBetter']);
         $change = round((($value - $before) / abs($before)) * 100, 1);
         return match (true) {
             $change > 0 => [
                 'text' => '+' . Words::amount($change, '%') . " vs {$when}",
-                'color' => Color::Green,
+                'color' => $isLess ? Color::Red : Color::Green,
                 'mark' => Icons::MORE,
             ],
             $change < 0 => [
                 'text' => Words::amount($change, '%') . " vs {$when}",
-                'color' => Color::Amber,
+                'color' => $isLess ? Color::Green : Color::Red,
                 'mark' => Icons::LESS,
             ],
             default => ['text' => "The same as {$when}"],

@@ -63,6 +63,12 @@ abstract class Resource
     public bool $menu = true;
 
     /**
+     * Whether the search over everything looks for its rows too, in what its table says is searchable. Say no where the
+     * table is so large that looking through it at each word would be felt.
+     */
+    public bool $inSearch = true;
+
+    /**
      * The property that says what one row is called. The model's own "name" or "title" when empty.
      */
     public string $title = '';

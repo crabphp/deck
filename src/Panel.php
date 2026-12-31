@@ -119,11 +119,30 @@ final readonly class Panel
                     'group' => $entry->group,
                     'badge' => $resource ? $entry->badge($given) : null,
                     'mark' => $entry->mark,
+                    'new' => $resource && $entry->makes($given, $access) ? 'New ' . mb_strtolower($entry->one) : null,
                 ],
                 static fn(?string $value): bool => $value !== null,
             );
         }
         return array_merge(...array_values($groups));
+    }
+
+    /**
+     * The resources whose rows are looked for by the search over everything, of those this person may see.
+     *
+     * @return list<DescribedResource>
+     */
+    public function searched(Given $given, Access $access): array
+    {
+        return array_values(array_filter(
+            $this->entries,
+            static fn(DescribedResource|DescribedPage $entry): bool => (
+                $entry instanceof DescribedResource
+                && $entry->resource->menu
+                && $entry->resource->inSearch
+                && $access->may($given->typed(Person::class), 'see', $entry->resource, null)
+            ),
+        ));
     }
 
     /**

@@ -73,6 +73,34 @@ final readonly class DescribedResource
     }
 
     /**
+     * Whether this person may make a new row, by the form there is for it.
+     */
+    public function makes(Given $given, Access $access): bool
+    {
+        return (
+            in_array('create', $this->resource->can, true)
+            && !$this->form->isEmpty()
+            && $access->may($given->typed(Person::class), 'create', $this->resource, null)
+        );
+    }
+
+    /**
+     * What stands around the title of a row's screens.
+     *
+     * @param Model $row Read with what its page needs.
+     * @return array<string, mixed> A Head.
+     */
+    public function head(Model $row, Given $given): array
+    {
+        return [
+            'one' => $this->one,
+            'key' => (string) $this->source->keyOf($row),
+            'title' => $this->titleOf($row, $given),
+            ...$this->infolist->head($row, $given),
+        ];
+    }
+
+    /**
      * The row of this key, with what its page needs; null when there is none within reach of this person.
      */
     public function find(string $key, Given $given): ?Model

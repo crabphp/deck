@@ -47,7 +47,7 @@
             "label": "Banned",
             "value": "3",
             "mark": "user-block-01",
-            "link": "/r/players?filter[banned_at]=yes"
+            "link": "/r/players?filter[status]=banned"
         }
     ]
 }

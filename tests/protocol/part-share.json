@@ -1,0 +1,19 @@
+{
+    "title": "Storage by system",
+    "is": "share",
+    "labels": [
+        "Game Boy Advance"
+    ],
+    "series": [
+        {
+            "name": "Storage by system",
+            "values": [
+                8
+            ],
+            "shown": [
+                "8.0 MB"
+            ]
+        }
+    ],
+    "unit": "MB"
+}

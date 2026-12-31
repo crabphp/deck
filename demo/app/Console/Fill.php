@@ -103,6 +103,41 @@ final class Fill implements Command
     private const array TAGS = ['Adventure', 'Calm', 'Puzzle', 'Race', 'Shooter', 'Two players'];
     private const array SYSTEMS = ['nes', 'snes', 'gb', 'gba', 'n64', 'psx'];
 
+    private const int DAYS = 730;
+
+    /**
+     * How often games of each system are opened on a day, how much of that on each day of the week, from Monday, and in
+     * each hour.
+     */
+    private const array PLAYS = ['psx' => 310, 'gba' => 265, 'snes' => 170, 'n64' => 96, 'gb' => 74, 'nes' => 61];
+    private const array WEEK = [0.86, 0.84, 0.9, 0.94, 1.12, 1.38, 1.32];
+    private const array HOURS = [
+        30,
+        22,
+        15,
+        9,
+        6,
+        7,
+        11,
+        18,
+        26,
+        32,
+        36,
+        41,
+        46,
+        45,
+        44,
+        48,
+        57,
+        70,
+        86,
+        97,
+        100,
+        92,
+        71,
+        48,
+    ];
+
     /**
      * Names that are not like the others, by the player's id: what a table must hold too.
      */
@@ -183,6 +218,9 @@ final class Fill implements Command
                 'entry_id' => $id,
                 'tag_id' => 1 + ($id % count(self::TAGS)),
             ]);
+            // Last, so that what is made up of them changes nothing of the others.
+            $this->replies($db);
+            $this->plays($db, $of);
         });
     }
 
@@ -210,7 +248,7 @@ final class Fill implements Command
             'name' => $name,
             'email' => Slug::of($made) . "-{$id}@example.com",
             'plan' => ['free', 'free', 'free', 'plus', 'pro'][mt_rand(0, 4)],
-            'avatar' => ($id % 7) === 0 ? null : '/avatars/' . ($id % 4) . '.svg',
+            'avatar' => ($id % 7) === 0 ? null : '/avatars/' . (($id * 7) % 48) . '.svg',
             'is_verified' => mt_rand(0, 3) > 0,
             'bio' => ($id % 3) === 0
                 ? null
@@ -277,7 +315,7 @@ final class Fill implements Command
     {
         return [
             'id' => $id,
-            'created_at' => $this->ago(90),
+            'created_at' => $this->ago(300),
             'player_id' => ($id % 100) === 0 ? 1 : mt_rand(1, $this->players),
             'subject' => ['My save is gone', 'Sound stops after a while', 'Cannot sign in', 'A refund, please'][mt_rand(
                 0,
@@ -335,6 +373,64 @@ final class Fill implements Command
                 : "A game of **{$name}**:\n\n- one or two players\n- saves to the cartridge",
             'player_id' => ($id % 3) === 0 ? null : mt_rand(1, $this->players),
         ];
+    }
+
+    /**
+     * An answer to each ticket that is closed, and to a few that are open.
+     */
+    private function replies(Connection $db): void
+    {
+        $answered = array_filter(
+            $db->table('tickets')->select('id', 'created_at', 'is_open')->orderBy('id')->get(),
+            static fn(array $ticket): bool => !$ticket['is_open'] || ((int) $ticket['id'] % 6) === 0,
+        );
+        foreach (array_chunk($answered, self::AT_ONCE) as $some) {
+            $db->table('replies')->insertMany(array_map(static fn(array $ticket): array => [
+                'ticket_id' => $ticket['id'],
+                'created_at' => new \DateTimeImmutable((string) $ticket['created_at'])
+                    ->modify('+' . (20 + ((int) $ticket['id'] % 40)) . ' seconds')
+                    ->format('Y-m-d H:i:s'),
+                'staff' => ((int) $ticket['id'] % 3) === 0 ? 'Sam Support' : 'Ada Admin',
+                'body' => 'Thanks for writing. I could see it happen here, and a fix went out today. Could you try once more?',
+            ], $some));
+        }
+    }
+
+    /**
+     * How often games were opened: more in the evening and at weekends, and more as time went by.
+     */
+    private function plays(Connection $db, int $of): void
+    {
+        $days = intdiv(self::DAYS, $of);
+        $rows = [];
+        for ($ago = $days; $ago >= 0; $ago--) {
+            $day = $this->clock->now()->modify("-{$ago} days");
+            $grown = 0.3 + (0.7 * (1 - ($ago / max(1, $days))));
+            foreach (self::PLAYS as $system => $often) {
+                $rows[] = [
+                    'day' => $day->format('Y-m-d'),
+                    'system' => $system,
+                    'number' => (int) round(
+                        $often * $grown * self::WEEK[(int) $day->format('N') - 1] * (0.9 + (mt_rand(0, 200) / 1_000)),
+                    ),
+                ];
+            }
+        }
+        foreach (array_chunk($rows, self::AT_ONCE) as $some) {
+            $db->table('plays')->insertMany($some);
+        }
+        $hours = [];
+        foreach (self::WEEK as $weekday => $often) {
+            foreach (self::HOURS as $hour => $share) {
+                $isLazy = $weekday > 4 && $hour > 9 && $hour < 18;
+                $hours[] = [
+                    'weekday' => $weekday,
+                    'hour' => $hour,
+                    'number' => (int) round($share * $often * ($isLazy ? 1.5 : 1) * (9 + (mt_rand(0, 200) / 100))),
+                ];
+            }
+        }
+        $db->table('play_hours')->insertMany($hours);
     }
 
     private function ago(int $days): string

@@ -1,0 +1,26 @@
+{
+    "title": "Sessions by system",
+    "text": "Choose one to see its games.",
+    "is": "rank",
+    "labels": [
+        "Game Boy Advance",
+        "PlayStation"
+    ],
+    "series": [
+        {
+            "name": "Sessions by system",
+            "values": [
+                30,
+                12
+            ],
+            "shown": [
+                "30",
+                "12"
+            ]
+        }
+    ],
+    "links": [
+        "/r/games?filter[system]=gba",
+        "/r/games?filter[system]=psx"
+    ]
+}

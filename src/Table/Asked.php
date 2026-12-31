@@ -60,6 +60,38 @@ final readonly class Asked
     }
 
     /**
+     * The same as it stands in an address: "q=ada&filter[plan]=pro&sort=-name".
+     */
+    public function query(): string
+    {
+        $query = http_build_query([
+            ...($this->search === '' ? [] : ['q' => $this->search]),
+            ...($this->filters === [] ? [] : ['filter' => $this->filters]),
+            ...($this->sort === null ? [] : ['sort' => $this->sort]),
+        ]);
+        // Brackets and commas may stand in a query as they are, and an address is read by people too.
+        return strtr($query, ['%5B' => '[', '%5D' => ']', '%2C' => ',']);
+    }
+
+    /**
+     * What was asked in the body of a request: the same names, without a place to go on from.
+     *
+     * @param array<string, mixed> $sent
+     */
+    public static function body(array $sent): self
+    {
+        $filters = self::filtersOf($sent['filter'] ?? [], 'filter');
+        foreach (['q', 'sort'] as $name) {
+            self::check($name, $sent[$name] ?? '');
+        }
+        $search = trim((string) ($sent['q'] ?? ''));
+        if (mb_strlen($search) > self::LONGEST_SEARCH) {
+            throw new Refused('A search has at most ' . self::LONGEST_SEARCH . ' characters.');
+        }
+        return new self($search, ($sent['sort'] ?? '') === '' ? null : (string) $sent['sort'], $filters);
+    }
+
+    /**
      * Filters as they were sent, by name.
      *
      * @param string $as What they are sent as: "filter", or "on" for those of the page a part is on.

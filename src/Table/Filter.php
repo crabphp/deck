@@ -134,7 +134,8 @@ abstract class Filter extends Block
             'name' => $this->name,
             'label' => (string) $this->value('label', $given, Words::label($this->name)),
             ...$this->describe($value, $given),
-            ...self::said(['kept' => $this->isKept()]),
+            ...self::said(['kept' => $this->isKept(), 'many' => $this->isMany()]),
+            ...($this->option('default') === null ? [] : self::said(['default' => $this->chosen(null, $given)])),
             'value' => $value,
         ];
     }
@@ -143,10 +144,40 @@ abstract class Filter extends Block
      * What is chosen, as a closure is given it.
      *
      * @internal
+     * @return string|list<string>|bool|null
      */
-    public function holds(?string $value): string|bool|null
+    public function holds(?string $value): string|array|bool|null
     {
         return $value;
+    }
+
+    /**
+     * A value as the address has it, for a view of the list that is set to it; empty takes a default off.
+     *
+     * @internal
+     */
+    public function written(mixed $value): string
+    {
+        return $value === null || $value === '' ? '' : $this->sent($value);
+    }
+
+    /**
+     * How many rows each of what it offers would leave, when that is little enough to be counted.
+     *
+     * @internal
+     * @return list<string>|null The values, or null when they are too many.
+     */
+    public function each(Given $given): ?array
+    {
+        return null;
+    }
+
+    /**
+     * Whether several values may be chosen at once.
+     */
+    protected function isMany(): bool
+    {
+        return false;
     }
 
     /**
