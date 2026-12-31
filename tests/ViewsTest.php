@@ -278,10 +278,10 @@ final class ViewsTest extends DemoTestCase
     public function testAMistakeStopsTheServerFromStarting(\Closure $made, string $says): void
     {
         $this->start(of: 0);
-        Wrong::$made = $made;
+        Mistaken::$made = $made;
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage($says);
-        Panel::describe('Test', [Wrong::class, Games::class, Players::class], $this->app->container);
+        Panel::describe('Test', [Mistaken::class, Games::class, Players::class], $this->app->container);
     }
 
     public function testAnActionStandsOpenOnlyWhereItHasAForm(): void
@@ -330,7 +330,7 @@ final class ViewsTest extends DemoTestCase
     }
 }
 
-final class Wrong extends Resource
+final class Mistaken extends Resource
 {
     /**
      * @var \Closure(): (Table|Infolist)
